@@ -206,6 +206,12 @@ export const uploadBookingProof = async (token, bookingId, payload) =>
     body: payload,
   });
 
+export const deleteBookingProof = async (token, bookingId, proofId) =>
+  requestApi(`/api/worker/bookings/${encodeURIComponent(bookingId)}/proofs/${encodeURIComponent(proofId)}`, {
+    method: 'DELETE',
+    token,
+  });
+
 export const fetchBookingProofs = async () => [];
 
 export const submitQuoteRevision = async (token, bookingId, payload) =>
@@ -245,6 +251,30 @@ export const rateCustomer = async (token, bookingId, rating, note = '') =>
     token,
     body: { rating, ...(note ? { note } : {}) },
   });
+
+export function compressImageToDataUrl(file, maxDim = 420) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.onerror = () => reject(new Error('Could not read selected image file.'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file.'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export const uploadWorkerProfilePhoto = async (token, avatarUrl) =>
   requestApi('/api/worker/profile/photo', {

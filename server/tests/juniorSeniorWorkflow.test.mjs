@@ -948,4 +948,249 @@ describe('ServeCircle Junior-Senior 20-Service Progression & Cross-Panel Suite',
       );
     }
   });
+
+  test('8. Worker ID Card works with/without photo, syncs photo updates immediately, and passes encrypted QR verification', async () => {
+    const admin = await prisma.user.findFirst({ where: { role: UserRole.ADMIN } });
+    const service = await prisma.serviceCatalogItem.findFirst({
+      where: { isActive: true },
+      include: { requiredSkill: true, category: true },
+    });
+    const suffix = crypto.randomBytes(3).toString('hex');
+    const worker = await createSyntheticWorker({
+      adminId: admin.id,
+      skillId: service.requiredSkillId,
+      level: WorkerLevel.JUNIOR,
+      suffix,
+      tag: 'idcard',
+      completed: 4,
+      required: 20,
+      dutyStatus: 'online',
+    });
+
+    // Clear initial avatar to verify ID card QR still works pre-photo + requiresPhoto=true
+    await prisma.user.update({ where: { id: worker.user.id }, data: { avatarUrl: null } });
+
+    const preCard = await api('GET', '/api/worker/id-card', worker.token);
+    assert.equal(preCard.status, 200);
+    assert.equal(preCard.data.idCard.eligible, true);
+    assert.equal(preCard.data.idCard.requiresPhoto, true);
+    assert.equal(preCard.data.idCard.avatarUrl, null);
+    assert.ok(preCard.data.idCard.encryptedQrPayload, 'Eligible worker must still get encryptedQrPayload before uploading photo');
+
+    // Upload new photo -> returns ok=true, avatarUrl, and refreshed idCard with new photo & encryptedQrPayload
+    const samplePhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const photoRes = await api('POST', '/api/worker/profile/photo', worker.token, { avatarUrl: samplePhoto });
+    assert.equal(photoRes.status, 200);
+    assert.equal(photoRes.data.ok, true);
+    assert.equal(photoRes.data.avatarUrl, samplePhoto);
+    assert.equal(photoRes.data.idCard.requiresPhoto, false);
+    assert.equal(photoRes.data.idCard.avatarUrl, samplePhoto);
+    assert.ok(photoRes.data.idCard.encryptedQrPayload);
+
+    // Confirm subsequent GET /id-card & /auth/me reflect updated photo
+    const [postCard, meRes] = await Promise.all([
+      api('GET', '/api/worker/id-card', worker.token),
+      api('GET', '/api/auth/me', worker.token),
+    ]);
+    assert.equal(postCard.status, 200);
+    assert.equal(postCard.data.idCard.avatarUrl, samplePhoto);
+    assert.equal(meRes.status, 200);
+    assert.equal(meRes.data.user.avatarUrl, samplePhoto);
+
+    // Verify encrypted QR roundtrip & returned photo
+    const qrVerify = await api('POST', '/api/auth/verify-worker-qr', worker.token, {
+      qrPayload: postCard.data.idCard.encryptedQrPayload,
+    });
+    assert.equal(qrVerify.status, 200);
+    assert.equal(qrVerify.data.verified, true);
+    assert.equal(qrVerify.data.worker.workerCode, worker.profile.workerCode);
+    assert.equal(qrVerify.data.worker.avatarUrl, samplePhoto);
+  });
+
+  test('9. Before & After proof photos workflow: stage order guards, camera/gallery base64 upload, delete/retake, realtime broadcast & Customer/Admin visibility', async () => {
+    const adminSeed = await prisma.user.findFirst({ where: { role: UserRole.ADMIN } });
+    const activeServices = await prisma.serviceCatalogItem.findMany({
+      where: { isActive: true },
+      include: { requiredSkill: true, category: true },
+    });
+    const service = activeServices.find((s) => {
+      const cfg = s.workflowConfig || {};
+      return Boolean(cfg.requiresBeforePhoto) && Boolean(cfg.requiresAfterPhoto);
+    });
+    assert.ok(service, 'Expected at least one active service requiring both BEFORE_SERVICE and AFTER_SERVICE photos');
+
+    const suffix = crypto.randomBytes(3).toString('hex');
+    const pwdHash = await bcrypt.hash('Test@1234', 10);
+
+    const [customer, adminUser, senior] = await Promise.all([
+      prisma.user.create({
+        data: {
+          email: `st9_cust_${suffix}@test.local`,
+          passwordHash: pwdHash,
+          fullName: 'Suite9 Customer',
+          phone: `99810${Math.floor(10000 + Math.random() * 89999)}`,
+          role: UserRole.CUSTOMER,
+          city: 'Ahmedabad',
+        },
+      }),
+      prisma.user.create({
+        data: {
+          email: `st9_admin_${suffix}@test.local`,
+          passwordHash: pwdHash,
+          fullName: 'Suite9 Admin',
+          phone: `99820${Math.floor(10000 + Math.random() * 89999)}`,
+          role: UserRole.ADMIN,
+          city: 'Ahmedabad',
+        },
+      }),
+      createSyntheticWorker({
+        adminId: adminSeed.id,
+        skillId: service.requiredSkillId,
+        level: WorkerLevel.SENIOR,
+        suffix,
+        tag: 'sr9',
+        dutyStatus: 'online',
+      }),
+    ]);
+    createdUserIds.push(customer.id, adminUser.id);
+
+    const [custLogin, adminLogin] = await Promise.all([
+      api('POST', '/api/auth/login', null, { email: customer.email, password: 'Test@1234' }),
+      api('POST', '/api/auth/login', null, { email: adminUser.email, password: 'Test@1234' }),
+    ]);
+    assert.equal(custLogin.status, 200);
+    assert.equal(adminLogin.status, 200);
+
+    const booking = await prisma.booking.create({
+      data: {
+        bookingCode: `ST-PROOF-${suffix}`,
+        customerId: customer.id,
+        categoryId: service.categoryId,
+        serviceId: service.id,
+        requiredSkillId: service.requiredSkillId,
+        assignedWorkerId: senior.profile.id,
+        bookingMode: BookingMode.FAST,
+        status: BookingStatus.OTP_VERIFIED,
+        problemDescription: 'Before & After camera/gallery proof workflow test',
+        address: 'Plot 14, Suite Lane, Ahmedabad',
+        city: 'Ahmedabad',
+        latitude: 23.031,
+        longitude: 72.561,
+        baseAmount: 299,
+        totalAmount: 299,
+        subscriptionSnapshot: { tier: 'BASIC', discountPct: 0 },
+        customerContactUnlocked: true,
+      },
+    });
+    createdBookingIds.push(booking.id);
+
+    const custSock = ioClient(baseUrl, { path: '/socket.io', auth: { token: custLogin.data.token }, transports: ['websocket'] });
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('Customer socket timeout')), 4000);
+      custSock.on('connect', () => {
+        clearTimeout(t);
+        resolve();
+      });
+    });
+    const statusUpdates = [];
+    custSock.on('booking:status_updated', (p) => statusUpdates.push(p));
+
+    const sampleBeforePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const sampleAfterJpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+    try {
+      // 1. AFTER_SERVICE rejected at OTP_VERIFIED -> 400 START_SERVICE_FIRST
+      const earlyAfter = await api('POST', `/api/worker/bookings/${booking.id}/proofs`, senior.token, {
+        stage: 'AFTER_SERVICE',
+        imageUrl: sampleAfterJpg,
+      });
+      assert.equal(earlyAfter.status, 400);
+      assert.equal(earlyAfter.data.code, 'START_SERVICE_FIRST');
+
+      // 2. BEFORE_SERVICE allowed at OTP_VERIFIED (camera/gallery base64) + broadcasts booking:status_updated
+      const beforeUpload1 = await api('POST', `/api/worker/bookings/${booking.id}/proofs`, senior.token, {
+        stage: 'BEFORE_SERVICE',
+        imageUrl: sampleBeforePng,
+        caption: 'Initial camera shot',
+      });
+      assert.equal(beforeUpload1.status, 201);
+      assert.equal(beforeUpload1.data.proof.stage, 'BEFORE_SERVICE');
+
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline && !statusUpdates.some((e) => e.bookingId === booking.id && e.proofStage === 'BEFORE_SERVICE')) {
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      assert.ok(
+        statusUpdates.some((e) => e.bookingId === booking.id && e.proofStage === 'BEFORE_SERVICE'),
+        'Expected realtime booking:status_updated on proof upload'
+      );
+
+      // 3. Delete/retake uploaded photo at OTP_VERIFIED
+      const delRes = await api(
+        'DELETE',
+        `/api/worker/bookings/${booking.id}/proofs/${beforeUpload1.data.proof.id}`,
+        senior.token
+      );
+      assert.equal(delRes.status, 200);
+      assert.equal(delRes.data.ok, true);
+      assert.equal(delRes.data.deletedId, beforeUpload1.data.proof.id);
+
+      // 4. Transition OTP_VERIFIED -> IN_PROGRESS
+      const startRes = await api('POST', `/api/worker/bookings/${booking.id}/start`, senior.token, {});
+      assert.equal(startRes.status, 200);
+      assert.equal(startRes.data.booking.status, 'IN_PROGRESS');
+
+      // 5. AFTER_SERVICE rejected before BEFORE_SERVICE -> 400 BEFORE_PHOTO_REQUIRED_FIRST
+      const afterWithoutBefore = await api('POST', `/api/worker/bookings/${booking.id}/proofs`, senior.token, {
+        stage: 'AFTER_SERVICE',
+        imageUrl: sampleAfterJpg,
+      });
+      assert.equal(afterWithoutBefore.status, 400);
+      assert.equal(afterWithoutBefore.data.code, 'BEFORE_PHOTO_REQUIRED_FIRST');
+
+      // 6. Re-upload BEFORE_SERVICE, confirm complete still fails -> 400 AFTER_PHOTO_REQUIRED
+      const beforeUpload2 = await api('POST', `/api/worker/bookings/${booking.id}/proofs`, senior.token, {
+        stage: 'BEFORE_SERVICE',
+        imageUrl: sampleBeforePng,
+        caption: 'Gallery before photo',
+      });
+      assert.equal(beforeUpload2.status, 201);
+
+      const earlyComplete = await api('POST', `/api/worker/bookings/${booking.id}/complete`, senior.token, {});
+      assert.equal(earlyComplete.status, 400);
+      assert.equal(earlyComplete.data.code, 'AFTER_PHOTO_REQUIRED');
+
+      // 7. Upload AFTER_SERVICE photo
+      const afterUpload = await api('POST', `/api/worker/bookings/${booking.id}/proofs`, senior.token, {
+        stage: 'AFTER_SERVICE',
+        imageUrl: sampleAfterJpg,
+        caption: 'Completed work proof',
+      });
+      assert.equal(afterUpload.status, 201);
+      assert.equal(afterUpload.data.proof.stage, 'AFTER_SERVICE');
+
+      // 8. Verify Customer & Admin detail APIs both expose BEFORE & AFTER proofs
+      const [custView, adminView] = await Promise.all([
+        api('GET', `/api/bookings/${booking.id}`, custLogin.data.token),
+        api('GET', `/api/admin/bookings/${booking.id}`, adminLogin.data.token),
+      ]);
+      assert.equal(custView.status, 200);
+      assert.equal(adminView.status, 200);
+      assert.equal(custView.data.booking.proofs.length, 2);
+      assert.equal(adminView.data.booking.proofs.length, 2);
+      assert.deepEqual(
+        adminView.data.booking.proofs.map((p) => p.stage),
+        ['BEFORE_SERVICE', 'AFTER_SERVICE']
+      );
+
+      // 9. Complete booking now succeeds 200
+      const finishRes = await api('POST', `/api/worker/bookings/${booking.id}/complete`, senior.token, {
+        completionNotes: 'Proof photos verified cleanly',
+      });
+      assert.equal(finishRes.status, 200);
+      assert.equal(finishRes.data.booking.status, 'COMPLETED');
+    } finally {
+      custSock.disconnect();
+    }
+  });
 });

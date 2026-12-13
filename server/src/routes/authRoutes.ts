@@ -8,10 +8,16 @@ import { AccountStatus, ApplicationStatus, UserRole } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../config/env.js';
 import { AppError, asyncHandler } from '../lib/errors.js';
-import { requireAuth } from '../middleware/auth.js';
+import { TtlCache } from '../lib/ttlCache.js';
+import { invalidateSessionCache, requireAuth } from '../middleware/auth.js';
 import { computeWorkerAccess } from '../services/permissionService.js';
 import { createNotification } from '../services/notificationService.js';
 import { decryptWorkerIdQr } from '../lib/idCardCrypto.js';
+
+const demoWorkersCache = new TtlCache<unknown>(4);
+export function invalidateDemoWorkersCache() {
+  demoWorkersCache.clear();
+}
 
 export const authRouter = Router();
 
@@ -284,7 +290,10 @@ authRouter.post(
 
     const user = await prisma.user.findUnique({
       where: { email: data.email },
-      include: { workerProfile: true },
+      include: {
+        workerProfile: true,
+        managedCentre: { select: { id: true, name: true, city: true, address: true } },
+      },
     });
 
     if (!user) {
@@ -300,8 +309,10 @@ authRouter.post(
       throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
-    const session = await issueSession(user, req.ip, req.headers['user-agent']);
-    const workerAccess = user.role === UserRole.WORKER ? await computeWorkerAccess(user.id) : null;
+    const [session, workerAccess] = await Promise.all([
+      issueSession(user, req.ip, req.headers['user-agent']),
+      user.role === UserRole.WORKER ? computeWorkerAccess(user.id) : Promise.resolve(null),
+    ]);
 
     res.json({
       token: session.token,
@@ -313,6 +324,8 @@ authRouter.post(
         phone: user.phone,
         role: user.role.toLowerCase(),
         city: user.city,
+        managedCentreId: user.managedCentreId ?? null,
+        managedCentre: user.managedCentre ?? null,
         address: user.address,
         avatarUrl: user.avatarUrl || null,
         isApprovedWorker: user.workerProfile?.isApprovedWorker ?? false,
@@ -335,6 +348,7 @@ authRouter.post(
       where: { jti: req.auth!.jti, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    invalidateSessionCache(req.auth!.jti);
     res.json({ ok: true, message: 'Signed out successfully' });
   })
 );
@@ -343,15 +357,19 @@ authRouter.get(
   '/me',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const user = await prisma.user.findUnique({
-      where: { id: req.auth!.userId },
-      include: { workerProfile: true },
-    });
+    const [user, workerAccess] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: req.auth!.userId },
+        include: {
+          workerProfile: true,
+          managedCentre: { select: { id: true, name: true, city: true, address: true } },
+        },
+      }),
+      req.auth!.role === UserRole.WORKER ? computeWorkerAccess(req.auth!.userId) : Promise.resolve(null),
+    ]);
     if (!user) {
       throw new AppError(404, 'User not found', 'NOT_FOUND');
     }
-
-    const workerAccess = user.role === UserRole.WORKER ? await computeWorkerAccess(user.id) : null;
 
     res.json({
       user: {
@@ -362,6 +380,8 @@ authRouter.get(
         phone: user.phone,
         role: user.role.toLowerCase(),
         city: user.city,
+        managedCentreId: user.managedCentreId ?? null,
+        managedCentre: user.managedCentre ?? null,
         address: user.address,
         avatarUrl: user.avatarUrl || null,
         accountStatus: user.accountStatus,
@@ -446,6 +466,7 @@ authRouter.post(
 authRouter.get(
   '/demo-workers',
   asyncHandler(async (_req, res) => {
+    const payload = await demoWorkersCache.getOrSet('all', 20_000, async () => {
     const [approvedSkills, rookieUsers] = await Promise.all([
       prisma.workerApprovedSkill.findMany({
         where: {
@@ -617,10 +638,41 @@ authRouter.get(
       };
     });
 
-    res.json({
+    return {
       seniors,
       juniors,
       rookies,
+    };
     });
+
+    res.json(payload);
+  })
+);
+
+authRouter.get(
+  '/demo-managers',
+  asyncHandler(async (_req, res) => {
+    const payload = await demoWorkersCache.getOrSet('managers', 30_000, async () => {
+      const managers = await prisma.user.findMany({
+        where: { role: UserRole.MANAGER, accountStatus: AccountStatus.ACTIVE },
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          city: true,
+          managedCentre: { select: { id: true, name: true, city: true } },
+        },
+        orderBy: { phone: 'asc' },
+      });
+      return managers.map((m, idx) => ({
+        num: idx + 1,
+        name: m.fullName,
+        email: m.email,
+        password: m.email.endsWith('@servecircle.in') ? 'Manager@123' : 'Manager@123',
+        city: m.managedCentre?.city || m.city || 'Ahmedabad',
+        centreName: m.managedCentre?.name || `${m.city || 'Ahmedabad'} City Hub`,
+      }));
+    });
+    res.json({ managers: payload });
   })
 );

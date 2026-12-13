@@ -9,6 +9,7 @@ import {
   HiOutlineBriefcase,
   HiOutlineShieldCheck,
   HiOutlineBuildingOffice2,
+  HiOutlineMapPin,
   HiOutlineCheckCircle,
   HiOutlineEye,
   HiOutlineEyeSlash,
@@ -60,6 +61,15 @@ const ROOKIE_WORKER_OPTIONS = [
 
 const ADMIN_OPTION = { name: 'Admin System', email: 'admin2@gmail.com', password: 'Admin@123' };
 const B2B_OPTION = { name: 'Green Valley Manager', email: 'b2b@gmail.com', password: 'B2B@123' };
+const MANAGER_OPTIONS = [
+  { name: 'Vikram Patel', city: 'Ahmedabad', centreName: 'ServeCircle Ahmedabad Hub', email: 'manager@gmail.com', password: 'Manager@123' },
+  { name: 'Kiran Desai', city: 'Surat', centreName: 'ServeCircle Surat Hub', email: 'manager.surat@gmail.com', password: 'Manager@123' },
+  { name: 'Meera Shah', city: 'Vadodara', centreName: 'ServeCircle Vadodara Hub', email: 'manager.vadodara@gmail.com', password: 'Manager@123' },
+  { name: 'Rohan Kulkarni', city: 'Mumbai', centreName: 'ServeCircle Mumbai Hub', email: 'manager.mumbai@gmail.com', password: 'Manager@123' },
+];
+
+let demoWorkersFetchPromise = null;
+let demoManagersFetchPromise = null;
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -86,6 +96,8 @@ const LoginPage = () => {
   const [selectedJuniorWorkerId, setSelectedJuniorWorkerId] = useState(JUNIOR_WORKER_OPTIONS[0].email);
   const [selectedRookieWorkerId, setSelectedRookieWorkerId] = useState(ROOKIE_WORKER_OPTIONS[0].email);
   const [selectedCustomerId, setSelectedCustomerId] = useState(CUSTOMER_OPTIONS[0].email);
+  const [liveManagers, setLiveManagers] = useState(MANAGER_OPTIONS);
+  const [selectedManagerEmail, setSelectedManagerEmail] = useState(MANAGER_OPTIONS[0].email);
 
   const seniorList = liveWorkers.seniors;
   const juniorList = liveWorkers.juniors;
@@ -122,21 +134,37 @@ const LoginPage = () => {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/demo-workers')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
+    if (role === 'worker') {
+      if (!demoWorkersFetchPromise) {
+        demoWorkersFetchPromise = fetch('/api/auth/demo-workers')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      }
+      demoWorkersFetchPromise.then((data) => {
         if (!active || !data) return;
         setLiveWorkers({
           seniors: Array.isArray(data.seniors) && data.seniors.length > 0 ? data.seniors : WORKER_OPTIONS,
           juniors: Array.isArray(data.juniors) && data.juniors.length > 0 ? data.juniors : JUNIOR_WORKER_OPTIONS,
           rookies: Array.isArray(data.rookies) && data.rookies.length > 0 ? data.rookies : ROOKIE_WORKER_OPTIONS,
         });
-      })
-      .catch(() => {});
+      });
+    } else if (role === 'manager') {
+      if (!demoManagersFetchPromise) {
+        demoManagersFetchPromise = fetch('/api/auth/demo-managers')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      }
+      demoManagersFetchPromise.then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.managers) && data.managers.length > 0) {
+          setLiveManagers(data.managers);
+        }
+      });
+    }
     return () => {
       active = false;
     };
-  }, []);
+  }, [role]);
 
   useEffect(() => {
     const handleExpired = () => {
@@ -170,6 +198,12 @@ const LoginPage = () => {
       if (w) {
         setEmail(w.email);
         setPassword(w.password);
+      }
+    } else if (panelRole === 'manager') {
+      const mgr = liveManagers.find((item) => item.email === selectedManagerEmail) || liveManagers[0];
+      if (mgr) {
+        setEmail(mgr.email);
+        setPassword(mgr.password);
       }
     } else if (panelRole === 'admin') {
       setEmail(ADMIN_OPTION.email);
@@ -341,7 +375,7 @@ const LoginPage = () => {
             {/* Smart Segmented Role Selector */}
             <div className="auth-role-tabs" style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))',
               gap: '6px',
               background: 'var(--sc-surface-secondary, #E2E8F0)',
               padding: '5px',
@@ -351,6 +385,7 @@ const LoginPage = () => {
               {[
                 { id: 'customer', label: 'Customer', icon: HiOutlineUser },
                 { id: 'worker', label: 'Worker', icon: HiOutlineBriefcase },
+                { id: 'manager', label: 'Manager', icon: HiOutlineMapPin },
                 { id: 'admin', label: 'Admin', icon: HiOutlineShieldCheck },
                 { id: 'b2b', label: 'B2B', icon: HiOutlineBuildingOffice2 },
               ].map((item) => {
@@ -555,6 +590,49 @@ const LoginPage = () => {
                       </div>
                     );
                   })()}
+                </>
+              )}
+
+              {role === 'manager' && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--sc-dark-accent, #1E40AF)' }}>
+                      City / Hub Manager Profiles ({liveManagers.length}):
+                    </span>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--sc-text-secondary, #6B665C)', fontWeight: 600 }}>
+                      Pass: <code style={{ color: 'var(--sc-primary-accent, #536D57)', fontWeight: 700 }}>Manager@123</code>
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {liveManagers.map((mgr) => {
+                      const selected = email === mgr.email;
+                      return (
+                        <button
+                          key={mgr.email}
+                          type="button"
+                          onClick={() => {
+                            setSelectedManagerEmail(mgr.email);
+                            setEmail(mgr.email);
+                            setPassword(mgr.password);
+                            setError('');
+                          }}
+                          style={{
+                            padding: '5px 12px',
+                            borderRadius: '20px',
+                            fontSize: '0.75rem',
+                            fontWeight: selected ? 700 : 600,
+                            border: `1px solid ${selected ? 'var(--sc-dark-accent, #1E40AF)' : 'var(--sc-surface-tertiary, #CBD5E1)'}`,
+                            background: selected ? 'var(--sc-dark-accent, #1E40AF)' : '#FFFFFF',
+                            color: selected ? '#FFFFFF' : 'var(--sc-text-main, #0F172A)',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          {mgr.city} ({mgr.name.split(' ')[0]})
+                        </button>
+                      );
+                    })}
+                  </div>
                 </>
               )}
 
@@ -868,6 +946,58 @@ const LoginPage = () => {
 
               <div style={{ marginTop: '14px', padding: '10px 12px', background: 'rgba(226, 232, 240, 0.45)', borderRadius: '10px', border: '1px solid var(--sc-surface-secondary, #E2E8F0)', fontSize: '0.75rem', color: 'var(--sc-text-main, #0F172A)' }}>
                 <strong>Golden Worker Rule</strong>: Zero platform commission on pass-throughs (parts, tolls, stairs carry) + instant UPI payouts.
+              </div>
+            </div>
+          )}
+
+          {role === 'manager' && (
+            <div>
+              <h2 className="auth-side-title">City &amp; Assessment Centre Manager Portal</h2>
+              <p style={{ fontSize: '0.82rem', color: 'var(--sc-text-secondary, #6B665C)', marginBottom: '16px' }}>
+                Dedicated regional operations panel to run everything for an assigned City or Hub Centre:
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {liveManagers.map((mgr, idx) => {
+                  const active = email === mgr.email;
+                  return (
+                    <div
+                      key={mgr.email}
+                      onClick={() => {
+                        setSelectedManagerEmail(mgr.email);
+                        setEmail(mgr.email);
+                        setPassword(mgr.password);
+                        setError('');
+                      }}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: '12px',
+                        background: active ? 'var(--sc-surface-secondary, #E2E8F0)' : '#FFFFFF',
+                        border: `1px solid ${active ? 'var(--sc-dark-accent, #1E40AF)' : 'var(--sc-surface-secondary, #E2E8F0)'}`,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--sc-dark-accent, #1E40AF)' }}>
+                          {idx + 1}. {mgr.city} — {mgr.name}
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--sc-primary-accent, #536D57)', fontWeight: 600 }}>
+                          {mgr.centreName}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--sc-text-secondary, #6B665C)', fontFamily: 'monospace' }}>
+                          {mgr.email}
+                        </div>
+                      </div>
+                      {active && <HiOutlineCheckCircle style={{ color: 'var(--sc-dark-accent, #1E40AF)', fontSize: '1.05rem' }} />}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ marginTop: '16px', padding: '10px 12px', background: 'rgba(226, 232, 240, 0.45)', borderRadius: '10px', border: '1px solid var(--sc-surface-secondary, #E2E8F0)', fontSize: '0.75rem', color: 'var(--sc-text-main, #0F172A)' }}>
+                <strong>Default Manager Credentials</strong>: <code>manager@gmail.com</code> / <code>Manager@123</code>
               </div>
             </div>
           )}

@@ -232,6 +232,35 @@ bookingRouter.get(
   '/',
   requireRole(UserRole.CUSTOMER, UserRole.B2B),
   asyncHandler(async (req, res) => {
+    const rawLimit = Number(req.query.limit);
+    const take = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.floor(rawLimit)) : 40;
+    const isSummary = req.query.summary === '1';
+
+    if (isSummary) {
+      const bookings = await prisma.booking.findMany({
+        where: { customerId: req.auth!.userId },
+        select: {
+          id: true,
+          bookingCode: true,
+          status: true,
+          city: true,
+          createdAt: true,
+          updatedAt: true,
+          service: { select: { id: true, name: true } },
+          assignedWorker: {
+            select: {
+              id: true,
+              user: { select: { fullName: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take,
+      });
+      res.json({ bookings });
+      return;
+    }
+
     const bookings = await prisma.booking.findMany({
       where: { customerId: req.auth!.userId },
       include: {
@@ -252,6 +281,7 @@ bookingRouter.get(
         statusHistory: { orderBy: { createdAt: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
+      take,
     });
 
     res.json({

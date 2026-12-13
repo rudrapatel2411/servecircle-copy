@@ -53,8 +53,12 @@ export async function createCustomerBooking(payload) {
   });
 }
 
-export async function fetchCustomerBookings() {
-  const data = await requestApi('/api/bookings');
+export async function fetchCustomerBookings(params = {}) {
+  const qs = new URLSearchParams();
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.summary) qs.set('summary', '1');
+  const q = qs.toString();
+  const data = await requestApi(`/api/bookings${q ? `?${q}` : ''}`);
   return data.bookings || [];
 }
 
@@ -208,6 +212,8 @@ export async function fetchAdminBookings(params = {}) {
   if (params.isEmergency) qs.set('isEmergency', 'true');
   if (params.categoryId) qs.set('categoryId', params.categoryId);
   if (params.search) qs.set('search', params.search);
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.summary) qs.set('summary', '1');
   const q = qs.toString();
   const data = await requestApi(`/api/admin/bookings${q ? `?${q}` : ''}`);
   return data.bookings || [];

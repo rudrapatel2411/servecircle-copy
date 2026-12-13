@@ -141,6 +141,9 @@ export function initRealtimeServer(httpServer: HttpServer): SocketIOServer {
     if (auth.role === UserRole.ADMIN) {
       await socket.join('admin:ops');
     }
+    if (auth.role === UserRole.MANAGER) {
+      await socket.join(`manager:${auth.userId}`);
+    }
 
     const set = activeUserSockets.get(auth.userId) || new Set<string>();
     set.add(socket.id);

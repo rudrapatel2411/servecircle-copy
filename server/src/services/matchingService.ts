@@ -359,8 +359,32 @@ async function closeSessionNoWorkerFound(
 export async function processDueMatchingSessionsAndExpiries() {
   const now = new Date();
 
+  // Single fast probe so idle ticks cost 1 lightweight query instead of 3+ queries and a transaction
+  const [probe] = await prisma.$queryRaw<
+    Array<{ has_exp: boolean; has_due: boolean; has_outbox: boolean }>
+  >`
+    SELECT
+      EXISTS(
+        SELECT 1 FROM "worker_booking_requests"
+        WHERE "status" = 'PENDING' AND "expiresAt" <= ${now}
+      ) AS has_exp,
+      EXISTS(
+        SELECT 1 FROM "matching_sessions"
+        WHERE "status" = 'ACTIVE' AND ("deadlineAt" <= ${now} OR "nextExpansionAt" <= ${now})
+      ) AS has_due,
+      EXISTS(
+        SELECT 1 FROM "notification_outbox"
+        WHERE "status" IN ('PENDING', 'FAILED') AND "nextRetryAt" <= ${now} AND "attempts" < "maxAttempts"
+      ) AS has_outbox
+  `;
+
+  if (probe && !probe.has_exp && !probe.has_due && !probe.has_outbox) {
+    return;
+  }
+
   // 1. Expire individual timed-out PENDING WorkerBookingRequests (no penalty to worker!)
-  const expiredRequests = await prisma.workerBookingRequest.findMany({
+  const expiredRequests = probe?.has_exp !== false
+    ? await prisma.workerBookingRequest.findMany({
     where: {
       status: WorkerRequestStatus.PENDING,
       expiresAt: { lte: now },
@@ -370,7 +394,8 @@ export async function processDueMatchingSessionsAndExpiries() {
       booking: { select: { id: true, bookingCode: true, bookingMode: true, status: true, customerId: true, service: { select: { name: true } } } },
     },
     take: 100,
-  });
+  })
+    : [];
 
   if (expiredRequests.length > 0) {
     await prisma.$transaction(async (tx) => {
@@ -425,7 +450,8 @@ export async function processDueMatchingSessionsAndExpiries() {
   }
 
   // 2. Process ACTIVE MatchingSessions whose nextExpansionAt or deadlineAt is due
-  const dueSessions = await prisma.matchingSession.findMany({
+  const dueSessions = probe?.has_due !== false
+    ? await prisma.matchingSession.findMany({
     where: {
       status: MatchingSessionStatus.ACTIVE,
       OR: [{ deadlineAt: { lte: now } }, { nextExpansionAt: { lte: now } }],
@@ -434,7 +460,8 @@ export async function processDueMatchingSessionsAndExpiries() {
       booking: { include: { service: true } },
     },
     take: 50,
-  });
+  })
+    : [];
 
   for (const session of dueSessions) {
     if (now >= session.deadlineAt) {
@@ -492,10 +519,12 @@ export async function processDueMatchingSessionsAndExpiries() {
   }
 
   // 3. Flush due NotificationOutbox events
-  await flushNotificationOutbox();
+  if (probe?.has_outbox !== false) {
+    await flushNotificationOutbox();
+  }
 }
 
-export function startMatchingScheduler(intervalMs = 2000) {
+export function startMatchingScheduler(intervalMs = 8000) {
   if (schedulerTimer) return;
   schedulerTimer = setInterval(async () => {
     if (schedulerRunning) return;

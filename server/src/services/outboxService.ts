@@ -72,6 +72,18 @@ export async function enqueueNotificationOutbox(
  */
 export async function flushNotificationOutbox(limit = 50): Promise<{ delivered: number; deferred: number }> {
   const now = new Date();
+  const hasDue = await prisma.notificationOutbox.findFirst({
+    where: {
+      status: { in: [OutboxStatus.PENDING, OutboxStatus.FAILED] },
+      nextRetryAt: { lte: now },
+      attempts: { lt: 5 },
+    },
+    select: { id: true },
+  });
+  if (!hasDue) {
+    return { delivered: 0, deferred: 0 };
+  }
+
   const dueEvents = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT "id"

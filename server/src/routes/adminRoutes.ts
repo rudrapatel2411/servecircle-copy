@@ -25,6 +25,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { assertValidApplicationTransition, assertValidAppointmentTransition } from '../services/workflowRules.js';
 import { createNotification } from '../services/notificationService.js';
 import { recordAdminAudit } from '../services/auditService.js';
+import { encryptWorkerIdQr } from '../lib/idCardCrypto.js';
 import { getMatchingConfig, updatePlatformConfig } from '../services/configService.js';
 import { evaluateWorkerFastEligibility } from '../services/presenceService.js';
 import { pairSupervisedJunior } from '../services/executionService.js';
@@ -996,7 +997,19 @@ adminRouter.get(
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ workers });
+    res.json({
+      workers: workers.map((w) => ({
+        ...w,
+        encryptedQrPayload:
+          (w.isApprovedWorker || w.approvedSkills.length > 0) && w.qrActive && w.qrToken
+            ? encryptWorkerIdQr({
+                wid: w.id,
+                code: w.workerCode,
+                qrt: w.qrToken,
+              })
+            : null,
+      })),
+    });
   })
 );
 
@@ -1207,25 +1220,49 @@ adminRouter.get(
     const serviceSlug = typeof req.query.serviceSlug === 'string' && req.query.serviceSlug ? req.query.serviceSlug : undefined;
     const isEmergencyOnly = req.query.isEmergency === 'true';
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const rawLimit = Number(req.query.limit);
+    const take = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.floor(rawLimit)) : 100;
+    const isSummary = req.query.summary === '1';
+
+    const where = {
+      ...(status ? { status: status as BookingStatus } : {}),
+      ...(bookingMode ? { bookingMode: bookingMode as BookingMode } : {}),
+      ...(isEmergencyOnly ? { subStatus: { in: ['emergency_admin_dispatch', 'emergency_dispatched'] } } : {}),
+      ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+      ...(serviceSlug ? { service: { slug: serviceSlug } } : {}),
+      ...(search
+        ? {
+            OR: [
+              { bookingCode: { contains: search, mode: 'insensitive' as const } },
+              { service: { name: { contains: search, mode: 'insensitive' as const } } },
+              { customer: { fullName: { contains: search, mode: 'insensitive' as const } } },
+              { assignedWorker: { user: { fullName: { contains: search, mode: 'insensitive' as const } } } },
+            ],
+          }
+        : {}),
+    };
+
+    if (isSummary) {
+      const bookings = await prisma.booking.findMany({
+        where,
+        select: {
+          id: true,
+          bookingCode: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          service: { select: { id: true, name: true } },
+          customer: { select: { id: true, fullName: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take,
+      });
+      res.json({ bookings });
+      return;
+    }
 
     const bookings = await prisma.booking.findMany({
-      where: {
-        ...(status ? { status: status as BookingStatus } : {}),
-        ...(bookingMode ? { bookingMode: bookingMode as BookingMode } : {}),
-        ...(isEmergencyOnly ? { subStatus: { in: ['emergency_admin_dispatch', 'emergency_dispatched'] } } : {}),
-        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
-        ...(serviceSlug ? { service: { slug: serviceSlug } } : {}),
-        ...(search
-          ? {
-              OR: [
-                { bookingCode: { contains: search, mode: 'insensitive' } },
-                { service: { name: { contains: search, mode: 'insensitive' } } },
-                { customer: { fullName: { contains: search, mode: 'insensitive' } } },
-                { assignedWorker: { user: { fullName: { contains: search, mode: 'insensitive' } } } },
-              ],
-            }
-          : {}),
-      },
+      where,
       include: {
         service: { select: { id: true, slug: true, name: true } },
         category: { select: { id: true, slug: true, name: true } },
@@ -1245,7 +1282,7 @@ adminRouter.get(
         payments: true,
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take,
     });
 
     res.json({ bookings: bookings.map(withEmergencyMeta) });

@@ -27,6 +27,7 @@ import {
  HiOutlineChartBar,
  HiOutlineDocumentText,
  HiOutlineUsers,
+ HiOutlineBuildingOffice2,
 } from 'react-icons/hi2';
 import LanguageToggle from './LanguageToggle';
 import WorkerVerifyModal from './WorkerVerifyModal';
@@ -115,6 +116,12 @@ const panelBottomNavMap = {
     { path: '/worker/jobs', label: 'Jobs', icon: <HiOutlineBriefcase />, end: false },
     { path: '/worker/schedule', label: 'Schedule', icon: <HiOutlineCalendarDays />, end: false },
     { path: '/worker/earnings', label: 'Earnings', icon: <HiOutlineWallet />, end: false },
+  ],
+  manager: [
+    { path: '/manager', label: 'Home', icon: <HiOutlineHome />, end: true },
+    { path: '/manager/bookings', label: 'Bookings', icon: <HiOutlineCalendarDays />, end: false },
+    { path: '/manager/workers', label: 'Workers', icon: <HiOutlineUsers />, end: false },
+    { path: '/manager/centre', label: 'Centre', icon: <HiOutlineBuildingOffice2 />, end: false },
   ],
   admin: [
     { path: '/admin', label: 'Home', icon: <HiOutlineHome />, end: true },
@@ -315,7 +322,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
       fetchMySubscription()
         .then((d) => setCustomerPlan(d?.activePlan || null))
         .catch(() => {});
-      fetchCustomerBookings()
+      fetchCustomerBookings({ limit: 6, summary: true })
         .then((list) => {
           const recent = (list || []).slice(0, 6).map((b) => ({
             id: `bk-${b.id}`,
@@ -329,7 +336,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
         })
         .catch(() => {});
     } else if (panel === 'admin') {
-      fetchAdminBookings({ limit: 8 })
+      fetchAdminBookings({ limit: 8, summary: true })
         .then((list) => {
           const recent = (list || []).slice(0, 6).map((b) => ({
             id: `admbk-${b.id}`,
@@ -338,6 +345,23 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
             type: 'booking',
             read: true,
             date: new Date(b.updatedAt || b.createdAt).toLocaleString('en-IN'),
+          }));
+          setNotifications(recent);
+        })
+        .catch(() => {});
+    } else if (panel === 'manager') {
+      fetch('/api/manager/bookings', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const recent = (data?.bookings || []).slice(0, 6).map((b) => ({
+            id: `mgrbk-${b.id}`,
+            title: `${b.bookingCode} · ${b.status}`,
+            message: `${b.service?.name || 'Service'} (${b.city})`,
+            type: 'booking',
+            read: true,
+            date: new Date(b.createdAt).toLocaleString('en-IN'),
           }));
           setNotifications(recent);
         })
@@ -570,6 +594,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  .slice(0, 2);
  }
  if (panel === 'admin') return 'A';
+ if (panel === 'manager') return 'MG';
  if (panel === 'worker') return 'R'; // Ramesh
  if (panel === 'b2b') return 'G'; // Green Valley
  return 'R'; // Rudra
@@ -582,6 +607,8 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  switch (panel) {
  case 'admin':
  return { name: 'System Admin', email: 'admin@servecircle.in' };
+ case 'manager':
+ return { name: 'City / Hub Manager', email: 'manager@gmail.com' };
  case 'worker':
  return { name: 'Ramesh Kumar', email: 'ramesh@test.com' };
  case 'b2b':

@@ -95,6 +95,9 @@ import AdminComplaints from './pages/admin/AdminComplaints';
 import AdminPartners from './pages/admin/AdminPartners';
 import AdminNotifications from './pages/admin/AdminNotifications';
 
+/* Manager */
+import ManagerDashboard from './pages/manager/ManagerDashboard';
+
 /* B2B (Admin - Multi-Client View) */
 import B2BDashboard from './pages/b2b/B2BDashboard';
 import B2BBooking from './pages/b2b/B2BBooking';
@@ -225,6 +228,14 @@ function App() {
           <Route path="b2b/locations" element={<B2BLocations />} />
           <Route path="b2b/team" element={<B2BTeam />} />
           <Route path="b2b/invoices" element={<B2BInvoices />} />
+        </Route>
+
+        <Route path="/manager" element={<DashboardLayout panel="manager" />}>
+          <Route index element={<ManagerDashboard section="overview" />} />
+          <Route path="bookings" element={<ManagerDashboard section="bookings" />} />
+          <Route path="workers" element={<ManagerDashboard section="workers" />} />
+          <Route path="centre" element={<ManagerDashboard section="centre" />} />
+          <Route path="complaints" element={<ManagerDashboard section="complaints" />} />
         </Route>
 
         <Route path="/b2b" element={<DashboardLayout panel="b2b" />}>

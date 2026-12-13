@@ -622,7 +622,7 @@ const WorkerVerification = () => {
                           categoryName: s.skill?.category?.name,
                           currentLevel: s.currentLevel,
                         })),
-                        encryptedQrPayload: w.qrToken || w.workerCode,
+                        encryptedQrPayload: w.encryptedQrPayload || null,
                       })
                     }
                   >

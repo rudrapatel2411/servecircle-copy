@@ -668,6 +668,42 @@ async function main() {
     },
   });
 
+  // 8b. Seed City / Assessment Centre Managers
+  const portalManagerHash = await bcrypt.hash('Manager@123', 10);
+  const seededCentres = await prisma.assessmentCentre.findMany({ where: { isActive: true } });
+  const managerSeeds = [
+    { fullName: 'Vikram Patel', email: 'manager@gmail.com', phone: '9876501100', city: 'Ahmedabad', centreName: 'ServeCircle Ahmedabad Hub' },
+    { fullName: 'Kiran Desai', email: 'manager.surat@gmail.com', phone: '9876501101', city: 'Surat', centreName: 'ServeCircle Surat Hub' },
+    { fullName: 'Meera Shah', email: 'manager.vadodara@gmail.com', phone: '9876501102', city: 'Vadodara', centreName: 'ServeCircle Vadodara Hub' },
+    { fullName: 'Rohan Kulkarni', email: 'manager.mumbai@gmail.com', phone: '9876501103', city: 'Mumbai', centreName: 'ServeCircle Mumbai Hub' },
+  ];
+  for (const mgr of managerSeeds) {
+    const centre = seededCentres.find((c) => c.city === mgr.city && c.name === mgr.centreName) ||
+      seededCentres.find((c) => c.city === mgr.city) || null;
+    await prisma.user.upsert({
+      where: { email: mgr.email },
+      update: {
+        fullName: mgr.fullName,
+        passwordHash: portalManagerHash,
+        role: UserRole.MANAGER,
+        accountStatus: AccountStatus.ACTIVE,
+        city: mgr.city,
+        managedCentreId: centre?.id ?? null,
+      },
+      create: {
+        fullName: mgr.fullName,
+        email: mgr.email,
+        phone: mgr.phone,
+        passwordHash: portalManagerHash,
+        role: UserRole.MANAGER,
+        accountStatus: AccountStatus.ACTIVE,
+        city: mgr.city,
+        managedCentreId: centre?.id ?? null,
+        address: centre?.address || `${mgr.city} City Operations Hub`,
+      },
+    });
+  }
+
   const portalCustomers = [
     { fullName: 'Rahul Shah', email: 'rahul.shah@gmail.com', phone: '9876501001', balance: 2450, points: 320 },
     { fullName: 'Priya Patel', email: 'priya.patel@gmail.com', phone: '9876501002', balance: 1800, points: 210 },

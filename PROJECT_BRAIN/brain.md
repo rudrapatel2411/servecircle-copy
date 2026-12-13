@@ -536,3 +536,97 @@
   - `npm --prefix server run test:workflow` expanded to **7/7** passing test cases (`fail 0`, `12.1s`, covering seed invariants, `1:1` demo-workers directory, 20-service lifecycle/hold/promotion, Zod validation & `403`/`409` boundaries, un-pairing & re-dispatch, live `socket.io-client` events `booking:junior_assigned` / `booking:junior_acknowledged` / `worker:junior_review_hold` / `worker:promoted_senior`, and 4 specialized categories; synthetic rows cleaned up).
   - Live `127.0.0.1:5000/api/auth/demo-workers` returned `seniors=21 juniors=166 rookies=3` and all `12/12` live Vite dev transforms on `127.0.0.1:5173` returned `200 OK` (`tsc` & `vite build` exit `0`).
   - Live Chrome DevTools UI verification (`browser` subagent against `http://localhost:5173`) passed **5/5** interactive flows with **0 console/React errors and 0 failed API requests**: `/login` (`Senior (21)` / `Junior (166)` / `Rookie (3)`, `Home Repairs (14 Juniors)`, `vijay` search + `zzzzz` empty fallback), Junior Dashboard/Profile/Supervised Jobs (`Your Category Senior Mentor(s) (3)`, `0/20`, `20-Job Policy`), Senior `My Juniors Team (14)` filters & `View Full History` modal (`Vijay Chauhan 1/20`), and Admin `/admin/workers` (`Workers & Progression (190)`) `<WorkerIDCardModal>` (`VERIFIED JUNIOR` + encrypted QR).
+
+### Working Plan — Supabase Pooler 500 Fix & Full Worker ID Card (Download PNG + Instant Photo Sync)
+1. **Fix `500 Internal server error` (`EMAXCONNSESSION` & Prisma Error Handling)**:
+   - Update `server/src/lib/prisma.ts` to enforce a safe `connection_limit=4&pool_timeout=20` when `DATABASE_URL` uses `pooler.supabase.com` (and add `pgbouncer=true` on port `6543`) if not already specified, preventing Prisma from exceeding Supabase's `pool_size: 15` session-pool limit.
+   - Update `server/src/lib/errors.ts` to map `PrismaClientKnownRequestError` (`P2002` -> `409 Conflict`, `P2025` -> `404 Not Found`, `P2024` / `P1001` -> `503 Service Temporarily Unavailable`) instead of falling back to opaque `500`.
+   - Batch queries cleanly in `GET /api/worker/dashboard` (`workerRoutes.ts`) so a single dashboard load never opens excessive parallel DB connections.
+2. **Backend Worker ID Card & Photo Sync (`workerRoutes.ts`, `adminRoutes.ts`)**:
+   - Extract shared `buildWorkerIdCardPayload(userId)` helper in `workerRoutes.ts`: generate `encryptedQrPayload` whenever `passedTest && profile.qrActive` (don't hide the card/QR when `avatarUrl` is empty; keep `requiresPhoto` as UI indicator).
+   - Update `POST /api/worker/profile/photo` so saving/changing photo ensures `qrActive: true` for approved workers and immediately returns `{ ok: true, avatarUrl, idCard }` with the refreshed ID card.
+   - Update `GET /api/admin/workers` (`adminRoutes.ts`) to emit real `encryptedQrPayload` via `encryptWorkerIdQr` and pass it in `WorkerVerification.jsx`.
+3. **Frontend ID Card PNG Download & Photo Sync (`WorkerIDCardModal.jsx`, `WorkerProfile.jsx`, `WorkerDashboard.jsx`, `workerApi.js`)**:
+   - Upgrade `WorkerIDCardModal.jsx` with 1-click **Download ID Card (PNG)** via HTML5 `<canvas>` rendering (high-res card, photo/monogram, verified level badge, worker code, skills, Junior mentor/progress info, and scannable QR image compatible with `WorkerVerifyModal` photo upload), **`Print / Save PDF`**, and inline **`Change / Upload Photo`** button.
+   - Expose `View / Download ID Card` directly on `WorkerDashboard.jsx` & `WorkerProfile.jsx` whenever `idCard?.eligible`, syncing photo updates across DB, `idCard`, `profile`, `localStorage`, and `DashboardNavbar`.
+4. **Verification**:
+   - Build `server` (`tsc`) and `client` (`vite build`), run `npm --prefix server run test:workflow`, verify zero `500` errors under concurrent requests to `/api/worker/dashboard` on port `5000`, verify photo change -> `idCard.avatarUrl` + PNG download QR roundtrip (`POST /api/auth/verify-worker-qr`), and update Handoff Journal.
+
+### Handoff Journal — Supabase Pooler 500 Fix & Full Worker ID Card (PNG Download + Photo Sync)
+- **Root-Cause Fixes for `500 Internal server error` (`server/src/lib/prisma.ts`, `errors.ts`, `workerRoutes.ts`)**:
+  - Loaded `import 'dotenv/config'` at line 1 of `prisma.ts` so `buildPoolSafeDatabaseUrl()` sees `DATABASE_URL` before Prisma initializes, capping `connection_limit=3&pool_timeout=30` on `pooler.supabase.com` and adding global `transactionOptions: { maxWait: 10000, timeout: 25000 }` (eliminating `EMAXCONNSESSION` pool_size=15 errors and `P2028` 5000ms transaction timeout errors on remote Supabase).
+  - Mapped `PrismaClientKnownRequestError` (`P2002`->`409`, `P2025`->`404`, `P2024`->`503`), `PrismaClientInitializationError` (`503`), and `entity.too.large` (`413`) cleanly in `errors.ts`.
+  - Batched `/api/worker/dashboard` queries in `workerRoutes.ts` to reduce simultaneous connection bursts.
+- **Full Worker ID Card, PNG Download & Instant Photo Sync (`workerRoutes.ts`, `adminRoutes.ts`, `WorkerIDCardModal.jsx`, `WorkerProfile.jsx`, `WorkerDashboard.jsx`, `WorkerVerification.jsx`, `workerApi.js`)**:
+  - Extracted `buildWorkerIdCardPayload(userId)` in `workerRoutes.ts` so every approved worker gets `encryptedQrPayload` regardless of whether a photo was uploaded yet, and `POST /api/worker/profile/photo` ensures `qrActive: true` for approved workers and returns `{ ok, avatarUrl, idCard }`.
+  - Added real `encryptedQrPayload` generation to `GET /api/admin/workers` and wired it into `WorkerVerification.jsx`.
+  - Upgraded `WorkerIDCardModal.jsx` with high-res HTML5 Canvas **Download PNG** (`ServeCircle-ID-<workerCode>.png`, scannable by `WorkerVerifyModal`), **Print / PDF** (with initial monogram fallback), and inline **Add / Change Photo** controls (`onPhotoSelect`).
+  - Enabled **View / Download ID Card** directly from both `WorkerDashboard.jsx` and `WorkerProfile.jsx` with live photo sync across DB, ID Card, Profile, `localStorage`, and `DashboardNavbar`.
+- **Verification**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `711` modules) exited `0`.
+  - `repro_500.mjs` concurrent stress check (`/api/worker/dashboard`, `/profile`, `/id-card`, `/jobs`, `/auth/me`) returned **5/5 `200 OK`** against Supabase.
+  - Test 8 in `juniorSeniorWorkflow.test.mjs` (`node --test --test-name-pattern="8\." server/tests/juniorSeniorWorkflow.test.mjs`) passed (`30.5s`): pre-photo & post-photo ID Card generation, instant `avatarUrl` sync, and `POST /api/auth/verify-worker-qr` roundtrip.
+  - `verify_unique_worker_ids.mjs` confirmed **190/190 workers** in Supabase have unique `workerCode` and `qrToken` values (`Duplicates: []`).
+
+### Working Plan — Before & After Proof Photos (Live Camera + Gallery + Strict Execution Workflow)
+1. **Backend Workflow Enforcement, Delete/Retake & Realtime Sync (`executionService.ts`, `workerRoutes.ts`)**:
+   - Upgrade `uploadBookingProof` (`POST /api/worker/bookings/:id/proofs`): validate `imageUrl` up to `2,200,000` chars (`data:image/(jpeg|jpg|png|webp);base64,...` or `https?://...`), enforce stage rules (`BEFORE_SERVICE` allowed in `OTP_VERIFIED` or `IN_PROGRESS`; `AFTER_SERVICE` allowed only in `IN_PROGRESS`/`COMPLETED` and requires `BEFORE_SERVICE` first when `wfCfg.requiresBeforePhoto` is true), and broadcast realtime `booking:status_updated` (`emitToRoom`) so Customer `LiveTracking` refreshes proof thumbnails instantly.
+   - Add `deleteBookingProof` & `DELETE /api/worker/bookings/:id/proofs/:proofId` so workers can delete/retake blurry photos while job is active (`OTP_VERIFIED` / `IN_PROGRESS`).
+2. **Frontend Live Camera + Gallery Capture Component (`ServiceProofPhotoCapture.jsx`, `workerApi.js`, `WorkerJobs.jsx`, `AdminBookings.jsx`)**:
+   - Export `deleteBookingProof` in `workerApi.js` and reuse `compressImageToDataUrl(file, 960)`.
+   - Create `client/src/components/ServiceProofPhotoCapture.jsx` supporting both **Before Service (`BEFORE_SERVICE`)** and **After Service (`AFTER_SERVICE`)** slots with:
+     - **📷 Camera button**: Live in-app WebRTC camera viewfinder modal (`getUserMedia` with front/rear toggle & `Capture Snapshot`), with seamless fallback to `<input type="file" accept="image/*" capture="environment">` when camera stream isn't available.
+     - **🖼️ Gallery button**: `<input type="file" accept="image/*">` (opens device gallery/file explorer without forcing camera) + optional caption & URL paste toggle.
+     - **Thumbnails, Zoom Preview & Retake/Delete** on uploaded Before/After photos + workflow gate indicator (`After Photo` guides `"Take Before Photo first"` when `requiresBeforePhoto` is true).
+   - Mount `<ServiceProofPhotoCapture />` in `WorkerJobs.jsx` at both `OTP_VERIFIED` (capture Before Photo right before clicking `Start Doorstep Service`) and `IN_PROGRESS` (capture Before & After photos, gating `Complete Service` button with clear inline notice when required Before/After photo is missing).
+   - Render `detailBundle.booking.proofs` thumbnails inside `AdminBookings.jsx` alongside Customer `LiveTracking.jsx`.
+3. **Verification**:
+   - Build `server` (`tsc`) and `client` (`vite build`), add Before/After workflow E2E check (`BEFORE_SERVICE` -> `START` -> `AFTER_SERVICE` ordering guard + delete/retake + base64 gallery/camera upload + Customer/Admin visibility + `completeBookingExecution` enforcement), run against live server, and update Handoff Journal.
+
+### Handoff Journal — Before & After Proof Photos (Camera + Gallery + Workflow)
+- **Backend Proof Stage Enforcement, Retake & Realtime Broadcast (`server/src/services/executionService.ts`, `server/src/routes/workerRoutes.ts`)**:
+  - Updated `uploadBookingProof` (`POST /api/worker/bookings/:id/proofs`) to validate base64 `data:image/(jpeg|jpg|png|webp);base64,...` (up to `2,200,000` chars) and `https?://` URLs, allow `BEFORE_SERVICE` starting at `OTP_VERIFIED` as well as `IN_PROGRESS`, reject `AFTER_SERVICE` at `OTP_VERIFIED` (`400 START_SERVICE_FIRST`) and before `BEFORE_SERVICE` when `requiresBeforePhoto` is true (`400 BEFORE_PHOTO_REQUIRED_FIRST`), and emit realtime `booking:status_updated` to `booking:${booking.id}` and `user:${booking.customerId}` rooms.
+  - Added `deleteBookingProof` & `DELETE /api/worker/bookings/:id/proofs/:proofId` so workers can remove and retake photos while the booking is `OTP_VERIFIED` or `IN_PROGRESS`.
+- **Frontend Camera & Gallery Proof Component + Admin/Worker UI (`client/src/components/ServiceProofPhotoCapture.jsx`, `client/src/pages/worker/workerApi.js`, `client/src/pages/worker/WorkerJobs.jsx`, `client/src/pages/admin/AdminBookings.jsx`)**:
+  - Created `ServiceProofPhotoCapture.jsx` with **Camera** (live `getUserMedia` viewfinder modal + snapshot, falling back to `<input accept="image/*" capture="environment">`) and **Gallery** (`<input type="file" accept="image/*">`, compressed via `compressImageToDataUrl(file, 960)`), caption input, thumbnail grid, zoom preview, delete/retake button, and workflow stage gate notices.
+  - Exported `deleteBookingProof` in `workerApi.js`, mounted `<ServiceProofPhotoCapture />` inside `WorkerJobs.jsx` at both `OTP_VERIFIED` (`allowAfter={false}`) and `IN_PROGRESS` (disabling `Complete Service` with inline notice until required Before/After proofs exist), and added `Before & After Proof Photos` gallery rendering in `AdminBookings.jsx` alongside Customer `LiveTracking.jsx`.
+- **Verification**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `712` modules transformed, `5.48s`) exited `0`.
+  - Extended `server/tests/juniorSeniorWorkflow.test.mjs` with **Test 9** (Before & After stage guards, base64 camera/gallery upload, delete/retake, `START_SERVICE_FIRST` / `BEFORE_PHOTO_REQUIRED_FIRST` / `AFTER_PHOTO_REQUIRED`, realtime `booking:status_updated` Socket.IO event, Customer `GET /api/bookings/:id` & Admin `GET /api/admin/bookings/:id` proof visibility, and completion `200`).
+  - `node --test --test-name-pattern="(8\.|9\.)" server/tests/juniorSeniorWorkflow.test.mjs` passed (`pass 2, fail 0, skipped 7` — Tests 8 & 9 passed in `32.5s` and `67.3s`).
+  - Verified live Vite dev server on `http://127.0.0.1:5173` returned `200 OK` for `/src/components/ServiceProofPhotoCapture.jsx`, `/src/pages/worker/WorkerJobs.jsx`, and `/src/pages/admin/AdminBookings.jsx`.
+
+### Handoff Journal — System-Wide Processing & Latency Optimization
+- **Root Causes Diagnosed**:
+  - `server/.env` points `DATABASE_URL` to remote Seoul Supabase session pooler (`aws-0-ap-northeast-2.pooler.supabase.com:5432`, ~`350-400ms` RTT per SQL query, `pool_size=15`).
+  - Every authenticated API request ran uncached `userSession.findUnique({ include: { user: true } })`, and every `/api/worker/*` request ran deep uncached 4-level `computeWorkerAccess` (`~3.08s` cold) + duplicate `getWorkerProfileOrThrow` / `getWorkerTrainingState` / `getJuniorSelfMentorshipOverview` calls.
+  - Frontend mounted multiple `useWorkerAuth()` hooks triggering parallel `/api/auth/me` calls, `WorkerJobs.jsx` double-fired `loadMyJuniors()` + `loadJobs()` (`servecircle:worker-job-updated` + Socket.IO bursts), and `DashboardNavbar.jsx` pulled full Customer/Admin bookings on every navigation.
+- **Backend Caching & Query Consolidation (`ttlCache.ts`, `catalogLookup.ts`, `auth.ts`, `permissionService.ts`, `authRoutes.ts`, `catalogRoutes.ts`, `workerRoutes.ts`, `bookingRoutes.ts`, `adminRoutes.ts`, `executionService.ts`, `errors.ts`, `prisma.ts`)**:
+  - Added singleflight `TtlCache` (`server/src/lib/ttlCache.ts`) + cached catalog lookup maps (`server/src/lib/catalogLookup.ts`).
+  - Added `15s` `getValidatedAuthSession` cache in `auth.ts` (invalidated on `/logout`) and `20s` `computeWorkerAccess` cache in `permissionService.ts` (with `invalidateWorkerAccessCache` on promotions/reviews/state changes, flattening `approvedSkills -> skill -> category` via `getCatalogMaps`).
+  - Cached `/api/catalog/*` (`60s`) and `/api/auth/demo-workers` (`20s`), parallelized `/api/auth/login` and `/api/auth/me`.
+  - Consolidated `GET /api/worker/dashboard` into 1 parallel batch (skipping rookie training & junior mentorship queries for Senior workers), skipped unneeded supervised/solo branches & hydrated static catalog joins from `getCatalogMaps` in `GET /api/worker/jobs`, and parallelized `GET /api/worker/profile`.
+  - Added `?limit=` & lightweight `?summary=1` modes to `GET /api/bookings` and `GET /api/admin/bookings`.
+  - Kept safe `connection_limit=3` in `prisma.ts` for shared session pool (`pool_size=15`) and mapped `EMAXCONNSESSION` `PrismaClientUnknownRequestError` to `503 DB_POOL_BUSY` in `errors.ts`.
+- **Frontend Request Deduplication (`useWorkerAuth.js`, `WorkerJobs.jsx`, `bookingApi.js`, `DashboardNavbar.jsx`)**:
+  - Added module-level in-flight + `8s` dedup on `refreshProfile()` in `useWorkerAuth.js`.
+  - Added single-flight + `250ms` debounce for `loadJobs()`, stopped `loadMyJuniors()` from re-fetching on every job update, and removed redundant post-action event dispatches in `WorkerJobs.jsx`.
+  - Updated `DashboardNavbar.jsx` to request `{ limit: 6/8, summary: true }` lightweight payloads.
+- **Verification (Post-Final Edit)**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `712` modules, `5.27s`) exited `0`.
+  - Live `http://127.0.0.1:5000` benchmark: `/api/catalog/categories` (`1386ms` -> `12ms` cached), `/api/catalog/services` (`1751ms` -> `10ms` cached), `/api/auth/demo-workers` (`2929ms` -> `5ms` cached), `/api/worker/notifications` (`966ms` -> `354ms`), `/api/worker/profile` (`2980ms` -> `919ms`), `/api/worker/dashboard` (`7190ms` -> `2883ms`), `/api/worker/jobs` (`8855ms` -> `5485ms`).
+  - `node --test --test-name-pattern="(8\.|9\.)" server/tests/juniorSeniorWorkflow.test.mjs`: `pass 2, fail 0, skipped 7` (`76.3s` total vs `105.5s` prior).
+
+### Handoff Journal — City / Assessment Centre `MANAGER` Role & Dedicated Panel
+- **Schema, Seed & Auth (`server/prisma/schema.prisma`, `server/prisma/seed.ts`, `server/src/routes/authRoutes.ts`, `server/src/services/realtime.ts`)**:
+  - Added `MANAGER` to `enum UserRole`, `managedCentreId` + `managedCentre` relation on `User`, and synced schema to Supabase via `npx prisma db push`.
+  - Seeded 4 demo City/Hub Managers (password `Manager@123`): `manager@gmail.com` (Ahmedabad · ServeCircle Ahmedabad Hub), `manager.surat@gmail.com` (Surat), `manager.vadodara@gmail.com` (Vadodara), `manager.mumbai@gmail.com` (Mumbai).
+  - Updated `POST /api/auth/login` & `GET /api/auth/me` to return `managedCentreId` and `managedCentre`, added `GET /api/auth/demo-managers`, and joined `manager:${userId}` room in `realtime.ts`.
+- **Manager Backend API (`server/src/routes/managerRoutes.ts`, `server/src/app.ts`)**:
+  - Mounted `/api/manager` guarded by `requireAuth, requireRole(UserRole.MANAGER, UserRole.ADMIN)` with territory scope resolution (`scope.city` & optional `scope.centreId`): `GET /overview`, `GET /bookings`, `GET /workers`, `GET /centre`, and `GET /complaints`.
+- **Frontend Panel & Login Integration (`client/src/`)**:
+  - Added `manager: '/manager'` in `utils/authSession.js`, `/manager/*` routes in `App.jsx`, `manager` menu & bottom nav in `Sidebar.jsx` and `DashboardNavbar.jsx`, and built `pages/manager/managerApi.js` & `pages/manager/ManagerDashboard.jsx` (Overview, City Bookings, City Workers, Centre & Training, Complaints).
+  - Added **Manager** role tab, 1-click city/hub profile pills, and right-side demo accounts card to `pages/auth/LoginPage.jsx`.
+- **Verification**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `714` modules, `13.27s`) exited `0`.
+  - Live API & isolation check: `/api/auth/demo-managers` (`4` managers `200`), Ahmedabad & Surat manager logins (`200`), `/api/manager/overview|bookings|workers|centre|complaints` (`200`, Ahmedabad `187` workers / Surat `0` workers), cross-role blocks (`Manager -> /api/admin/bookings` `403`, `Customer -> /api/manager/overview` `403`), and Vite `200 OK` on `ManagerDashboard.jsx`, `LoginPage.jsx`, `App.jsx`, and `Sidebar.jsx`.

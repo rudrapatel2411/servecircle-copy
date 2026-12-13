@@ -18,8 +18,10 @@ import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { getCommercialConfig, getMatchingConfig } from './configService.js';
+import { invalidateWorkerAccessCache } from './permissionService.js';
 import { haversineDistanceKm, maskCustomerArea } from './geoService.js';
 import { enqueueNotificationOutbox, flushNotificationOutbox } from './outboxService.js';
+import { emitToRoom } from './realtime.js';
 import { broadcastWorkerLocationToActiveBookings } from './presenceService.js';
 import {
   chargeCompulsoryVisitingFee,
@@ -493,7 +495,30 @@ export async function uploadBookingProof(params: {
     throw new AppError(409, 'Photos can only be uploaded after OTP verification during service execution', 'INVALID_STATE');
   }
 
-  return prisma.bookingProof.create({
+  if (params.stage === 'AFTER_SERVICE' && booking.status === BookingStatus.OTP_VERIFIED) {
+    throw new AppError(
+      400,
+      'Start the doorstep service first before uploading the After-Service photo.',
+      'START_SERVICE_FIRST'
+    );
+  }
+
+  const wfCfg = (booking.service.workflowConfig as { requiresBeforePhoto?: boolean } | null) || {};
+  if (params.stage === 'AFTER_SERVICE' && wfCfg.requiresBeforePhoto) {
+    const hasBefore = await prisma.bookingProof.findFirst({
+      where: { bookingId: booking.id, stage: 'BEFORE_SERVICE' },
+      select: { id: true },
+    });
+    if (!hasBefore) {
+      throw new AppError(
+        400,
+        'Upload the Before-Service photo first before taking the After-Service photo.',
+        'BEFORE_PHOTO_REQUIRED_FIRST'
+      );
+    }
+  }
+
+  const proof = await prisma.bookingProof.create({
     data: {
       bookingId: booking.id,
       uploadedById: params.workerUserId,
@@ -502,6 +527,48 @@ export async function uploadBookingProof(params: {
       caption: params.caption,
     },
   });
+
+  emitToRoom(`booking:${booking.id}`, 'booking:status_updated', {
+    bookingId: booking.id,
+    proofStage: params.stage,
+    proofId: proof.id,
+  });
+  emitToRoom(`user:${booking.customerId}`, 'booking:status_updated', {
+    bookingId: booking.id,
+    proofStage: params.stage,
+    proofId: proof.id,
+  });
+
+  return proof;
+}
+
+export async function deleteBookingProof(params: {
+  workerUserId: string;
+  bookingId: string;
+  proofId: string;
+}) {
+  const { booking } = await assertAssignedWorkerOwnsBooking(params.workerUserId, params.bookingId);
+  if (!([BookingStatus.OTP_VERIFIED, BookingStatus.IN_PROGRESS] as BookingStatus[]).includes(booking.status)) {
+    throw new AppError(409, 'Photos can only be changed while service is in progress.', 'INVALID_STATE');
+  }
+
+  const proof = await prisma.bookingProof.findUnique({ where: { id: params.proofId } });
+  if (!proof || proof.bookingId !== booking.id) {
+    throw new AppError(404, 'Proof photo not found on this booking.', 'NOT_FOUND');
+  }
+
+  await prisma.bookingProof.delete({ where: { id: proof.id } });
+
+  emitToRoom(`booking:${booking.id}`, 'booking:status_updated', {
+    bookingId: booking.id,
+    proofRemovedId: proof.id,
+  });
+  emitToRoom(`user:${booking.customerId}`, 'booking:status_updated', {
+    bookingId: booking.id,
+    proofRemovedId: proof.id,
+  });
+
+  return { ok: true, deletedId: proof.id };
 }
 
 export async function updateBookingWorkflowState(params: {
@@ -1198,6 +1265,9 @@ export async function completeBookingExecution(params: {
   });
 
   await flushNotificationOutbox();
+  if (booking.supervisedJuniorId) {
+    invalidateWorkerAccessCache();
+  }
   return completed;
 }
 
@@ -1233,6 +1303,9 @@ export async function submitSeniorReviewForJunior(params: {
   });
 
   await flushNotificationOutbox();
+  if (result.promotedToSenior || result.heldExtension) {
+    invalidateWorkerAccessCache();
+  }
   return result;
 }
 

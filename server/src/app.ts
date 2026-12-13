@@ -8,6 +8,7 @@ import { authRouter } from './routes/authRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { workerRouter } from './routes/workerRoutes.js';
 import { adminRouter } from './routes/adminRoutes.js';
+import { managerRouter } from './routes/managerRoutes.js';
 import { subscriptionRouter } from './routes/subscriptionRoutes.js';
 import { bookingRouter } from './routes/bookingRoutes.js';
 import { locationRouter } from './routes/locationRoutes.js';
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/wallet', walletRouter);
   app.use('/api/b2b', b2bRouter);
   app.use('/api/worker', workerRouter);
+  app.use('/api/manager', managerRouter);
   app.use('/api/admin', adminRouter);
 
   app.use(errorHandler);

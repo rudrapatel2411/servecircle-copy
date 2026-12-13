@@ -1,5 +1,18 @@
 import { SkillApprovalStatus, TrainingEnrollmentStatus, TrainingStatus, WorkerLevel } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { TtlCache } from '../lib/ttlCache.js';
+import { getCatalogMaps } from '../lib/catalogLookup.js';
+
+const workerAccessCache = new TtlCache<WorkerAccessSummary>(500);
+const WORKER_ACCESS_TTL_MS = 20_000;
+
+export function invalidateWorkerAccessCache(userId?: string) {
+  if (userId) {
+    workerAccessCache.del(userId);
+  } else {
+    workerAccessCache.clear();
+  }
+}
 
 export interface WorkerAccessSummary {
   workerStatus: string;
@@ -17,34 +30,46 @@ export interface WorkerAccessSummary {
   lockReason: string | null;
 }
 
-export async function computeWorkerAccess(userId: string): Promise<WorkerAccessSummary> {
-  const profile = await prisma.workerProfile.findUnique({
-    where: { userId },
-    include: {
-      approvedSkills: {
-        where: { approvalStatus: SkillApprovalStatus.ACTIVE },
-        include: {
-          skill: { include: { category: true } },
-        },
-      },
-      trainingProgress: true,
-      rookieEnrollments: {
-        where: {
-          status: {
-            in: [
-              TrainingEnrollmentStatus.REQUESTED,
-              TrainingEnrollmentStatus.APPROVED_SCHEDULED,
-              TrainingEnrollmentStatus.IN_TRAINING,
-            ],
+export async function computeWorkerAccess(
+  userId: string,
+  options?: { bypassCache?: boolean }
+): Promise<WorkerAccessSummary> {
+  if (options?.bypassCache) {
+    workerAccessCache.del(userId);
+  }
+
+  return workerAccessCache.getOrSet(userId, WORKER_ACCESS_TTL_MS, async () => {
+    const [profile, catalogMaps] = await Promise.all([
+      prisma.workerProfile.findUnique({
+        where: { userId },
+        select: {
+          id: true,
+          approvedSkills: {
+            where: { approvalStatus: SkillApprovalStatus.ACTIVE },
+            select: { id: true, skillId: true, currentLevel: true },
+          },
+          trainingProgress: {
+            select: { status: true },
+          },
+          rookieEnrollments: {
+            where: {
+              status: {
+                in: [
+                  TrainingEnrollmentStatus.REQUESTED,
+                  TrainingEnrollmentStatus.APPROVED_SCHEDULED,
+                  TrainingEnrollmentStatus.IN_TRAINING,
+                ],
+              },
+            },
+            select: { id: true, status: true },
+          },
+          skillApplications: {
+            select: { status: true },
           },
         },
-        select: { id: true, status: true },
-      },
-      skillApplications: {
-        orderBy: { submittedAt: 'desc' },
-      },
-    },
-  });
+      }),
+      getCatalogMaps(),
+    ]);
 
   if (!profile) {
     return {
@@ -111,7 +136,11 @@ export async function computeWorkerAccess(userId: string): Promise<WorkerAccessS
   if (canAccessEarnings) allowedMenus.push('earnings');
 
   const approvedCategories = Array.from(
-    new Set(activeApproved.map((s) => s.skill.category.name))
+    new Set(
+      activeApproved
+        .map((s) => catalogMaps.skillsById.get(s.skillId)?.category?.name)
+        .filter((name): name is string => Boolean(name))
+    )
   );
 
   let lockReason: string | null = null;
@@ -138,4 +167,5 @@ export async function computeWorkerAccess(userId: string): Promise<WorkerAccessS
     allowedMenus,
     lockReason,
   };
+  });
 }

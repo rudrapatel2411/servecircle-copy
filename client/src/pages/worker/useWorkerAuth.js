@@ -8,6 +8,10 @@ import {
 } from './workerApi';
 import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
 
+let inFlightProfilePromise = null;
+let lastProfileToken = null;
+let lastProfileAt = 0;
+
 export const useWorkerAuth = () => {
   const [session, setSession] = useState(() => getWorkerSession());
   const [authLoading, setAuthLoading] = useState(false);
@@ -84,16 +88,33 @@ export const useWorkerAuth = () => {
     setSession(null);
   };
 
-  const refreshProfile = async () => {
+  const refreshProfile = async (force = false) => {
     if (!token) return null;
+    const now = Date.now();
+    if (!force && lastProfileToken === token && now - lastProfileAt < 8000 && !inFlightProfilePromise) {
+      return getWorkerSession()?.user || session?.user || null;
+    }
     try {
-      const freshUser = await fetchCurrentAuth(token);
-      const nextSession = { ...session, user: freshUser };
+      if (!inFlightProfilePromise || force) {
+        lastProfileToken = token;
+        inFlightProfilePromise = fetchCurrentAuth(token)
+          .then((freshUser) => {
+            lastProfileAt = Date.now();
+            return freshUser;
+          })
+          .finally(() => {
+            inFlightProfilePromise = null;
+          });
+      }
+      const freshUser = await inFlightProfilePromise;
+      const latestSession = getWorkerSession() || session;
+      const nextSession = { ...latestSession, token, user: freshUser };
       setSession(nextSession);
       setWorkerSession(nextSession);
       window.dispatchEvent(new CustomEvent('servecircle:worker-profile-refreshed', { detail: { user: freshUser } }));
       return freshUser;
     } catch (err) {
+      lastProfileAt = 0;
       clearWorkerSession();
       setSession(null);
       throw err;

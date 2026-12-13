@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -20,6 +20,7 @@ import WorkerAccessGuard from './WorkerAccessGuard';
 import { useWorkerAuth } from './useWorkerAuth';
 import WorkerDutySwitch from '../../components/WorkerDutySwitch';
 import WorkerJobRouteMap from '../../components/WorkerJobRouteMap';
+import ServiceProofPhotoCapture from '../../components/ServiceProofPhotoCapture';
 import SeniorJuniorCompanionPanel, {
   JuniorHistoryModal,
   SeniorJuniorReviewBox,
@@ -36,7 +37,6 @@ import {
   submitQuoteRevision,
   updateWorkerJobStatus,
   updateWorkerWorkflowState,
-  uploadBookingProof,
   verifyWorkerOtp,
 } from './workerApi';
 import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
@@ -112,7 +112,6 @@ const WorkerJobs = () => {
 
   // Per-booking controls
   const [otpInputs, setOtpInputs] = useState({});
-  const [proofUrls, setProofUrls] = useState({});
   const [quoteForms, setQuoteForms] = useState({});
   const [completionNotes, setCompletionNotes] = useState({});
   const [juniorReviews, setJuniorReviews] = useState({});
@@ -127,6 +126,10 @@ const WorkerJobs = () => {
     recommendation: 'APPROVE',
     extraJobsAdded: 5,
   };
+
+  const loadJobsInFlightRef = useRef(null);
+  const loadJobsQueuedRef = useRef(false);
+  const debounceTimerRef = useRef(null);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -151,43 +154,53 @@ const WorkerJobs = () => {
 
   const loadJobs = async () => {
     if (!token) return;
-    try {
-      const [res, b2bRes] = await Promise.all([
-        fetchWorkerJobsBundle(token),
-        fetchWorkerB2BJobs().catch(() => ({ assignments: [] })),
-      ]);
-      setB2bAssignments(b2bRes?.assignments || []);
-      setBundle({
-        pendingRequests: res.pendingRequests || [],
-        jobs: res.jobs || [],
-        supervisedJobs: res.supervisedJobs || [],
-        supervisedProgress: res.supervisedProgress || null,
-        presence: res.presence || null,
-      });
-      if (!isJuniorOnly) {
-        loadMyJuniors();
-      }
-      if (
-        res.presence?.latitude != null &&
-        res.presence?.longitude != null &&
-        res.presence?.locationPermissionState !== 'denied'
-      ) {
-        setLiveWorkerCoords((prev) =>
-          prev?.ts && res.presence?.locationUpdatedAt && prev.ts > new Date(res.presence.locationUpdatedAt).getTime()
-            ? prev
-            : {
-              latitude: Number(res.presence.latitude),
-              longitude: Number(res.presence.longitude),
-              accuracyMeters: res.presence.locationAccuracyM ?? null,
-              ts: res.presence.locationUpdatedAt ? new Date(res.presence.locationUpdatedAt).getTime() : Date.now(),
-            }
-        );
-      }
-    } catch (err) {
-      showToast(err.message || 'Could not load worker jobs');
-    } finally {
-      setLoading(false);
+    if (loadJobsInFlightRef.current) {
+      loadJobsQueuedRef.current = true;
+      return loadJobsInFlightRef.current;
     }
+    const runner = (async () => {
+      try {
+        const [res, b2bRes] = await Promise.all([
+          fetchWorkerJobsBundle(token),
+          fetchWorkerB2BJobs().catch(() => ({ assignments: [] })),
+        ]);
+        setB2bAssignments(b2bRes?.assignments || []);
+        setBundle({
+          pendingRequests: res.pendingRequests || [],
+          jobs: res.jobs || [],
+          supervisedJobs: res.supervisedJobs || [],
+          supervisedProgress: res.supervisedProgress || null,
+          presence: res.presence || null,
+        });
+        if (
+          res.presence?.latitude != null &&
+          res.presence?.longitude != null &&
+          res.presence?.locationPermissionState !== 'denied'
+        ) {
+          setLiveWorkerCoords((prev) =>
+            prev?.ts && res.presence?.locationUpdatedAt && prev.ts > new Date(res.presence.locationUpdatedAt).getTime()
+              ? prev
+              : {
+                latitude: Number(res.presence.latitude),
+                longitude: Number(res.presence.longitude),
+                accuracyMeters: res.presence.locationAccuracyM ?? null,
+                ts: res.presence.locationUpdatedAt ? new Date(res.presence.locationUpdatedAt).getTime() : Date.now(),
+              }
+          );
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not load worker jobs');
+      } finally {
+        setLoading(false);
+        loadJobsInFlightRef.current = null;
+        if (loadJobsQueuedRef.current) {
+          loadJobsQueuedRef.current = false;
+          loadJobs();
+        }
+      }
+    })();
+    loadJobsInFlightRef.current = runner;
+    return runner;
   };
 
   const refreshWorkerGps = async ({ silent = false } = {}) => {
@@ -231,7 +244,12 @@ const WorkerJobs = () => {
 
   useEffect(() => {
     loadJobs();
-    const refresh = () => loadJobs();
+    const refresh = () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = setTimeout(() => {
+        loadJobs();
+      }, 250);
+    };
     const onGpsUpdate = (e) => {
       if (e.detail?.lat != null && e.detail?.lng != null) {
         setLiveWorkerCoords({
@@ -259,6 +277,7 @@ const WorkerJobs = () => {
     ].map((evt) => subscribeRealtimeEvent(evt, refresh));
 
     return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       window.removeEventListener('servecircle:worker-job-updated', refresh);
       window.removeEventListener('servecircle:worker-gps-updated', onGpsUpdate);
       unsubs.forEach((u) => u());
@@ -277,7 +296,6 @@ const WorkerJobs = () => {
     try {
       await fn();
       await loadJobs();
-      window.dispatchEvent(new CustomEvent('servecircle:worker-job-updated'));
       if (msg) showToast(msg);
     } catch (err) {
       showToast(err.message || 'Operation failed');
@@ -312,7 +330,6 @@ const WorkerJobs = () => {
           : {};
       await updateWorkerJobStatus(token, jobId, stage, gpsPayload);
       await loadJobs();
-      window.dispatchEvent(new CustomEvent('servecircle:worker-job-updated'));
       if (msg) showToast(msg);
     } catch (err) {
       showToast(err.message || 'Operation failed');
@@ -807,19 +824,30 @@ const WorkerJobs = () => {
                     </div>
                   )}
 
-                  {/* Step 3: Start Service */}
+                  {/* Step 3: Capture Optional/Required Before Photo & Start Service */}
                   {job.status === 'OTP_VERIFIED' && (
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={busyId === job.id}
-                        onClick={() =>
-                          runAction(job.id, () => updateWorkerJobStatus(token, job.id, 'IN_PROGRESS', {}), 'Service execution started!')
-                        }
-                      >
-                        Start Doorstep Service
-                      </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <ServiceProofPhotoCapture
+                        token={token}
+                        job={job}
+                        busy={busyId === job.id}
+                        allowBefore
+                        allowAfter={false}
+                        onNotify={showToast}
+                        onUploaded={loadJobs}
+                      />
+                      <div>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={busyId === job.id}
+                          onClick={() =>
+                            runAction(job.id, () => updateWorkerJobStatus(token, job.id, 'IN_PROGRESS', {}), 'Service execution started!')
+                          }
+                        >
+                          Start Doorstep Service
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -856,63 +884,16 @@ const WorkerJobs = () => {
                         </div>
                       )}
 
-                      {/* Proof Photos */}
-                      <div style={{ padding: '14px', borderRadius: '14px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                        <strong style={{ fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <HiOutlineCamera /> Service Proof Photos
-                          {wf.requiresBeforePhoto ? ' (Before & After Photo Required)' : wf.requiresAfterPhoto ? ' (After Photo Required)' : ' (Optional)'}
-                        </strong>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--ink-3)', marginTop: '4px' }}>
-                          Uploaded: {(job.proofs || []).map((p) => p.stage).join(', ') || 'None yet'}
-                        </div>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-                          <input
-                            className="input-field"
-                            style={{ flex: 1, minWidth: '200px' }}
-                            placeholder="Photo URL or leave blank for demo snapshot URL..."
-                            value={proofUrls[job.id] || ''}
-                            onChange={(e) => setProofUrls((p) => ({ ...p, [job.id]: e.target.value }))}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            disabled={busyId === job.id}
-                            onClick={() =>
-                              runAction(
-                                job.id,
-                                () =>
-                                  uploadBookingProof(token, job.id, {
-                                    stage: 'BEFORE_SERVICE',
-                                    imageUrl: proofUrls[job.id] || `https://demo.servecircle.in/proofs/${job.bookingCode}-before.jpg`,
-                                    caption: 'Before service condition',
-                                  }),
-                                'Uploaded BEFORE_SERVICE photo proof.'
-                              )
-                            }
-                          >
-                            + Before Photo
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            disabled={busyId === job.id}
-                            onClick={() =>
-                              runAction(
-                                job.id,
-                                () =>
-                                  uploadBookingProof(token, job.id, {
-                                    stage: 'AFTER_SERVICE',
-                                    imageUrl: proofUrls[job.id] || `https://demo.servecircle.in/proofs/${job.bookingCode}-after.jpg`,
-                                    caption: 'After completion check',
-                                  }),
-                                'Uploaded AFTER_SERVICE photo proof.'
-                              )
-                            }
-                          >
-                            + After Photo
-                          </button>
-                        </div>
-                      </div>
+                      {/* Proof Photos (Before & After via Camera / Gallery) */}
+                      <ServiceProofPhotoCapture
+                        token={token}
+                        job={job}
+                        busy={busyId === job.id}
+                        allowBefore
+                        allowAfter
+                        onNotify={showToast}
+                        onUploaded={loadJobs}
+                      />
 
                       {/* Extra Work Quotation Revision with Work-Related Part Options */}
                       <div style={{ padding: '14px', borderRadius: '14px', background: '#fefce8', border: '1px solid #fde047' }}>
@@ -1107,48 +1088,72 @@ const WorkerJobs = () => {
                       )}
 
                       {/* Complete Job */}
-                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <input
-                          className="input-field"
-                          style={{ flex: 1, minWidth: '200px' }}
-                          placeholder="Completion notes & test reading..."
-                          value={completionNotes[job.id] || ''}
-                          onChange={(e) => setCompletionNotes((n) => ({ ...n, [job.id]: e.target.value }))}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          disabled={busyId === job.id}
-                          onClick={() => {
-                            const draftReview = job.supervisedJunior
-                              ? juniorReviews[job.id] || defaultJuniorReviewDraft
-                              : undefined;
-                            if (
-                              draftReview &&
-                              (!draftReview.tags || draftReview.tags.length === 0) &&
-                              !(draftReview.customNote || '').trim()
-                            ) {
-                              showToast('Select at least 1 review option or type a manual note for your Junior companion first.');
-                              return;
-                            }
-                            runAction(
-                              job.id,
-                              () =>
-                                updateWorkerJobStatus(token, job.id, 'COMPLETED', {
-                                  completionNotes: completionNotes[job.id] || 'Completed as per checklist',
-                                  ...(draftReview ? { juniorReview: draftReview } : {}),
-                                }),
-                              job.supervisedJunior
-                                ? 'Service completed & compulsory Junior review saved!'
-                                : 'Service marked COMPLETED! Occupancy released.'
-                            );
-                          }}
-                        >
-                          {job.supervisedJunior
-                            ? 'Submit Junior Review & Complete Service'
-                            : 'Complete Service & Settle Payment'}
-                        </button>
-                      </div>
+                      {(() => {
+                        const missingBefore = Boolean(
+                          wf.requiresBeforePhoto && !(job.proofs || []).some((p) => p.stage === 'BEFORE_SERVICE')
+                        );
+                        const missingAfter = Boolean(
+                          wf.requiresAfterPhoto && !(job.proofs || []).some((p) => p.stage === 'AFTER_SERVICE')
+                        );
+                        const missingPhotoNotice = missingBefore && missingAfter
+                          ? 'Upload required Before & After service photos above before completing.'
+                          : missingBefore
+                            ? 'Upload required Before Service photo above before completing.'
+                            : missingAfter
+                              ? 'Upload required After Service photo above before completing.'
+                              : '';
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {missingPhotoNotice && (
+                              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', padding: '8px 12px', borderRadius: '10px' }}>
+                                📷 {missingPhotoNotice}
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                              <input
+                                className="input-field"
+                                style={{ flex: 1, minWidth: '200px' }}
+                                placeholder="Completion notes & test reading..."
+                                value={completionNotes[job.id] || ''}
+                                onChange={(e) => setCompletionNotes((n) => ({ ...n, [job.id]: e.target.value }))}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={busyId === job.id || Boolean(missingPhotoNotice)}
+                                onClick={() => {
+                                  const draftReview = job.supervisedJunior
+                                    ? juniorReviews[job.id] || defaultJuniorReviewDraft
+                                    : undefined;
+                                  if (
+                                    draftReview &&
+                                    (!draftReview.tags || draftReview.tags.length === 0) &&
+                                    !(draftReview.customNote || '').trim()
+                                  ) {
+                                    showToast('Select at least 1 review option or type a manual note for your Junior companion first.');
+                                    return;
+                                  }
+                                  runAction(
+                                    job.id,
+                                    () =>
+                                      updateWorkerJobStatus(token, job.id, 'COMPLETED', {
+                                        completionNotes: completionNotes[job.id] || 'Completed as per checklist',
+                                        ...(draftReview ? { juniorReview: draftReview } : {}),
+                                      }),
+                                    job.supervisedJunior
+                                      ? 'Service completed & compulsory Junior review saved!'
+                                      : 'Service marked COMPLETED! Occupancy released.'
+                                  );
+                                }}
+                              >
+                                {job.supervisedJunior
+                                  ? 'Submit Junior Review & Complete Service'
+                                  : 'Complete Service & Settle Payment'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
 

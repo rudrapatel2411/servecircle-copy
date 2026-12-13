@@ -142,6 +142,7 @@ export const logoutSession = async () => {
 export const roleHome = {
   customer: '/customer',
   worker: '/worker',
+  manager: '/manager',
   admin: '/admin',
   b2b: '/b2b',
 };

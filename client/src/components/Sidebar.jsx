@@ -74,6 +74,13 @@ const sidebarConfig = {
     { path: '/worker/training', menuKey: 'training', icon: <HiOutlineAcademicCap />, labelKey: 'worker.training', fallbackLabel: 'Training' },
     { path: '/worker/profile', menuKey: 'profile', icon: <HiOutlineUserCircle />, labelKey: 'worker.profile', fallbackLabel: 'Profile & Skills' },
   ],
+  manager: [
+    { path: '/manager', icon: <HiOutlineHome />, labelKey: 'manager.overview', fallbackLabel: 'City & Hub Overview', end: true },
+    { path: '/manager/bookings', icon: <HiOutlineClipboardDocumentList />, labelKey: 'manager.bookings', fallbackLabel: 'City Bookings' },
+    { path: '/manager/workers', icon: <HiOutlineUsers />, labelKey: 'manager.workers', fallbackLabel: 'City Workers' },
+    { path: '/manager/centre', icon: <HiOutlineBuildingOffice2 />, labelKey: 'manager.centre', fallbackLabel: 'Centre & Training' },
+    { path: '/manager/complaints', icon: <HiOutlineExclamationTriangle />, labelKey: 'manager.complaints', fallbackLabel: 'Complaints' },
+  ],
   admin: [
     { path: '/admin', icon: <HiOutlineHome />, labelKey: 'admin.dashboard', end: true },
     { path: '/admin/bookings', icon: <HiOutlineClipboardDocumentList />, labelKey: 'admin.bookings' },
@@ -105,6 +112,7 @@ const sidebarConfig = {
 
 const panelLabels = {
   worker: { icon: 'WK', label: 'Worker Panel' },
+  manager: { icon: 'MG', label: 'Manager Panel' },
   admin: { icon: 'AD', label: 'Admin Panel' },
   b2b: { icon: 'B2', label: 'B2B Client Portal' },
 };

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
 
 export class AppError extends Error {
@@ -37,6 +38,52 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
         path: e.path.join('.'),
         message: e.message,
       })),
+    });
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      const fields = Array.isArray((err.meta as any)?.target) ? (err.meta as any).target.join(', ') : 'record';
+      return res.status(409).json({
+        error: `This ${fields} is already in use by another account.`,
+        code: 'DUPLICATE_RECORD',
+      });
+    }
+    if (err.code === 'P2025') {
+      return res.status(404).json({
+        error: 'Requested record was not found.',
+        code: 'NOT_FOUND',
+      });
+    }
+    if (err.code === 'P2024') {
+      return res.status(503).json({
+        error: 'Database pool is busy right now. Please retry in a moment.',
+        code: 'DB_POOL_BUSY',
+      });
+    }
+  }
+
+  if (err instanceof Prisma.PrismaClientInitializationError) {
+    console.error('[PrismaInitError]', err.message);
+    return res.status(503).json({
+      error: 'Temporary database connection limit reached. Please retry.',
+      code: 'DB_UNAVAILABLE',
+    });
+  }
+
+  if (err instanceof Prisma.PrismaClientUnknownRequestError && err.message.includes('EMAXCONNSESSION')) {
+    console.error('[PrismaPoolError]', err.message);
+    return res.status(503).json({
+      error: 'Database pool is busy right now. Please retry in a moment.',
+      code: 'DB_POOL_BUSY',
+    });
+  }
+
+  const anyErr = err as { type?: string; status?: number };
+  if (anyErr?.type === 'entity.too.large' || anyErr?.status === 413) {
+    return res.status(413).json({
+      error: 'Uploaded image is too large. Please select a smaller photo.',
+      code: 'PAYLOAD_TOO_LARGE',
     });
   }
 

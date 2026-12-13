@@ -11,6 +11,7 @@ enum UserRole {
   CUSTOMER
   WORKER
   ADMIN
+  MANAGER
   B2B
 }
 
@@ -250,6 +251,7 @@ model User {
   role              UserRole      @default(CUSTOMER)
   accountStatus     AccountStatus @default(ACTIVE)
   city              String?
+  managedCentreId   String?
   address           String?
   avatarUrl         String?
   notificationPrefs Json?
@@ -258,6 +260,7 @@ model User {
 
   sessions              UserSession[]
   workerProfile         WorkerProfile?
+  managedCentre         AssessmentCentre? @relation("CentreManagers", fields: [managedCentreId], references: [id], onDelete: SetNull)
   notifications         Notification[]
   notificationOutbox    NotificationOutbox[]
   reviewedApplications  WorkerSkillApplication[] @relation("ApplicationReviewer")
@@ -960,6 +963,7 @@ model AssessmentCentre {
 
   appointments      AssessmentAppointment[]
   rookieEnrollments RookieTrainingEnrollment[]
+  managers          User[]                     @relation("CentreManagers")
 
   @@unique([name, city])
   @@map("assessment_centres")

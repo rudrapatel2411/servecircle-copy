@@ -7,7 +7,7 @@ const { server } = createHttpServer();
 
 server.listen(env.port, () => {
   console.log(`ServeCircle API + Socket.IO listening on http://localhost:${env.port}`);
-  startMatchingScheduler(2000);
+  startMatchingScheduler(8000);
 });
 
 function shutdown() {

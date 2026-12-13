@@ -4,7 +4,68 @@ import { AccountStatus, UserRole } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
+import { TtlCache } from '../lib/ttlCache.js';
 import { computeWorkerAccess, type WorkerAccessSummary } from '../services/permissionService.js';
+
+interface CachedSessionRecord {
+  jti: string;
+  revokedAt: Date | null;
+  expiresAt: Date;
+  user: {
+    id: string;
+    role: UserRole;
+    email: string;
+    fullName: string;
+    accountStatus: AccountStatus;
+  };
+}
+
+const sessionCache = new TtlCache<CachedSessionRecord | null>(800);
+const SESSION_CACHE_TTL_MS = 15_000;
+
+export function invalidateSessionCache(jti?: string) {
+  if (jti) {
+    sessionCache.del(jti);
+  } else {
+    sessionCache.clear();
+  }
+}
+
+export async function getValidatedAuthSession(jti: string): Promise<CachedSessionRecord | null> {
+  const cached = sessionCache.get(jti);
+  if (cached !== undefined) {
+    if (!cached || cached.revokedAt || cached.expiresAt <= new Date()) {
+      sessionCache.del(jti);
+      return null;
+    }
+    return cached;
+  }
+
+  const session = await prisma.userSession.findUnique({
+    where: { jti },
+    select: {
+      jti: true,
+      revokedAt: true,
+      expiresAt: true,
+      user: {
+        select: {
+          id: true,
+          role: true,
+          email: true,
+          fullName: true,
+          accountStatus: true,
+        },
+      },
+    },
+  });
+
+  if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+    return null;
+  }
+
+  sessionCache.set(jti, session, SESSION_CACHE_TTL_MS);
+  return session;
+}
 
 export interface AuthContext {
   userId: string;
@@ -45,12 +106,9 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       throw new AppError(401, 'Invalid or expired token', 'INVALID_TOKEN');
     }
 
-    const session = await prisma.userSession.findUnique({
-      where: { jti: decoded.jti },
-      include: { user: true },
-    });
+    const session = await getValidatedAuthSession(decoded.jti);
 
-    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+    if (!session) {
       throw new AppError(401, 'Session expired or revoked. Please sign in again.', 'SESSION_REVOKED');
     }
 

@@ -12,6 +12,7 @@ import {
   WorkerRequestStatus,
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { getCatalogMaps } from '../lib/catalogLookup.js';
 import { AppError, asyncHandler } from '../lib/errors.js';
 import { env } from '../config/env.js';
 import { requireAuth, requireRole, requireWorkerCapability } from '../middleware/auth.js';
@@ -32,6 +33,7 @@ import {
 import {
   acknowledgeSupervisedBooking,
   completeBookingExecution,
+  deleteBookingProof,
   getJuniorSelfMentorshipOverview,
   getJuniorWorkerDetailAndHistory,
   listAvailableJuniorsForBooking,
@@ -106,64 +108,80 @@ workerRouter.get(
 workerRouter.get(
   '/dashboard',
   asyncHandler(async (req, res) => {
-    const profile = await getWorkerProfileOrThrow(req.auth!.userId);
-    const access = await computeWorkerAccess(req.auth!.userId);
+    const userId = req.auth!.userId;
+    const [profile, access] = await Promise.all([
+      getWorkerProfileOrThrow(userId),
+      computeWorkerAccess(userId),
+    ]);
 
-    const [applications, appointments, results, approvedSkills, trainingProgress, notifications, rookieTraining, juniorMentorship] =
-      await Promise.all([
-        prisma.workerSkillApplication.findMany({
-          where: { workerProfileId: profile.id },
-          include: {
-            skill: { include: { category: true } },
-            appointments: {
-              include: { centre: true, assessor: { select: { id: true, fullName: true } } },
-              orderBy: { createdAt: 'desc' },
-            },
-            assessmentResults: {
-              orderBy: { attemptNumber: 'desc' },
-            },
+    const needsTrainingState =
+      access.highestLevel === 'ROOKIE' || !access.highestLevel || access.canAccessTraining;
+    const needsJuniorMentorship =
+      access.highestLevel !== 'SENIOR' || access.canAccessSupervisedJobs;
+
+    const [
+      applications,
+      appointments,
+      results,
+      approvedSkills,
+      trainingProgress,
+      notifications,
+      rookieTraining,
+      juniorMentorship,
+    ] = await Promise.all([
+      prisma.workerSkillApplication.findMany({
+        where: { workerProfileId: profile.id },
+        include: {
+          skill: { include: { category: true } },
+          appointments: {
+            include: { centre: true, assessor: { select: { id: true, fullName: true } } },
+            orderBy: { createdAt: 'desc' },
           },
-          orderBy: { submittedAt: 'desc' },
-        }),
-        prisma.assessmentAppointment.findMany({
-          where: { workerProfileId: profile.id },
-          include: {
-            skill: { include: { category: true } },
-            centre: true,
-            assessor: { select: { id: true, fullName: true } },
-            application: { select: { applicationCode: true, status: true } },
+          assessmentResults: {
+            orderBy: { attemptNumber: 'desc' },
           },
-          orderBy: { startTime: 'asc' },
-        }),
-        prisma.assessmentResult.findMany({
-          where: { workerProfileId: profile.id },
-          include: {
-            skill: { include: { category: true } },
-            assessor: { select: { id: true, fullName: true } },
-            application: { select: { applicationCode: true } },
-          },
-          orderBy: { assessedAt: 'desc' },
-        }),
-        prisma.workerApprovedSkill.findMany({
-          where: { workerProfileId: profile.id },
-          include: {
-            skill: { include: { category: true } },
-          },
-          orderBy: { approvedAt: 'desc' },
-        }),
-        prisma.workerTrainingProgress.findMany({
-          where: { workerProfileId: profile.id },
-          include: { skill: true },
-          orderBy: { createdAt: 'asc' },
-        }),
-        prisma.notification.findMany({
-          where: { userId: req.auth!.userId },
-          orderBy: { createdAt: 'desc' },
-          take: 20,
-        }),
-        getWorkerTrainingState(req.auth!.userId).catch(() => null),
-        getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null),
-      ]);
+        },
+        orderBy: { submittedAt: 'desc' },
+      }),
+      prisma.assessmentAppointment.findMany({
+        where: { workerProfileId: profile.id },
+        include: {
+          skill: { include: { category: true } },
+          centre: true,
+          assessor: { select: { id: true, fullName: true } },
+          application: { select: { applicationCode: true, status: true } },
+        },
+        orderBy: { startTime: 'asc' },
+      }),
+      prisma.assessmentResult.findMany({
+        where: { workerProfileId: profile.id },
+        include: {
+          skill: { include: { category: true } },
+          assessor: { select: { id: true, fullName: true } },
+          application: { select: { applicationCode: true } },
+        },
+        orderBy: { assessedAt: 'desc' },
+      }),
+      prisma.workerApprovedSkill.findMany({
+        where: { workerProfileId: profile.id },
+        include: {
+          skill: { include: { category: true } },
+        },
+        orderBy: { approvedAt: 'desc' },
+      }),
+      prisma.workerTrainingProgress.findMany({
+        where: { workerProfileId: profile.id },
+        include: { skill: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.notification.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+      needsTrainingState ? getWorkerTrainingState(userId).catch(() => null) : Promise.resolve(null),
+      needsJuniorMentorship ? getJuniorSelfMentorshipOverview(userId).catch(() => null) : Promise.resolve(null),
+    ]);
 
     res.json({
       profile: {
@@ -213,11 +231,15 @@ workerRouter.get(
 workerRouter.get(
   '/profile',
   asyncHandler(async (req, res) => {
-    const profile = await getWorkerProfileOrThrow(req.auth!.userId);
-    const [access, juniorMentorship] = await Promise.all([
-      computeWorkerAccess(req.auth!.userId),
-      getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null),
+    const userId = req.auth!.userId;
+    const [profile, access] = await Promise.all([
+      getWorkerProfileOrThrow(userId),
+      computeWorkerAccess(userId),
     ]);
+    const juniorMentorship =
+      access.highestLevel !== 'SENIOR' || access.canAccessSupervisedJobs
+        ? await getJuniorSelfMentorshipOverview(userId).catch(() => null)
+        : null;
     res.json({
       profile: {
         id: profile.id,
@@ -308,6 +330,96 @@ workerRouter.put(
   })
 );
 
+async function buildWorkerIdCardPayload(userId: string) {
+  const profile = await prisma.workerProfile.findUnique({
+    where: { userId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          avatarUrl: true,
+        },
+      },
+      approvedSkills: {
+        include: {
+          skill: { include: { category: true } },
+        },
+      },
+    },
+  });
+  if (!profile) {
+    throw new AppError(404, 'Worker profile not found', 'NOT_FOUND');
+  }
+
+  const passedTest = profile.isApprovedWorker || profile.approvedSkills.length > 0;
+  const hasPhoto = Boolean(profile.user.avatarUrl);
+  let qrToken = profile.qrToken;
+  let qrActive = profile.qrActive;
+
+  if (passedTest && !qrToken) {
+    qrToken = `SCQR-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+    qrActive = true;
+    await prisma.workerProfile.update({
+      where: { id: profile.id },
+      data: { qrToken, qrActive: true },
+    });
+  }
+
+  const encryptedQrPayload =
+    passedTest && qrActive && qrToken
+      ? encryptWorkerIdQr({
+          wid: profile.id,
+          code: profile.workerCode,
+          qrt: qrToken,
+        })
+      : null;
+
+  const juniorMentorship = await getJuniorSelfMentorshipOverview(userId).catch(() => null);
+  const primaryJuniorSkill = profile.approvedSkills.find((s) => s.currentLevel === 'JUNIOR');
+  const highestLevel = profile.approvedSkills.some((s) => s.currentLevel === 'SENIOR')
+    ? 'SENIOR'
+    : primaryJuniorSkill
+      ? 'JUNIOR'
+      : 'ROOKIE';
+
+  return {
+    eligible: passedTest,
+    requiresPhoto: passedTest && !hasPhoto,
+    workerCode: profile.workerCode,
+    highestLevel,
+    fullName: profile.user.fullName,
+    avatarUrl: profile.user.avatarUrl || null,
+    city: profile.city,
+    experienceBand: profile.experienceBand,
+    ratingAvg: profile.ratingAvg,
+    ratingCount: profile.ratingCount,
+    completedBookingsCount: profile.completedBookingsCount,
+    isApprovedWorker: profile.isApprovedWorker,
+    qrActive,
+    approvedSkills: profile.approvedSkills.map((s) => ({
+      id: s.skill.id,
+      name: s.skill.name,
+      categoryName: s.skill.category.name,
+      currentLevel: s.currentLevel,
+      supervisedJobsCompleted: s.supervisedJobsCompleted,
+      supervisedJobsRequired: s.supervisedJobsRequired,
+    })),
+    juniorMentorshipSummary: juniorMentorship
+      ? {
+          isJunior: juniorMentorship.isJunior,
+          progress: juniorMentorship.progress,
+          primaryMentor: juniorMentorship.categoryMentors?.[0] || null,
+          avgMentorRating: juniorMentorship.stats?.avgMentorRating ?? null,
+          reviewedCount: juniorMentorship.stats?.reviewedCount ?? 0,
+        }
+      : null,
+    encryptedQrPayload,
+  };
+}
+
 workerRouter.post(
   '/profile/photo',
   asyncHandler(async (req, res) => {
@@ -318,99 +430,42 @@ workerRouter.post(
         .min(20)
         .max(2_200_000)
         .refine(
-          (val) => /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+          (val) => /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(val),
           'Upload a valid JPG, PNG, or WebP photo (max ~1.5 MB)'
         ),
     });
-    const { avatarUrl } = schema.parse(req.body);
+    const parsed = schema.parse(req.body);
+    const cleanedAvatar = parsed.avatarUrl.replace(/[\r\n\s]+/g, '');
+
     await prisma.user.update({
       where: { id: req.auth!.userId },
-      data: { avatarUrl },
+      data: { avatarUrl: cleanedAvatar },
     });
-    res.json({ ok: true, avatarUrl });
+
+    const wp = await prisma.workerProfile.findUnique({
+      where: { userId: req.auth!.userId },
+      include: { approvedSkills: { select: { id: true } } },
+    });
+    if (wp && (wp.isApprovedWorker || wp.approvedSkills.length > 0) && (!wp.qrActive || !wp.qrToken)) {
+      await prisma.workerProfile.update({
+        where: { id: wp.id },
+        data: {
+          qrActive: true,
+          qrToken: wp.qrToken || `SCQR-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+        },
+      });
+    }
+
+    const idCard = await buildWorkerIdCardPayload(req.auth!.userId);
+    res.json({ ok: true, avatarUrl: cleanedAvatar, idCard });
   })
 );
 
 workerRouter.get(
   '/id-card',
   asyncHandler(async (req, res) => {
-    const profile = await prisma.workerProfile.findUnique({
-      where: { userId: req.auth!.userId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-            phone: true,
-            avatarUrl: true,
-          },
-        },
-        approvedSkills: {
-          include: {
-            skill: { include: { category: true } },
-          },
-        },
-      },
-    });
-    if (!profile) {
-      throw new AppError(404, 'Worker profile not found', 'NOT_FOUND');
-    }
-
-    const passedTest = profile.isApprovedWorker || profile.approvedSkills.length > 0;
-    const hasPhoto = Boolean(profile.user.avatarUrl);
-    const encryptedQrPayload =
-      passedTest && hasPhoto && profile.qrActive
-        ? encryptWorkerIdQr({
-          wid: profile.id,
-          code: profile.workerCode,
-          qrt: profile.qrToken,
-        })
-        : null;
-
-    const juniorMentorship = await getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null);
-    const primaryJuniorSkill = profile.approvedSkills.find((s) => s.currentLevel === 'JUNIOR');
-    const highestLevel = profile.approvedSkills.some((s) => s.currentLevel === 'SENIOR')
-      ? 'SENIOR'
-      : primaryJuniorSkill
-        ? 'JUNIOR'
-        : 'ROOKIE';
-
-    res.json({
-      idCard: {
-        eligible: passedTest,
-        requiresPhoto: passedTest && !hasPhoto,
-        workerCode: profile.workerCode,
-        highestLevel,
-        fullName: profile.user.fullName,
-        avatarUrl: profile.user.avatarUrl || null,
-        city: profile.city,
-        experienceBand: profile.experienceBand,
-        ratingAvg: profile.ratingAvg,
-        ratingCount: profile.ratingCount,
-        completedBookingsCount: profile.completedBookingsCount,
-        isApprovedWorker: profile.isApprovedWorker,
-        qrActive: profile.qrActive,
-        approvedSkills: profile.approvedSkills.map((s) => ({
-          id: s.skill.id,
-          name: s.skill.name,
-          categoryName: s.skill.category.name,
-          currentLevel: s.currentLevel,
-          supervisedJobsCompleted: s.supervisedJobsCompleted,
-          supervisedJobsRequired: s.supervisedJobsRequired,
-        })),
-        juniorMentorshipSummary: juniorMentorship
-          ? {
-            isJunior: juniorMentorship.isJunior,
-            progress: juniorMentorship.progress,
-            primaryMentor: juniorMentorship.categoryMentors?.[0] || null,
-            avgMentorRating: juniorMentorship.stats?.avgMentorRating ?? null,
-            reviewedCount: juniorMentorship.stats?.reviewedCount ?? 0,
-          }
-          : null,
-        encryptedQrPayload,
-      },
-    });
+    const idCard = await buildWorkerIdCardPayload(req.auth!.userId);
+    res.json({ idCard });
   })
 );
 
@@ -780,102 +835,130 @@ workerRouter.get(
   '/jobs',
   requireWorkerCapability('canAccessJobRequests'),
   asyncHandler(async (req, res) => {
-    const profile = await getWorkerProfileOrThrow(req.auth!.userId);
+    const profile = await prisma.workerProfile.findUnique({
+      where: { userId: req.auth!.userId },
+      select: {
+        id: true,
+        isOccupied: true,
+        dutyStatus: true,
+        isReadyToGo: true,
+        latitude: true,
+        longitude: true,
+        locationAccuracyM: true,
+        locationUpdatedAt: true,
+        locationPermissionState: true,
+        presenceExpiresAt: true,
+        socketConnected: true,
+        activeFastBookingId: true,
+      },
+    });
+    if (!profile) {
+      throw new AppError(404, 'Worker profile not found', 'PROFILE_NOT_FOUND');
+    }
     const now = new Date();
+    const canSolo = Boolean(req.workerAccess?.canAccessIndependentJobs);
+    const canSupervised = Boolean(req.workerAccess?.canAccessSupervisedJobs);
 
-    const [pendingRequests, assignedBookings, supervisedBookings, approvedSkills] = await Promise.all([
-      prisma.workerBookingRequest.findMany({
-        where: {
-          workerProfileId: profile.id,
-          status: WorkerRequestStatus.PENDING,
-          expiresAt: { gt: now },
-          booking: {
-            status: { in: [BookingStatus.SEARCHING, BookingStatus.PENDING_WORKER_ACCEPTANCE] },
-          },
-        },
-        include: {
-          booking: {
-            include: {
-              service: true,
-              category: true,
-              requiredSkill: true,
-            },
-          },
-        },
-        orderBy: { notifiedAt: 'desc' },
-      }),
-      prisma.booking.findMany({
-        where: { assignedWorkerId: profile.id },
-        include: {
-          service: true,
-          category: true,
-          requiredSkill: true,
-          customer: { select: { id: true, fullName: true, phone: true } },
-          supervisedJunior: {
-            include: {
-              user: { select: { id: true, fullName: true, phone: true, city: true } },
-              approvedSkills: {
-                where: { approvalStatus: 'ACTIVE' },
-                select: { skillId: true, currentLevel: true, supervisedJobsCompleted: true, supervisedJobsRequired: true },
+    const [catalogMaps, pendingRequests, assignedBookings, supervisedBookings, approvedSkills] = await Promise.all([
+      getCatalogMaps(),
+      canSolo
+        ? prisma.workerBookingRequest.findMany({
+            where: {
+              workerProfileId: profile.id,
+              status: WorkerRequestStatus.PENDING,
+              expiresAt: { gt: now },
+              booking: {
+                status: { in: [BookingStatus.SEARCHING, BookingStatus.PENDING_WORKER_ACCEPTANCE] },
               },
             },
-          },
-          proofs: { orderBy: { createdAt: 'asc' } },
-          quotations: { orderBy: { version: 'desc' } },
-          payments: { orderBy: { createdAt: 'desc' } },
-          earningLedger: true,
-          review: true,
-          statusHistory: { orderBy: { createdAt: 'asc' } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.booking.findMany({
-        where: { supervisedJuniorId: profile.id },
-        include: {
-          service: true,
-          category: true,
-          requiredSkill: true,
-          customer: { select: { id: true, fullName: true, phone: true } },
-          assignedWorker: {
             include: {
-              user: { select: { id: true, fullName: true, phone: true, city: true } },
+              booking: true,
             },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
+            orderBy: { notifiedAt: 'desc' },
+          })
+        : Promise.resolve([]),
+      canSolo
+        ? prisma.booking.findMany({
+            where: { assignedWorkerId: profile.id },
+            include: {
+              customer: { select: { id: true, fullName: true, phone: true } },
+              supervisedJunior: {
+                include: {
+                  user: { select: { id: true, fullName: true, phone: true, city: true } },
+                  approvedSkills: {
+                    where: { approvalStatus: 'ACTIVE' },
+                    select: { skillId: true, currentLevel: true, supervisedJobsCompleted: true, supervisedJobsRequired: true },
+                  },
+                },
+              },
+              proofs: { orderBy: { createdAt: 'asc' } },
+              quotations: { orderBy: { version: 'desc' } },
+              payments: { orderBy: { createdAt: 'desc' } },
+              earningLedger: true,
+              review: true,
+              statusHistory: { orderBy: { createdAt: 'asc' } },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 40,
+          })
+        : Promise.resolve([]),
+      canSupervised
+        ? prisma.booking.findMany({
+            where: { supervisedJuniorId: profile.id },
+            include: {
+              customer: { select: { id: true, fullName: true, phone: true } },
+              assignedWorker: {
+                include: {
+                  user: { select: { id: true, fullName: true, phone: true, city: true } },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 35,
+          })
+        : Promise.resolve([]),
       prisma.workerApprovedSkill.findMany({
         where: { workerProfileId: profile.id, approvalStatus: 'ACTIVE' },
-        include: { skill: { include: { category: true } } },
         orderBy: { createdAt: 'asc' },
       }),
     ]);
 
     const sanitizedPending = pendingRequests
       .filter((r) => !(profile.isOccupied && r.bookingMode === 'FAST'))
-      .map((r) => ({
-        requestId: r.id,
-        bookingId: r.bookingId,
-        bookingCode: r.booking.bookingCode,
-        bookingMode: r.bookingMode,
-        serviceName: r.booking.service.name,
-        categoryName: r.booking.category.name,
-        requiredSkillName: r.booking.requiredSkill.name,
-        workDescription: r.booking.problemDescription,
-        approxLocation: maskCustomerArea(r.booking.city, r.booking.address, r.booking.landmark),
-        city: r.booking.city,
-        distanceKm: r.distanceKm,
-        estimatedEarning: r.estimatedEarning,
-        scheduledStartAt: r.booking.scheduledStartAt,
-        scheduledEndAt: r.booking.scheduledEndAt,
-        expiresAt: r.expiresAt,
-        status: r.status,
-      }));
+      .map((r) => {
+        const svc = catalogMaps.servicesById.get(r.booking.serviceId);
+        const cat = catalogMaps.categoriesById.get(r.booking.categoryId);
+        const skl = catalogMaps.skillsById.get(r.booking.requiredSkillId);
+        return {
+          requestId: r.id,
+          bookingId: r.bookingId,
+          bookingCode: r.booking.bookingCode,
+          bookingMode: r.bookingMode,
+          serviceName: svc?.name || 'Service',
+          categoryName: cat?.name || 'General',
+          requiredSkillName: skl?.name || 'Specialist',
+          workDescription: r.booking.problemDescription,
+          approxLocation: maskCustomerArea(r.booking.city, r.booking.address, r.booking.landmark),
+          city: r.booking.city,
+          distanceKm: r.distanceKm,
+          estimatedEarning: r.estimatedEarning,
+          scheduledStartAt: r.booking.scheduledStartAt,
+          scheduledEndAt: r.booking.scheduledEndAt,
+          expiresAt: r.expiresAt,
+          status: r.status,
+        };
+      });
 
     const sanitizedAssigned = assignedBookings.map((b) => {
       const wf = (b.workflowState as Record<string, unknown> | null) || {};
+      const svc = catalogMaps.servicesById.get(b.serviceId) || null;
+      const cat = catalogMaps.categoriesById.get(b.categoryId) || null;
+      const skl = catalogMaps.skillsById.get(b.requiredSkillId) || null;
       return {
         ...b,
+        service: svc,
+        category: cat,
+        requiredSkill: skl,
         isEmergency:
           b.subStatus === 'emergency_admin_dispatch' ||
           b.subStatus === 'emergency_dispatched' ||
@@ -903,8 +986,14 @@ workerRouter.get(
       const wf = (b.workflowState as Record<string, unknown> | null) || {};
       const companion = (wf.juniorCompanion as Record<string, unknown> | undefined) || {};
       const directAddress = (companion.directAddress as string) || b.address;
+      const svc = catalogMaps.servicesById.get(b.serviceId) || null;
+      const cat = catalogMaps.categoriesById.get(b.categoryId) || null;
+      const skl = catalogMaps.skillsById.get(b.requiredSkillId) || null;
       return {
         ...b,
+        service: svc,
+        category: cat,
+        requiredSkill: skl,
         address: directAddress,
         directAddress,
         addressComponents: b.addressComponents,
@@ -932,13 +1021,16 @@ workerRouter.get(
         isPromotedToSenior: hasSeniorSkill && !approvedSkills.some((s) => s.currentLevel === 'JUNIOR'),
         currentLevel: hasSeniorSkill ? 'SENIOR' : primaryJuniorSkill.currentLevel,
         mentorNotes: primaryJuniorSkill.mentorNotes,
-        skills: approvedSkills.map((s) => ({
-          skillName: s.skill.name,
-          categoryName: s.skill.category.name,
-          currentLevel: s.currentLevel,
-          completed: s.supervisedJobsCompleted,
-          required: Math.max(20, s.supervisedJobsRequired || 20),
-        })),
+        skills: approvedSkills.map((s) => {
+          const skl = catalogMaps.skillsById.get(s.skillId);
+          return {
+            skillName: skl?.name || 'Skill',
+            categoryName: skl?.category?.name || 'Category',
+            currentLevel: s.currentLevel,
+            completed: s.supervisedJobsCompleted,
+            required: Math.max(20, s.supervisedJobsRequired || 20),
+          };
+        }),
       }
       : { completed: 0, required: 20, isPromotedToSenior: hasSeniorSkill, currentLevel: 'JUNIOR', skills: [] };
 
@@ -1079,16 +1171,44 @@ workerRouter.post(
   asyncHandler(async (req, res) => {
     const schema = z.object({
       stage: z.enum(['BEFORE_SERVICE', 'AFTER_SERVICE', 'INSPECTION', 'EXTRA_WORK']),
-      imageUrl: z.string().trim().min(5).max(500000),
+      imageUrl: z
+        .string()
+        .trim()
+        .min(5)
+        .max(2_200_000)
+        .refine(
+          (val) =>
+            /^https?:\/\/\S+$/i.test(val) ||
+            /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/i.test(val),
+          'Upload a valid JPG, PNG, WebP photo or HTTPS image URL'
+        ),
       caption: z.string().trim().max(300).optional(),
     });
     const data = schema.parse(req.body);
+    const cleanedUrl = data.imageUrl.startsWith('data:image/')
+      ? data.imageUrl.replace(/[\r\n\s]+/g, '')
+      : data.imageUrl;
     const proof = await uploadBookingProof({
       workerUserId: req.auth!.userId,
       bookingId: String(req.params.id),
-      ...data,
+      stage: data.stage,
+      imageUrl: cleanedUrl,
+      caption: data.caption,
     });
     res.status(201).json({ proof });
+  })
+);
+
+workerRouter.delete(
+  '/bookings/:id/proofs/:proofId',
+  requireWorkerCapability('canAccessIndependentJobs'),
+  asyncHandler(async (req, res) => {
+    const result = await deleteBookingProof({
+      workerUserId: req.auth!.userId,
+      bookingId: String(req.params.id),
+      proofId: String(req.params.proofId),
+    });
+    res.json(result);
   })
 );
 
