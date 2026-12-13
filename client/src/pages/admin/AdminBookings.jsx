@@ -429,6 +429,21 @@ const AdminBookings = () => {
                                   {detailBundle.booking.supervisedJunior && (
                                     <div>
                                       <strong>Paired Junior:</strong> {detailBundle.booking.supervisedJunior.user?.fullName} ({detailBundle.booking.supervisedJunior.workerCode})
+                                      {detailBundle.booking.workflowState?.juniorReview ? (
+                                        <span style={{ display: 'block', fontSize: '0.76rem', color: detailBundle.booking.workflowState.juniorReview.recommendation === 'HOLD_EXTENSION' ? '#b91c1c' : '#15803d', fontWeight: 700 }}>
+                                          Review: {detailBundle.booking.workflowState.juniorReview.rating}/5 ★ ·{' '}
+                                          {detailBundle.booking.workflowState.juniorReview.recommendation === 'HOLD_EXTENSION'
+                                            ? `Hold (+${detailBundle.booking.workflowState.juniorReview.extraJobsAdded || 5} Extra)`
+                                            : 'Approved'}
+                                          {detailBundle.booking.workflowState.juniorReview.customNote
+                                            ? ` — "${detailBundle.booking.workflowState.juniorReview.customNote}"`
+                                            : ''}
+                                        </span>
+                                      ) : detailBundle.booking.status === 'COMPLETED' ? (
+                                        <span style={{ display: 'block', fontSize: '0.76rem', color: '#b45309', fontWeight: 700 }}>
+                                          ⏳ Compulsory Senior Review Pending
+                                        </span>
+                                      ) : null}
                                     </div>
                                   )}
                                 </div>

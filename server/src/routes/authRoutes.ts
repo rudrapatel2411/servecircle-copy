@@ -442,3 +442,185 @@ authRouter.post(
     });
   })
 );
+
+authRouter.get(
+  '/demo-workers',
+  asyncHandler(async (_req, res) => {
+    const [approvedSkills, rookieUsers] = await Promise.all([
+      prisma.workerApprovedSkill.findMany({
+        where: {
+          approvalStatus: 'ACTIVE',
+          workerProfile: {
+            isApprovedWorker: true,
+            user: { accountStatus: AccountStatus.ACTIVE },
+          },
+        },
+        include: {
+          skill: { include: { category: true } },
+          workerProfile: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  email: true,
+                  phone: true,
+                  city: true,
+                  address: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: [
+          { skill: { category: { sortOrder: 'asc' } } },
+          { workerProfile: { workerCode: 'asc' } },
+        ],
+      }),
+      prisma.user.findMany({
+        where: {
+          role: UserRole.WORKER,
+          accountStatus: AccountStatus.ACTIVE,
+          OR: [
+            { email: { startsWith: 'rookie.' } },
+            {
+              workerProfile: {
+                rookieEnrollments: {
+                  some: { status: { in: ['REQUESTED', 'APPROVED_SCHEDULED', 'IN_TRAINING'] } },
+                },
+              },
+            },
+          ],
+        },
+        include: {
+          workerProfile: {
+            include: {
+              rookieEnrollments: {
+                include: { skill: true },
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    const workerMap = new Map<
+      string,
+      {
+        email: string;
+        name: string;
+        workerCode: string;
+        city: string;
+        area: string;
+        dutyStatus: string;
+        skills: typeof approvedSkills;
+      }
+    >();
+
+    for (const row of approvedSkills) {
+      const wp = row.workerProfile;
+      const existing = workerMap.get(wp.id) || {
+        email: wp.user.email,
+        name: wp.user.fullName,
+        workerCode: wp.workerCode,
+        city: wp.city || 'Ahmedabad',
+        area: (wp.address || wp.city || 'Ahmedabad').split(',')[0].trim(),
+        dutyStatus: wp.dutyStatus || 'offline',
+        skills: [],
+      };
+      existing.skills.push(row);
+      workerMap.set(wp.id, existing);
+    }
+
+    const seniors: Array<{
+      num: number;
+      name: string;
+      service: string;
+      categorySlug: string;
+      skill: string;
+      workerCode: string;
+      city: string;
+      dutyStatus: string;
+      email: string;
+      password: string;
+    }> = [];
+
+    const juniors: Array<{
+      num: number;
+      name: string;
+      skill: string;
+      categorySlug: string;
+      categoryName: string;
+      area: string;
+      city: string;
+      workerCode: string;
+      dutyStatus: string;
+      supervisedJobsCompleted: number;
+      supervisedJobsRequired: number;
+      email: string;
+      password: string;
+    }> = [];
+
+    for (const w of workerMap.values()) {
+      const seniorSkills = w.skills.filter((s) => s.currentLevel === 'SENIOR');
+      const juniorSkills = w.skills.filter((s) => s.currentLevel === 'JUNIOR');
+      const password = w.email.endsWith('@servecircle.in') ? 'Worker@123' : 'worker123';
+
+      if (seniorSkills.length > 0) {
+        const primary = seniorSkills[0];
+        seniors.push({
+          num: seniors.length + 1,
+          name: w.name,
+          service: primary.skill.category.name,
+          categorySlug: primary.skill.category.slug,
+          skill: primary.skill.name,
+          workerCode: w.workerCode,
+          city: w.city,
+          dutyStatus: w.dutyStatus,
+          email: w.email,
+          password,
+        });
+      } else if (juniorSkills.length > 0) {
+        const primary =
+          [...juniorSkills].sort((a, b) => b.supervisedJobsCompleted - a.supervisedJobsCompleted)[0];
+        juniors.push({
+          num: juniors.length + 1,
+          name: w.name,
+          skill: primary.skill.name,
+          categorySlug: primary.skill.category.slug,
+          categoryName: primary.skill.category.name,
+          area: w.area,
+          city: w.city,
+          workerCode: w.workerCode,
+          dutyStatus: w.dutyStatus,
+          supervisedJobsCompleted: primary.supervisedJobsCompleted,
+          supervisedJobsRequired: Math.max(20, primary.supervisedJobsRequired || 20),
+          email: w.email,
+          password,
+        });
+      }
+    }
+
+    const rookies = rookieUsers.map((u, idx) => {
+      const activeEnrollment = u.workerProfile?.rookieEnrollments?.[0];
+      return {
+        num: idx + 1,
+        name: u.fullName,
+        skill: activeEnrollment?.skill?.name
+          ? `${activeEnrollment.skill.name} (${activeEnrollment.status})`
+          : 'Fresh Rookie (Choose Service)',
+        email: u.email,
+        password: u.email.endsWith('@servecircle.in') ? 'Worker@123' : 'worker123',
+      };
+    });
+
+    res.json({
+      seniors,
+      juniors,
+      rookies,
+    });
+  })
+);

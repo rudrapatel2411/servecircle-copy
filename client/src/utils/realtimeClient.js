@@ -83,7 +83,7 @@ export async function playAlertSound(priority = 'NORMAL') {
       audioCtx = new Ctx();
     }
     if (audioCtx.state === 'suspended') {
-      await audioCtx.resume().catch(() => {});
+      await audioCtx.resume().catch(() => { });
     }
     if (audioCtx.state !== 'running') {
       audioUnlocked = false;
@@ -207,6 +207,8 @@ const KNOWN_EVENTS = [
   'booking:quote_decided',
   'booking:payment_updated',
   'booking:worker_location',
+  'worker:promoted_senior',
+  'worker:junior_review_hold',
   'notification:new',
 ];
 

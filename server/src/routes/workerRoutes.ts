@@ -32,11 +32,15 @@ import {
 import {
   acknowledgeSupervisedBooking,
   completeBookingExecution,
+  getJuniorSelfMentorshipOverview,
+  getJuniorWorkerDetailAndHistory,
   listAvailableJuniorsForBooking,
+  listSeniorCategoryJuniors,
   seniorPairJuniorToBooking,
   seniorRemoveJuniorFromBooking,
   startBookingExecution,
   submitExtraWorkQuotation,
+  submitSeniorReviewForJunior,
   submitWorkerCustomerRating,
   transitionWorkerArrivalStage,
   updateBookingWorkflowState,
@@ -105,7 +109,7 @@ workerRouter.get(
     const profile = await getWorkerProfileOrThrow(req.auth!.userId);
     const access = await computeWorkerAccess(req.auth!.userId);
 
-    const [applications, appointments, results, approvedSkills, trainingProgress, notifications, rookieTraining] =
+    const [applications, appointments, results, approvedSkills, trainingProgress, notifications, rookieTraining, juniorMentorship] =
       await Promise.all([
         prisma.workerSkillApplication.findMany({
           where: { workerProfileId: profile.id },
@@ -158,6 +162,7 @@ workerRouter.get(
           take: 20,
         }),
         getWorkerTrainingState(req.auth!.userId).catch(() => null),
+        getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null),
       ]);
 
     res.json({
@@ -200,6 +205,7 @@ workerRouter.get(
       trainingProgress,
       notifications,
       rookieTraining,
+      juniorMentorship,
     });
   })
 );
@@ -208,7 +214,10 @@ workerRouter.get(
   '/profile',
   asyncHandler(async (req, res) => {
     const profile = await getWorkerProfileOrThrow(req.auth!.userId);
-    const access = await computeWorkerAccess(req.auth!.userId);
+    const [access, juniorMentorship] = await Promise.all([
+      computeWorkerAccess(req.auth!.userId),
+      getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null),
+    ]);
     res.json({
       profile: {
         id: profile.id,
@@ -228,6 +237,7 @@ workerRouter.get(
         dutyStatus: profile.dutyStatus,
         workerStatus: access.workerStatus,
         workerAccess: access,
+        juniorMentorship,
       },
     });
   })
@@ -352,17 +362,26 @@ workerRouter.get(
     const encryptedQrPayload =
       passedTest && hasPhoto && profile.qrActive
         ? encryptWorkerIdQr({
-            wid: profile.id,
-            code: profile.workerCode,
-            qrt: profile.qrToken,
-          })
+          wid: profile.id,
+          code: profile.workerCode,
+          qrt: profile.qrToken,
+        })
         : null;
+
+    const juniorMentorship = await getJuniorSelfMentorshipOverview(req.auth!.userId).catch(() => null);
+    const primaryJuniorSkill = profile.approvedSkills.find((s) => s.currentLevel === 'JUNIOR');
+    const highestLevel = profile.approvedSkills.some((s) => s.currentLevel === 'SENIOR')
+      ? 'SENIOR'
+      : primaryJuniorSkill
+        ? 'JUNIOR'
+        : 'ROOKIE';
 
     res.json({
       idCard: {
         eligible: passedTest,
         requiresPhoto: passedTest && !hasPhoto,
         workerCode: profile.workerCode,
+        highestLevel,
         fullName: profile.user.fullName,
         avatarUrl: profile.user.avatarUrl || null,
         city: profile.city,
@@ -376,7 +395,19 @@ workerRouter.get(
           id: s.skill.id,
           name: s.skill.name,
           categoryName: s.skill.category.name,
+          currentLevel: s.currentLevel,
+          supervisedJobsCompleted: s.supervisedJobsCompleted,
+          supervisedJobsRequired: s.supervisedJobsRequired,
         })),
+        juniorMentorshipSummary: juniorMentorship
+          ? {
+            isJunior: juniorMentorship.isJunior,
+            progress: juniorMentorship.progress,
+            primaryMentor: juniorMentorship.categoryMentors?.[0] || null,
+            avgMentorRating: juniorMentorship.stats?.avgMentorRating ?? null,
+            reviewedCount: juniorMentorship.stats?.reviewedCount ?? 0,
+          }
+          : null,
         encryptedQrPayload,
       },
     });
@@ -752,7 +783,7 @@ workerRouter.get(
     const profile = await getWorkerProfileOrThrow(req.auth!.userId);
     const now = new Date();
 
-    const [pendingRequests, assignedBookings, supervisedBookings] = await Promise.all([
+    const [pendingRequests, assignedBookings, supervisedBookings, approvedSkills] = await Promise.all([
       prisma.workerBookingRequest.findMany({
         where: {
           workerProfileId: profile.id,
@@ -783,6 +814,10 @@ workerRouter.get(
           supervisedJunior: {
             include: {
               user: { select: { id: true, fullName: true, phone: true, city: true } },
+              approvedSkills: {
+                where: { approvalStatus: 'ACTIVE' },
+                select: { skillId: true, currentLevel: true, supervisedJobsCompleted: true, supervisedJobsRequired: true },
+              },
             },
           },
           proofs: { orderBy: { createdAt: 'asc' } },
@@ -800,7 +835,7 @@ workerRouter.get(
           service: true,
           category: true,
           requiredSkill: true,
-          customer: { select: { id: true, fullName: true } },
+          customer: { select: { id: true, fullName: true, phone: true } },
           assignedWorker: {
             include: {
               user: { select: { id: true, fullName: true, phone: true, city: true } },
@@ -809,28 +844,33 @@ workerRouter.get(
         },
         orderBy: { createdAt: 'desc' },
       }),
+      prisma.workerApprovedSkill.findMany({
+        where: { workerProfileId: profile.id, approvalStatus: 'ACTIVE' },
+        include: { skill: { include: { category: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
     ]);
 
     const sanitizedPending = pendingRequests
       .filter((r) => !(profile.isOccupied && r.bookingMode === 'FAST'))
       .map((r) => ({
-      requestId: r.id,
-      bookingId: r.bookingId,
-      bookingCode: r.booking.bookingCode,
-      bookingMode: r.bookingMode,
-      serviceName: r.booking.service.name,
-      categoryName: r.booking.category.name,
-      requiredSkillName: r.booking.requiredSkill.name,
-      workDescription: r.booking.problemDescription,
-      approxLocation: maskCustomerArea(r.booking.city, r.booking.address, r.booking.landmark),
-      city: r.booking.city,
-      distanceKm: r.distanceKm,
-      estimatedEarning: r.estimatedEarning,
-      scheduledStartAt: r.booking.scheduledStartAt,
-      scheduledEndAt: r.booking.scheduledEndAt,
-      expiresAt: r.expiresAt,
-      status: r.status,
-    }));
+        requestId: r.id,
+        bookingId: r.bookingId,
+        bookingCode: r.booking.bookingCode,
+        bookingMode: r.bookingMode,
+        serviceName: r.booking.service.name,
+        categoryName: r.booking.category.name,
+        requiredSkillName: r.booking.requiredSkill.name,
+        workDescription: r.booking.problemDescription,
+        approxLocation: maskCustomerArea(r.booking.city, r.booking.address, r.booking.landmark),
+        city: r.booking.city,
+        distanceKm: r.distanceKm,
+        estimatedEarning: r.estimatedEarning,
+        scheduledStartAt: r.booking.scheduledStartAt,
+        scheduledEndAt: r.booking.scheduledEndAt,
+        expiresAt: r.expiresAt,
+        status: r.status,
+      }));
 
     const sanitizedAssigned = assignedBookings.map((b) => {
       const wf = (b.workflowState as Record<string, unknown> | null) || {};
@@ -852,33 +892,61 @@ workerRouter.get(
             b.customer.fullName,
           phone: b.customerContactUnlocked
             ? ((typeof (b.addressComponents as any)?.contactPhone === 'string' &&
-                (b.addressComponents as any).contactPhone.trim()) ||
+              (b.addressComponents as any).contactPhone.trim()) ||
               b.customer.phone)
             : null,
         },
       };
     });
 
-    const sanitizedSupervised = supervisedBookings.map((b) => ({
-      ...b,
-      address: b.customerContactUnlocked ? b.address : maskCustomerArea(b.city, b.address, b.landmark),
-      addressComponents: b.customerContactUnlocked ? b.addressComponents : null,
-      customer: b.customer
-        ? {
+    const sanitizedSupervised = supervisedBookings.map((b) => {
+      const wf = (b.workflowState as Record<string, unknown> | null) || {};
+      const companion = (wf.juniorCompanion as Record<string, unknown> | undefined) || {};
+      const directAddress = (companion.directAddress as string) || b.address;
+      return {
+        ...b,
+        address: directAddress,
+        directAddress,
+        addressComponents: b.addressComponents,
+        customer: b.customer
+          ? {
             id: b.customer.id,
             fullName:
-              (b.customerContactUnlocked &&
-                typeof (b.addressComponents as any)?.contactName === 'string' &&
+              (typeof (b.addressComponents as any)?.contactName === 'string' &&
                 (b.addressComponents as any).contactName.trim()) ||
+              (companion.customerName as string) ||
               b.customer.fullName,
+            phone: b.customerContactUnlocked ? b.customer.phone : null,
           }
-        : null,
-    }));
+          : null,
+      };
+    });
+
+    const primaryJuniorSkill =
+      approvedSkills.find((s) => s.currentLevel === 'JUNIOR') || approvedSkills[0] || null;
+    const hasSeniorSkill = approvedSkills.some((s) => s.currentLevel === 'SENIOR');
+    const supervisedProgress = primaryJuniorSkill
+      ? {
+        completed: primaryJuniorSkill.supervisedJobsCompleted,
+        required: Math.max(20, primaryJuniorSkill.supervisedJobsRequired || 20),
+        isPromotedToSenior: hasSeniorSkill && !approvedSkills.some((s) => s.currentLevel === 'JUNIOR'),
+        currentLevel: hasSeniorSkill ? 'SENIOR' : primaryJuniorSkill.currentLevel,
+        mentorNotes: primaryJuniorSkill.mentorNotes,
+        skills: approvedSkills.map((s) => ({
+          skillName: s.skill.name,
+          categoryName: s.skill.category.name,
+          currentLevel: s.currentLevel,
+          completed: s.supervisedJobsCompleted,
+          required: Math.max(20, s.supervisedJobsRequired || 20),
+        })),
+      }
+      : { completed: 0, required: 20, isPromotedToSenior: hasSeniorSkill, currentLevel: 'JUNIOR', skills: [] };
 
     res.json({
       pendingRequests: sanitizedPending,
       jobs: sanitizedAssigned,
       supervisedJobs: sanitizedSupervised,
+      supervisedProgress,
       access: req.workerAccess,
       presence: {
         dutyStatus: profile.dutyStatus,
@@ -1066,6 +1134,14 @@ workerRouter.post(
   })
 );
 
+const juniorReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  tags: z.array(z.string().trim().max(80)).max(12).optional(),
+  customNote: z.string().trim().max(1000).optional(),
+  recommendation: z.enum(['APPROVE', 'HOLD_EXTENSION']).default('APPROVE'),
+  extraJobsAdded: z.number().int().min(1).max(20).optional(),
+});
+
 workerRouter.post(
   '/bookings/:id/complete',
   requireWorkerCapability('canAccessIndependentJobs'),
@@ -1073,6 +1149,7 @@ workerRouter.post(
     const schema = z.object({
       completionNotes: z.string().trim().max(1000).optional(),
       workflowState: z.record(z.string(), z.unknown()).optional(),
+      juniorReview: juniorReviewSchema.optional(),
     });
     const data = schema.parse(req.body || {});
     const booking = await completeBookingExecution({
@@ -1081,6 +1158,20 @@ workerRouter.post(
       ...data,
     });
     res.json({ booking });
+  })
+);
+
+workerRouter.post(
+  '/bookings/:id/junior-review',
+  requireWorkerCapability('canAccessIndependentJobs'),
+  asyncHandler(async (req, res) => {
+    const review = juniorReviewSchema.parse(req.body || {});
+    const result = await submitSeniorReviewForJunior({
+      seniorUserId: req.auth!.userId,
+      bookingId: String(req.params.id),
+      review,
+    });
+    res.json(result);
   })
 );
 
@@ -1109,6 +1200,27 @@ workerRouter.post(
       note: data.note,
     });
     res.json({ review });
+  })
+);
+
+workerRouter.get(
+  '/my-juniors',
+  requireWorkerCapability('canAccessIndependentJobs'),
+  asyncHandler(async (req, res) => {
+    const result = await listSeniorCategoryJuniors(req.auth!.userId);
+    res.json(result);
+  })
+);
+
+workerRouter.get(
+  '/juniors/:juniorProfileId/history',
+  requireWorkerCapability('canAccessIndependentJobs'),
+  asyncHandler(async (req, res) => {
+    const result = await getJuniorWorkerDetailAndHistory(
+      req.auth!.userId,
+      String(req.params.juniorProfileId)
+    );
+    res.json(result);
   })
 );
 
@@ -1217,7 +1329,7 @@ workerRouter.get(
             b.customer.fullName,
           phone: b.customerContactUnlocked
             ? ((typeof (b.addressComponents as any)?.contactPhone === 'string' &&
-                (b.addressComponents as any).contactPhone.trim()) ||
+              (b.addressComponents as any).contactPhone.trim()) ||
               b.customer.phone)
             : null,
         },

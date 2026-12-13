@@ -38,6 +38,8 @@ const WorkerIDCardModal = ({ idCard, onClose }) => {
     idCard.approvedSkills?.map((s) => s.name).slice(0, 2).join(', ') || 'Verified ServeCircle Partner';
   const photo = idCard.avatarUrl;
   const isVerified = Boolean(idCard.isApprovedWorker || idCard.approvedSkills?.length);
+  const jrSummary = idCard.juniorMentorshipSummary;
+  const levelLabel = idCard.highestLevel || (jrSummary?.isJunior ? 'JUNIOR' : 'PRO');
 
   const handlePrint = () => {
     const printWindow = window.open('', '_blank', 'width=800,height=900');
@@ -103,10 +105,10 @@ const WorkerIDCardModal = ({ idCard, onClose }) => {
           <div class="id-card">
             <div class="card-header">
               <div class="brand"><span style="background:#2563eb; padding:2px 6px; border-radius:4px;">SC</span> ServeCircle</div>
-              <span class="badge">${isVerified ? 'VERIFIED PRO' : 'PENDING'}</span>
+              <span class="badge">${isVerified ? `VERIFIED ${levelLabel}` : 'PENDING'}</span>
             </div>
             <div class="card-body">
-              <img class="avatar" src="${photo}" alt="" />
+              <img class="avatar" src="${photo || ''}" alt="" />
               <div class="info">
                 <div class="label">Worker Name</div>
                 <div class="val-name">${name}</div>
@@ -117,6 +119,7 @@ const WorkerIDCardModal = ({ idCard, onClose }) => {
               </div>
               <div class="qr-box"><img src="${qrDataUrl}" alt="Encrypted QR" /></div>
             </div>
+            ${jrSummary?.isJunior ? `<div style="margin-top:6px; font-size:8px; color:#e2e8f0;">Supervised: ${jrSummary.progress?.completed ?? 0}/${jrSummary.progress?.required ?? 20}${jrSummary.primaryMentor ? ` · Mentor: ${jrSummary.primaryMentor.fullName} (${jrSummary.primaryMentor.workerCode})` : ''}</div>` : ''}
             <div class="card-footer">Encrypted ServeCircle-Only ID · Scan inside ServeCircle App to verify</div>
           </div>
           <script>setTimeout(() => window.print(), 500);</script>
@@ -195,7 +198,7 @@ const WorkerIDCardModal = ({ idCard, onClose }) => {
                 <span style={{ fontWeight: 900, fontSize: '1.05rem' }}>ServeCircle</span>
               </div>
               <span style={{ fontSize: '0.65rem', background: isVerified ? '#22c55e' : '#f59e0b', color: 'white', fontWeight: 800, padding: '3px 10px', borderRadius: '999px' }}>
-                {isVerified ? 'VERIFIED PRO' : 'PENDING'}
+                {isVerified ? `VERIFIED ${levelLabel}` : 'PENDING'}
               </span>
             </div>
 
@@ -231,6 +234,20 @@ const WorkerIDCardModal = ({ idCard, onClose }) => {
                 )}
               </div>
             </div>
+
+            {jrSummary?.isJunior && (
+              <div style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '10px', background: 'rgba(255,255,255,0.1)', fontSize: '0.7rem', color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <div>
+                  <strong>Supervised Progress:</strong> {jrSummary.progress?.completed ?? 0} / {jrSummary.progress?.required ?? 20} Services
+                  {jrSummary.avgMentorRating != null ? ` · Avg Rating: ${jrSummary.avgMentorRating}/5 ★` : ''}
+                </div>
+                {jrSummary.primaryMentor && (
+                  <div>
+                    <strong>Senior Mentor:</strong> {jrSummary.primaryMentor.fullName} ({jrSummary.primaryMentor.workerCode})
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ marginTop: '12px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.15)', fontSize: '0.66rem', opacity: 0.88, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
               <HiOutlineLockClosed size={12} /> AES-256 Encrypted · ServeCircle Scanner Only (15s view limit)

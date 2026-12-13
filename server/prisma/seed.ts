@@ -616,18 +616,22 @@ async function main() {
     });
     await prisma.workerApprovedSkill.upsert({
       where: { workerProfileId_skillId: { workerProfileId: vijayProfile.id, skillId: electricianSkill.id } },
-      update: {},
+      update: { supervisedJobsRequired: 20 },
       create: {
         workerProfileId: vijayProfile.id,
         skillId: electricianSkill.id,
         applicationId: vijayApp.id,
         currentLevel: WorkerLevel.JUNIOR,
         approvalStatus: SkillApprovalStatus.ACTIVE,
-        supervisedJobsRequired: 3,
+        supervisedJobsRequired: 20,
         supervisedJobsCompleted: 1,
         trainingCompleted: true,
         approvedById: admin.id,
       },
+    });
+    await prisma.workerApprovedSkill.updateMany({
+      where: { currentLevel: WorkerLevel.JUNIOR, supervisedJobsRequired: { lt: 20 } },
+      data: { supervisedJobsRequired: 20 },
     });
   }
 
@@ -954,14 +958,19 @@ async function main() {
       });
       await prisma.workerApprovedSkill.upsert({
         where: { workerProfileId_skillId: { workerProfileId: jrProfile.id, skillId: skill.id } },
-        update: { approvalStatus: SkillApprovalStatus.ACTIVE, currentLevel: WorkerLevel.JUNIOR, trainingCompleted: true },
+        update: {
+          approvalStatus: SkillApprovalStatus.ACTIVE,
+          currentLevel: WorkerLevel.JUNIOR,
+          supervisedJobsRequired: 20,
+          trainingCompleted: true,
+        },
         create: {
           workerProfileId: jrProfile.id,
           skillId: skill.id,
           applicationId: jrApp.id,
           currentLevel: WorkerLevel.JUNIOR,
           approvalStatus: SkillApprovalStatus.ACTIVE,
-          supervisedJobsRequired: 5,
+          supervisedJobsRequired: 20,
           supervisedJobsCompleted: 0,
           trainingCompleted: true,
           approvedById: admin.id,

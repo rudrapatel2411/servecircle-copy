@@ -10,7 +10,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:workflow": "node --test tests/juniorSeniorWorkflow.test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",

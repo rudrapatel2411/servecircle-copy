@@ -831,7 +831,7 @@ adminRouter.post(
           update: {
             currentLevel: level,
             approvalStatus: SkillApprovalStatus.ACTIVE,
-            supervisedJobsRequired: level === WorkerLevel.JUNIOR ? 3 : 0,
+            supervisedJobsRequired: level === WorkerLevel.JUNIOR ? 20 : 0,
             trainingCompleted: level === WorkerLevel.SENIOR,
             approvedById: req.auth!.userId,
             approvedAt: new Date(),
@@ -842,7 +842,7 @@ adminRouter.post(
             applicationId: app.id,
             currentLevel: level,
             approvalStatus: SkillApprovalStatus.ACTIVE,
-            supervisedJobsRequired: level === WorkerLevel.JUNIOR ? 3 : 0,
+            supervisedJobsRequired: level === WorkerLevel.JUNIOR ? 20 : 0,
             supervisedJobsCompleted: 0,
             trainingCompleted: level === WorkerLevel.SENIOR,
             approvedById: req.auth!.userId,
@@ -987,7 +987,7 @@ adminRouter.get(
   asyncHandler(async (_req, res) => {
     const workers = await prisma.workerProfile.findMany({
       include: {
-        user: { select: { id: true, fullName: true, email: true, phone: true, city: true, accountStatus: true, createdAt: true } },
+        user: { select: { id: true, fullName: true, email: true, phone: true, city: true, avatarUrl: true, accountStatus: true, createdAt: true } },
         approvedSkills: { include: { skill: { include: { category: true } } } },
         skillApplications: { include: { skill: true } },
         trainingProgress: true,
@@ -1055,7 +1055,7 @@ adminRouter.patch(
           currentLevel: nextLevel,
           ...(data.supervisedJobsCompleted !== undefined ? { supervisedJobsCompleted: data.supervisedJobsCompleted } : {}),
           ...(data.trainingCompleted !== undefined ? { trainingCompleted: data.trainingCompleted } : {}),
-          ...(nextLevel === WorkerLevel.JUNIOR && approved.supervisedJobsRequired === 0 ? { supervisedJobsRequired: 3 } : {}),
+          ...(nextLevel === WorkerLevel.JUNIOR && approved.supervisedJobsRequired < 20 ? { supervisedJobsRequired: 20 } : {}),
         },
       });
 

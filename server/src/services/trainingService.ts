@@ -1297,7 +1297,7 @@ export async function promoteEnrollmentToJunior(adminId: string, enrollmentId: s
       update: {
         currentLevel: WorkerLevel.JUNIOR,
         approvalStatus: SkillApprovalStatus.ACTIVE,
-        supervisedJobsRequired: 3,
+        supervisedJobsRequired: 20,
         trainingCompleted: true,
         approvedById: adminId,
         approvedAt: new Date(),
@@ -1308,7 +1308,7 @@ export async function promoteEnrollmentToJunior(adminId: string, enrollmentId: s
         applicationId: appId,
         currentLevel: WorkerLevel.JUNIOR,
         approvalStatus: SkillApprovalStatus.ACTIVE,
-        supervisedJobsRequired: 3,
+        supervisedJobsRequired: 20,
         supervisedJobsCompleted: 0,
         trainingCompleted: true,
         approvedById: adminId,

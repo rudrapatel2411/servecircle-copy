@@ -27,10 +27,12 @@ import {
   playAlertSound,
   requestBrowserNotificationPermission,
   setRealtimePrefs,
+  subscribeRealtimeEvent,
   unlockAlertAudio,
 } from '../../utils/realtimeClient';
 import '../Dashboard.css';
 import './WorkerPages.css';
+import JuniorSelfMentorshipCard from '../../components/JuniorSelfMentorshipCard';
 
 const STATUS_BADGE = {
   SUBMITTED: { label: 'Application Submitted', cls: 's-info' },
@@ -83,6 +85,13 @@ const WorkerDashboard = () => {
 
   useEffect(() => {
     loadData();
+    const onRefresh = () => loadData();
+    const unsubPromoted = subscribeRealtimeEvent('worker:promoted_senior', onRefresh);
+    const unsubHold = subscribeRealtimeEvent('worker:junior_review_hold', onRefresh);
+    return () => {
+      unsubPromoted();
+      unsubHold();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -235,6 +244,16 @@ const WorkerDashboard = () => {
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {access?.canAccessIndependentJobs && (
+              <>
+                <Link to="/worker/jobs" className="btn btn-primary btn-sm">
+                  Open Jobs Cockpit
+                </Link>
+                <Link to="/worker/jobs?tab=myJuniors" className="btn btn-outline btn-sm">
+                  My Juniors Team →
+                </Link>
+              </>
+            )}
             {access?.canAccessSupervisedJobs && !access?.canAccessIndependentJobs && (
               <Link to="/worker/jobs?tab=supervised" className="btn btn-primary btn-sm">
                 Open Supervised Jobs
@@ -298,6 +317,11 @@ const WorkerDashboard = () => {
             </Link>
           </div>
         </div>
+      )}
+
+      {/* Junior Mentorship Summary: Senior Mentor, Work Progress & All Reviews */}
+      {dashboard?.juniorMentorship && (
+        <JuniorSelfMentorshipCard mentorship={dashboard.juniorMentorship} />
       )}
 
       {/* Summary Stats */}

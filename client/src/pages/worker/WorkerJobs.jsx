@@ -12,20 +12,27 @@ import {
   HiOutlineBanknotes,
   HiOutlinePhone,
   HiOutlineBolt,
+  HiOutlineEye,
+  HiOutlineUserGroup,
 } from 'react-icons/hi2';
 import WorkerAuthPrompt from './WorkerAuthPrompt';
 import WorkerAccessGuard from './WorkerAccessGuard';
 import { useWorkerAuth } from './useWorkerAuth';
 import WorkerDutySwitch from '../../components/WorkerDutySwitch';
 import WorkerJobRouteMap from '../../components/WorkerJobRouteMap';
-import SeniorJuniorCompanionPanel from '../../components/SeniorJuniorCompanionPanel';
+import SeniorJuniorCompanionPanel, {
+  JuniorHistoryModal,
+  SeniorJuniorReviewBox,
+} from '../../components/SeniorJuniorCompanionPanel';
 import {
   acknowledgeSupervisedJob,
   collectCodPayment,
+  fetchSeniorMyJuniors,
   fetchWorkerJobsBundle,
   rateCustomer,
   respondToJobRequest,
   sendWorkerHeartbeat,
+  submitJuniorMentorshipReview,
   submitQuoteRevision,
   updateWorkerJobStatus,
   updateWorkerWorkflowState,
@@ -56,6 +63,7 @@ const TABS = [
   { key: 'active', label: 'Active & Upcoming' },
   { key: 'requests', label: 'Incoming Requests' },
   { key: 'completed', label: 'Completed' },
+  { key: 'myJuniors', label: 'My Juniors Team', seniorOnly: true },
   { key: 'supervised', label: 'Supervised Jobs' },
 ];
 
@@ -94,7 +102,9 @@ const WorkerJobs = () => {
       setActiveTab(qTab);
     }
   }, [searchParams]);
-  const [bundle, setBundle] = useState({ pendingRequests: [], jobs: [], supervisedJobs: [], presence: null });
+  const [bundle, setBundle] = useState({ pendingRequests: [], jobs: [], supervisedJobs: [], supervisedProgress: null, presence: null });
+  const [myJuniorsData, setMyJuniorsData] = useState({ loading: false, categories: [], juniors: [], filter: 'ALL', search: '' });
+  const [viewJuniorId, setViewJuniorId] = useState(null);
   const [b2bAssignments, setB2bAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
@@ -105,13 +115,38 @@ const WorkerJobs = () => {
   const [proofUrls, setProofUrls] = useState({});
   const [quoteForms, setQuoteForms] = useState({});
   const [completionNotes, setCompletionNotes] = useState({});
+  const [juniorReviews, setJuniorReviews] = useState({});
   const [customerRatings, setCustomerRatings] = useState({});
   const [liveWorkerCoords, setLiveWorkerCoords] = useState(null);
   const [gpsRefreshing, setGpsRefreshing] = useState(false);
 
+  const defaultJuniorReviewDraft = {
+    rating: 5,
+    tags: ['Good Work Quality', 'Polite & Respectful Behaviour'],
+    customNote: '',
+    recommendation: 'APPROVE',
+    extraJobsAdded: 5,
+  };
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 5000);
+  };
+
+  const loadMyJuniors = async () => {
+    if (!token || isJuniorOnly) return;
+    setMyJuniorsData((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await fetchSeniorMyJuniors(token);
+      setMyJuniorsData((prev) => ({
+        ...prev,
+        loading: false,
+        categories: res.categories || [],
+        juniors: res.juniors || [],
+      }));
+    } catch {
+      setMyJuniorsData((prev) => ({ ...prev, loading: false }));
+    }
   };
 
   const loadJobs = async () => {
@@ -126,8 +161,12 @@ const WorkerJobs = () => {
         pendingRequests: res.pendingRequests || [],
         jobs: res.jobs || [],
         supervisedJobs: res.supervisedJobs || [],
+        supervisedProgress: res.supervisedProgress || null,
         presence: res.presence || null,
       });
+      if (!isJuniorOnly) {
+        loadMyJuniors();
+      }
       if (
         res.presence?.latitude != null &&
         res.presence?.longitude != null &&
@@ -137,11 +176,11 @@ const WorkerJobs = () => {
           prev?.ts && res.presence?.locationUpdatedAt && prev.ts > new Date(res.presence.locationUpdatedAt).getTime()
             ? prev
             : {
-                latitude: Number(res.presence.latitude),
-                longitude: Number(res.presence.longitude),
-                accuracyMeters: res.presence.locationAccuracyM ?? null,
-                ts: res.presence.locationUpdatedAt ? new Date(res.presence.locationUpdatedAt).getTime() : Date.now(),
-              }
+              latitude: Number(res.presence.latitude),
+              longitude: Number(res.presence.longitude),
+              accuracyMeters: res.presence.locationAccuracyM ?? null,
+              ts: res.presence.locationUpdatedAt ? new Date(res.presence.locationUpdatedAt).getTime() : Date.now(),
+            }
         );
       }
     } catch (err) {
@@ -179,7 +218,7 @@ const WorkerJobs = () => {
         longitude: loc.longitude,
         accuracyMeters: loc.accuracyMeters,
         locationPermissionState: 'granted',
-      }).catch(() => {});
+      }).catch(() => { });
       if (!silent) showToast('Live GPS location synced on map.');
       return next;
     } catch (err) {
@@ -215,6 +254,8 @@ const WorkerJobs = () => {
       'booking:status_updated',
       'booking:quote_decided',
       'booking:payment_updated',
+      'worker:promoted_senior',
+      'worker:junior_review_hold',
     ].map((evt) => subscribeRealtimeEvent(evt, refresh));
 
     return () => {
@@ -223,6 +264,13 @@ const WorkerJobs = () => {
       unsubs.forEach((u) => u());
     };
   }, [token]);
+
+  useEffect(() => {
+    if (token && !isJuniorOnly && workerAccess?.canAccessIndependentJobs) {
+      loadMyJuniors();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, isJuniorOnly, workerAccess?.canAccessIndependentJobs]);
 
   const runAction = async (id, fn, msg) => {
     setBusyId(id);
@@ -257,10 +305,10 @@ const WorkerJobs = () => {
       const gpsPayload =
         coords && Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude)
           ? {
-              latitude: coords.latitude,
-              longitude: coords.longitude,
-              ...(typeof coords.accuracyMeters === 'number' ? { accuracyMeters: coords.accuracyMeters } : {}),
-            }
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            ...(typeof coords.accuracyMeters === 'number' ? { accuracyMeters: coords.accuracyMeters } : {}),
+          }
           : {};
       await updateWorkerJobStatus(token, jobId, stage, gpsPayload);
       await loadJobs();
@@ -451,7 +499,7 @@ const WorkerJobs = () => {
       )}
 
       <div className="tabs-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
-        {TABS.map((tab) => {
+        {TABS.filter((tab) => !tab.seniorOnly || (!isJuniorOnly && workerAccess?.canAccessIndependentJobs)).map((tab) => {
           const count =
             tab.key === 'active'
               ? activeJobs.length
@@ -459,7 +507,9 @@ const WorkerJobs = () => {
                 ? bundle.pendingRequests.length
                 : tab.key === 'completed'
                   ? completedJobs.length
-                  : bundle.supervisedJobs.length;
+                  : tab.key === 'myJuniors'
+                    ? myJuniorsData.juniors.length
+                    : bundle.supervisedJobs.length;
           return (
             <button
               key={tab.key}
@@ -1029,6 +1079,33 @@ const WorkerJobs = () => {
                         </div>
                       </div>
 
+                      {/* Compulsory Junior Review when a Junior companion is paired */}
+                      {job.supervisedJunior && (
+                        <SeniorJuniorReviewBox
+                          value={juniorReviews[job.id] || defaultJuniorReviewDraft}
+                          onChange={(nextVal) =>
+                            setJuniorReviews((prev) => ({ ...prev, [job.id]: nextVal }))
+                          }
+                          juniorName={job.supervisedJunior.user?.fullName || 'Junior Companion'}
+                          currentCompleted={
+                            job.supervisedJunior.approvedSkills?.find((s) => s.currentLevel === 'JUNIOR')?.supervisedJobsCompleted ??
+                            job.supervisedJunior.approvedSkills?.[0]?.supervisedJobsCompleted ??
+                            myJuniorsData.juniors.find((x) => x.workerProfileId === job.supervisedJunior.id)?.supervisedJobsCompleted ??
+                            0
+                          }
+                          requiredCount={
+                            Math.max(
+                              20,
+                              job.supervisedJunior.approvedSkills?.find((s) => s.currentLevel === 'JUNIOR')?.supervisedJobsRequired ??
+                              job.supervisedJunior.approvedSkills?.[0]?.supervisedJobsRequired ??
+                              myJuniorsData.juniors.find((x) => x.workerProfileId === job.supervisedJunior.id)?.supervisedJobsRequired ??
+                              20
+                            )
+                          }
+                          compact
+                        />
+                      )}
+
                       {/* Complete Job */}
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <input
@@ -1042,18 +1119,34 @@ const WorkerJobs = () => {
                           type="button"
                           className="btn btn-primary"
                           disabled={busyId === job.id}
-                          onClick={() =>
+                          onClick={() => {
+                            const draftReview = job.supervisedJunior
+                              ? juniorReviews[job.id] || defaultJuniorReviewDraft
+                              : undefined;
+                            if (
+                              draftReview &&
+                              (!draftReview.tags || draftReview.tags.length === 0) &&
+                              !(draftReview.customNote || '').trim()
+                            ) {
+                              showToast('Select at least 1 review option or type a manual note for your Junior companion first.');
+                              return;
+                            }
                             runAction(
                               job.id,
                               () =>
                                 updateWorkerJobStatus(token, job.id, 'COMPLETED', {
                                   completionNotes: completionNotes[job.id] || 'Completed as per checklist',
+                                  ...(draftReview ? { juniorReview: draftReview } : {}),
                                 }),
-                              'Service marked COMPLETED! Occupancy released.'
-                            )
-                          }
+                              job.supervisedJunior
+                                ? 'Service completed & compulsory Junior review saved!'
+                                : 'Service marked COMPLETED! Occupancy released.'
+                            );
+                          }}
                         >
-                          Complete Service & Settle Payment
+                          {job.supervisedJunior
+                            ? 'Submit Junior Review & Complete Service'
+                            : 'Complete Service & Settle Payment'}
                         </button>
                       </div>
                     </div>
@@ -1095,182 +1188,162 @@ const WorkerJobs = () => {
               No completed jobs yet.
             </div>
           ) : (
-            completedJobs.map((j) => (
-              <div key={j.id} className="glass" style={{ padding: '18px', borderRadius: '18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <span className="pill s-ok">{j.status}</span>
-                  <strong>{formatInr(j.totalAmount)}</strong>
-                </div>
-                <h4 style={{ margin: '0 0 4px' }}>{j.service?.name}</h4>
-                <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)', marginBottom: '10px' }}>
-                  {j.bookingCode} · Payment: {j.paymentStatus} · {formatDate(j.completedAt || j.createdAt)}
-                </div>
-                {j.review?.workerToCustomerRating ? (
-                  <div style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 700 }}>
-                    Customer Rated: {j.review.workerToCustomerRating}/5 ★
+            completedJobs.map((j) => {
+              const jrReview = j.workflowState?.juniorReview || null;
+              const needsCompulsoryJuniorReview = Boolean(
+                j.supervisedJunior && (!jrReview || j.workflowState?.juniorReviewPending)
+              );
+              const jrRow = j.supervisedJunior
+                ? myJuniorsData.juniors.find((x) => x.workerProfileId === j.supervisedJunior.id)
+                : null;
+              const jrCompletedDirect =
+                j.supervisedJunior?.approvedSkills?.find((s) => s.currentLevel === 'JUNIOR')?.supervisedJobsCompleted ??
+                j.supervisedJunior?.approvedSkills?.[0]?.supervisedJobsCompleted ??
+                jrRow?.supervisedJobsCompleted ??
+                0;
+              const jrRequiredDirect = Math.max(
+                20,
+                j.supervisedJunior?.approvedSkills?.find((s) => s.currentLevel === 'JUNIOR')?.supervisedJobsRequired ??
+                j.supervisedJunior?.approvedSkills?.[0]?.supervisedJobsRequired ??
+                jrRow?.supervisedJobsRequired ??
+                20
+              );
+              return (
+                <div key={j.id} className="glass" style={{ padding: '18px', borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="pill s-ok">{j.status}</span>
+                    <strong>{formatInr(j.totalAmount)}</strong>
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <select
-                      className="input-field"
-                      style={{ maxWidth: '110px' }}
-                      value={customerRatings[j.id]?.rating || 5}
-                      onChange={(e) =>
-                        setCustomerRatings((r) => ({ ...r, [j.id]: { ...r[j.id], rating: Number(e.target.value) } }))
+                  <div>
+                    <h4 style={{ margin: '0 0 4px' }}>{j.service?.name}</h4>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)' }}>
+                      {j.bookingCode} · Payment: {j.paymentStatus} · {formatDate(j.completedAt || j.createdAt)}
+                    </div>
+                  </div>
+
+                  {j.supervisedJunior && (
+                    <div style={{ fontSize: '0.8rem', background: '#f8fafc', padding: '8px 10px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span>
+                        Junior Companion: <strong>{j.supervisedJunior.user?.fullName}</strong> ({j.supervisedJunior.workerCode})
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                        onClick={() => setViewJuniorId(j.supervisedJunior.id)}
+                      >
+                        <HiOutlineEye style={{ marginRight: '3px' }} /> View
+                      </button>
+                    </div>
+                  )}
+
+                  {needsCompulsoryJuniorReview && (
+                    <SeniorJuniorReviewBox
+                      compact
+                      value={juniorReviews[j.id] || defaultJuniorReviewDraft}
+                      onChange={(nextVal) =>
+                        setJuniorReviews((prev) => ({ ...prev, [j.id]: nextVal }))
                       }
-                    >
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>{n} ★</option>
-                      ))}
-                    </select>
-                    <input
-                      className="input-field"
-                      style={{ flex: 1, minWidth: '130px' }}
-                      placeholder="Customer feedback..."
-                      value={customerRatings[j.id]?.note || ''}
-                      onChange={(e) =>
-                        setCustomerRatings((r) => ({ ...r, [j.id]: { ...r[j.id], note: e.target.value } }))
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={busyId === j.id}
-                      onClick={() =>
+                      juniorName={j.supervisedJunior.user?.fullName || 'Junior Worker'}
+                      currentCompleted={jrCompletedDirect}
+                      requiredCount={jrRequiredDirect}
+                      busy={busyId === j.id}
+                      submitLabel="Save Compulsory Junior Review"
+                      onSubmit={(reviewPayload) => {
+                        if (
+                          (!reviewPayload.tags || reviewPayload.tags.length === 0) &&
+                          !(reviewPayload.customNote || '').trim()
+                        ) {
+                          showToast('Select at least 1 review option or type feedback before saving.');
+                          return;
+                        }
                         runAction(
                           j.id,
-                          () =>
-                            rateCustomer(
-                              token,
-                              j.id,
-                              customerRatings[j.id]?.rating || 5,
-                              customerRatings[j.id]?.note || ''
-                            ),
-                          'Customer experience rated!'
-                        )
-                      }
+                          async () => {
+                            const res = await submitJuniorMentorshipReview(token, j.id, reviewPayload);
+                            if (res?.promotedToSenior) {
+                              showToast(`${j.supervisedJunior.user?.fullName} completed 20 services & is now SENIOR!`);
+                            } else if (res?.heldExtension) {
+                              showToast(`Hold recorded (+${reviewPayload.extraJobsAdded || 5} extra services).`);
+                            }
+                          },
+                          'Compulsory Junior review saved!'
+                        );
+                      }}
+                    />
+                  )}
+
+                  {jrReview && !needsCompulsoryJuniorReview && (
+                    <div
+                      style={{
+                        fontSize: '0.78rem',
+                        padding: '8px 10px',
+                        borderRadius: '10px',
+                        background: jrReview.recommendation === 'HOLD_EXTENSION' ? '#fef2f2' : '#f0fdf4',
+                        border: jrReview.recommendation === 'HOLD_EXTENSION' ? '1px solid #fecaca' : '1px solid #bbf7d0',
+                      }}
                     >
-                      Rate Customer
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* TAB 4: Supervised Jobs (Junior progression + Senior companion briefing) */}
-      {!loading && activeTab === 'supervised' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(360px, 100%), 1fr))', gap: '16px' }}>
-          {bundle.supervisedJobs.length === 0 ? (
-            <div className="glass" style={{ padding: '32px', borderRadius: '20px', textAlign: 'center', gridColumn: '1 / -1' }}>
-              <HiOutlineBriefcase size={34} style={{ color: 'var(--blue)', marginBottom: '8px' }} />
-              <h3 style={{ margin: '0 0 6px' }}>No supervised field jobs assigned yet</h3>
-              <p style={{ margin: 0, color: 'var(--ink2)', fontSize: '0.88rem' }}>
-                Keep your Duty switch <strong>ON DUTY</strong> so Senior workers on active jobs can select you as their companion and send site details.
-              </p>
-            </div>
-          ) : (
-            bundle.supervisedJobs.map((sj) => {
-              const companion = sj.workflowState?.juniorCompanion || {};
-              const ackStatus = companion.juniorAckStatus || 'NOTIFIED';
-              const isActiveStage = ['ACCEPTED', 'CONFIRMED', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'OTP_VERIFIED', 'IN_PROGRESS'].includes(sj.status);
-              const isCompleted = ['COMPLETED', 'CLOSED'].includes(sj.status);
-              return (
-                <div key={sj.id} className="glass" style={{ padding: '20px', borderRadius: '20px', border: isActiveStage ? '1.5px solid #2563eb' : '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className={`pill ${isCompleted ? 's-ok' : 's-info'}`}>{sj.status}</span>
-                      <span className="pill" style={{ background: '#f1f5f9', color: '#334155' }}>{sj.bookingMode}</span>
-                    </div>
-                    <strong>{sj.bookingCode}</strong>
-                  </div>
-
-                  <div>
-                    <h3 style={{ margin: '0 0 4px', fontSize: '1.08rem' }}>{sj.service?.name}</h3>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)' }}>
-                      {sj.category?.name} · Skill: <strong>{sj.requiredSkill?.name || sj.service?.name}</strong>
-                    </div>
-                  </div>
-
-                  <div style={{ background: 'rgba(255,255,255,0.72)', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span>
-                        Senior Mentor: <strong>{sj.assignedWorker?.user?.fullName || companion.seniorName || 'Assigned Senior'}</strong>
-                        {sj.assignedWorker?.workerCode ? ` (${sj.assignedWorker.workerCode})` : ''}
-                      </span>
-                      {(sj.assignedWorker?.user?.phone || companion.seniorPhone) && (
-                        <a
-                          href={`tel:${sj.assignedWorker?.user?.phone || companion.seniorPhone}`}
-                          style={{ color: '#047857', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                        >
-                          <HiOutlinePhone /> Call Senior ({sj.assignedWorker?.user?.phone || companion.seniorPhone})
-                        </a>
+                      <strong>
+                        Junior Review (#{jrReview.serviceNumberAtReview}): {jrReview.rating}/5 ★ ·{' '}
+                        {jrReview.recommendation === 'HOLD_EXTENSION'
+                          ? `Hold (+${jrReview.extraJobsAdded || 5} services)`
+                          : 'Approved ✓'}
+                      </strong>
+                      {jrReview.customNote && (
+                        <div style={{ marginTop: '3px', color: '#334155', fontStyle: 'italic' }}>
+                          &ldquo;{jrReview.customNote}&rdquo;
+                        </div>
                       )}
                     </div>
-                    <div>
-                      <HiOutlineMapPin style={{ verticalAlign: 'middle', color: '#2563eb' }} />{' '}
-                      <strong>Location:</strong> {sj.address}
-                      {sj.addressComponents?.landmark ? ` · Landmark: ${sj.addressComponents.landmark}` : ''}
-                    </div>
-                    <div>
-                      <HiOutlineCalendarDays style={{ verticalAlign: 'middle', color: '#2563eb' }} />{' '}
-                      <strong>Timing:</strong>{' '}
-                      {sj.scheduledStartAt ? new Date(sj.scheduledStartAt).toLocaleString('en-IN') : 'Immediate Dispatch (FAST)'}
-                    </div>
-                    <div>
-                      <strong>Work Scope:</strong> {sj.problemDescription || 'Customer service execution with Senior Mentor'}
-                    </div>
-                  </div>
-
-                  {companion.mentorNote && (
-                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px', fontSize: '0.83rem', color: '#1e3a8a' }}>
-                      <strong style={{ display: 'block', marginBottom: '4px', fontSize: '0.76rem', textTransform: 'uppercase' }}>
-                        Senior Mentor Instructions
-                      </strong>
-                      {companion.mentorNote}
-                    </div>
                   )}
 
-                  {isActiveStage && (
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {j.review?.workerToCustomerRating ? (
+                    <div style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 700 }}>
+                      Customer Rated: {j.review.workerToCustomerRating}/5 ★
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <select
+                        className="input-field"
+                        style={{ maxWidth: '110px' }}
+                        value={customerRatings[j.id]?.rating || 5}
+                        onChange={(e) =>
+                          setCustomerRatings((r) => ({ ...r, [j.id]: { ...r[j.id], rating: Number(e.target.value) } }))
+                        }
+                      >
+                        {[5, 4, 3, 2, 1].map((n) => (
+                          <option key={n} value={n}>{n} ★</option>
+                        ))}
+                      </select>
+                      <input
+                        className="input-field"
+                        style={{ flex: 1, minWidth: '130px' }}
+                        placeholder="Customer feedback..."
+                        value={customerRatings[j.id]?.note || ''}
+                        onChange={(e) =>
+                          setCustomerRatings((r) => ({ ...r, [j.id]: { ...r[j.id], note: e.target.value } }))
+                        }
+                      />
                       <button
                         type="button"
-                        className={`btn btn-sm ${ackStatus === 'ACKNOWLEDGED' ? 'btn-outline' : 'btn-primary'}`}
-                        disabled={busyId === sj.id || ackStatus === 'ACKNOWLEDGED' || ackStatus === 'WITH_SENIOR'}
+                        className="btn btn-outline btn-sm"
+                        disabled={busyId === j.id}
                         onClick={() =>
                           runAction(
-                            sj.id,
-                            () => acknowledgeSupervisedJob(token, sj.id, 'ACKNOWLEDGED'),
-                            'Confirmed to Senior Mentor: Ready to Accompany!'
+                            j.id,
+                            () =>
+                              rateCustomer(
+                                token,
+                                j.id,
+                                customerRatings[j.id]?.rating || 5,
+                                customerRatings[j.id]?.note || ''
+                              ),
+                            'Customer experience rated!'
                           )
                         }
                       >
-                        {ackStatus === 'ACKNOWLEDGED' || ackStatus === 'WITH_SENIOR'
-                          ? 'Ready Confirmed ✓'
-                          : 'Confirm & Ready to Accompany'}
+                        Rate Customer
                       </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${ackStatus === 'WITH_SENIOR' ? 'btn-primary' : 'btn-outline'}`}
-                        disabled={busyId === sj.id || ackStatus === 'WITH_SENIOR'}
-                        onClick={() =>
-                          runAction(
-                            sj.id,
-                            () => acknowledgeSupervisedJob(token, sj.id, 'WITH_SENIOR'),
-                            'Senior notified: Joined on Site!'
-                          )
-                        }
-                      >
-                        {ackStatus === 'WITH_SENIOR' ? 'Joined Senior on Site ✓' : 'Mark Joined with Senior'}
-                      </button>
-                    </div>
-                  )}
-
-                  {isCompleted && (
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '8px 12px', borderRadius: '10px' }}>
-                      ✓ Completed with Senior Mentor — Supervised job credit recorded toward Senior level promotion.
                     </div>
                   )}
                 </div>
@@ -1278,6 +1351,347 @@ const WorkerJobs = () => {
             })
           )}
         </div>
+      )}
+
+      {/* TAB: Senior's Category Juniors Team (20-Service Roster & History View) */}
+      {!loading && activeTab === 'myJuniors' && !isJuniorOnly && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="glass" style={{ padding: '18px 20px', borderRadius: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <h3 style={{ margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <HiOutlineUserGroup style={{ color: '#2563eb' }} /> Junior Team Under Your Category ({myJuniorsData.juniors.length})
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-2)' }}>
+                Categories: <strong>{(myJuniorsData.categories || []).map((c) => c.name).join(', ') || workerCategory}</strong> · Click <strong>View</strong> on any Junior to see every service, Senior mentor, day/date/time, and reviews toward the 20-service Senior threshold.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                className="input-field"
+                style={{ minWidth: '200px' }}
+                placeholder="Search Junior name, code, skill..."
+                value={myJuniorsData.search}
+                onChange={(e) => setMyJuniorsData((prev) => ({ ...prev, search: e.target.value }))}
+              />
+              <button type="button" className="btn btn-outline btn-sm" onClick={loadMyJuniors}>
+                Refresh Roster
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {[
+              { key: 'ALL', label: `All Juniors (${myJuniorsData.juniors.length})` },
+              {
+                key: 'ONLINE_FREE',
+                label: `On Duty · Free (${myJuniorsData.juniors.filter((j) => j.availabilityState === 'ONLINE_FREE').length})`,
+              },
+              {
+                key: 'ONLINE_BUSY',
+                label: `Busy with Senior (${myJuniorsData.juniors.filter((j) => j.availabilityState === 'ONLINE_BUSY').length})`,
+              },
+              {
+                key: 'OFFLINE',
+                label: `Off Duty (${myJuniorsData.juniors.filter((j) => j.availabilityState === 'OFFLINE').length})`,
+              },
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`btn btn-sm ${myJuniorsData.filter === f.key ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setMyJuniorsData((prev) => ({ ...prev, filter: f.key }))}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '14px' }}>
+            {myJuniorsData.juniors
+              .filter((jr) => {
+                if (myJuniorsData.filter !== 'ALL' && jr.availabilityState !== myJuniorsData.filter) return false;
+                const q = myJuniorsData.search.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  jr.fullName.toLowerCase().includes(q) ||
+                  jr.workerCode.toLowerCase().includes(q) ||
+                  (jr.primarySkillName || '').toLowerCase().includes(q) ||
+                  (jr.city || '').toLowerCase().includes(q)
+                );
+              })
+              .map((jr) => {
+                const pct = Math.min(100, Math.round(((jr.supervisedJobsCompleted || 0) / (jr.supervisedJobsRequired || 20)) * 100));
+                return (
+                  <div key={jr.workerProfileId} className="glass" style={{ padding: '16px', borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                      <div>
+                        <strong style={{ fontSize: '0.98rem', color: '#0f172a' }}>{jr.fullName}</strong>
+                        <div style={{ fontSize: '0.78rem', color: '#475569' }}>
+                          {jr.workerCode} · {jr.primarySkillName} · {jr.city || 'India'}
+                        </div>
+                      </div>
+                      <span
+                        className="pill"
+                        style={{
+                          background:
+                            jr.availabilityState === 'ONLINE_FREE'
+                              ? '#dcfce7'
+                              : jr.availabilityState === 'ONLINE_BUSY'
+                                ? '#fef3c7'
+                                : '#f1f5f9',
+                          color:
+                            jr.availabilityState === 'ONLINE_FREE'
+                              ? '#166534'
+                              : jr.availabilityState === 'ONLINE_BUSY'
+                                ? '#92400e'
+                                : '#475569',
+                        }}
+                      >
+                        {jr.availabilityState === 'ONLINE_FREE'
+                          ? 'On Duty · Free'
+                          : jr.availabilityState === 'ONLINE_BUSY'
+                            ? `Busy${jr.busyWithSeniorName ? ` · ${jr.busyWithSeniorName}` : ''}`
+                            : 'Off Duty'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 700, marginBottom: '4px' }}>
+                        <span>20-Service Progression</span>
+                        <span style={{ color: '#1d4ed8' }}>{jr.supervisedJobsCompleted} / {jr.supervisedJobsRequired || 20}</span>
+                      </div>
+                      <div style={{ height: '7px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${pct}%`, background: pct >= 100 ? '#16a34a' : '#2563eb' }} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: '#475569', flexWrap: 'wrap', gap: '6px' }}>
+                      <span>History Logs: <strong>{jr.totalSupervisedHistoryCount || 0}</strong></span>
+                      {jr.pendingReviewCount > 0 && (
+                        <span style={{ color: '#b45309', fontWeight: 800 }}>⚠ {jr.pendingReviewCount} Pending Review</span>
+                      )}
+                      <span>{jr.yearsOfExperience || 0} yrs exp · {jr.ratingAvg ? `${jr.ratingAvg.toFixed(1)} ★` : 'New'}</span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
+                      {jr.phone ? (
+                        <a href={`tel:${jr.phone}`} className="btn btn-outline btn-sm">
+                          <HiOutlinePhone /> {jr.phone}
+                        </a>
+                      ) : <span />}
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => setViewJuniorId(jr.workerProfileId)}
+                      >
+                        <HiOutlineEye style={{ marginRight: '4px' }} /> View Full History
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: Supervised Jobs (Junior progression + Senior companion briefing) */}
+      {!loading && activeTab === 'supervised' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {bundle.supervisedProgress && (
+            <div className="glass" style={{ padding: '18px 20px', borderRadius: '20px', borderLeft: `4px solid ${bundle.supervisedProgress.isPromotedToSenior ? '#16a34a' : '#2563eb'}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
+                <div>
+                  <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
+                    {bundle.supervisedProgress.isPromotedToSenior
+                      ? '🎉 Promoted to SENIOR Worker! Independent Jobs Unlocked'
+                      : '20-Service Supervised Mentorship Tracker (Junior ➔ Senior)'}
+                  </strong>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)', marginTop: '2px' }}>
+                    Complete 20 supervised services alongside verified Senior Mentors and pass Senior reviews after each service to auto-convert into a Senior worker.
+                  </div>
+                </div>
+                <span className={`pill ${bundle.supervisedProgress.isPromotedToSenior ? 's-ok' : 's-info'}`} style={{ fontSize: '0.84rem', fontWeight: 800 }}>
+                  {bundle.supervisedProgress.completed} / {bundle.supervisedProgress.required || 20} Services
+                </span>
+              </div>
+              <div style={{ height: '9px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden', marginBottom: '8px' }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.min(100, Math.round(((bundle.supervisedProgress.completed || 0) / (bundle.supervisedProgress.required || 20)) * 100))}%`,
+                    background: bundle.supervisedProgress.isPromotedToSenior ? '#16a34a' : '#2563eb',
+                  }}
+                />
+              </div>
+              {bundle.supervisedProgress.mentorNotes && (
+                <div style={{ fontSize: '0.78rem', color: '#334155', background: '#f8fafc', padding: '7px 10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <strong>Latest Senior Mentor Note:</strong> {bundle.supervisedProgress.mentorNotes}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(360px, 100%), 1fr))', gap: '16px' }}>
+            {bundle.supervisedJobs.length === 0 ? (
+              <div className="glass" style={{ padding: '32px', borderRadius: '20px', textAlign: 'center', gridColumn: '1 / -1' }}>
+                <HiOutlineBriefcase size={34} style={{ color: 'var(--blue)', marginBottom: '8px' }} />
+                <h3 style={{ margin: '0 0 6px' }}>No supervised field jobs assigned yet</h3>
+                <p style={{ margin: 0, color: 'var(--ink2)', fontSize: '0.88rem' }}>
+                  Keep your Duty switch <strong>ON DUTY</strong> so Senior workers in your category can directly send customer site addresses and service details to you.
+                </p>
+              </div>
+            ) : (
+              bundle.supervisedJobs.map((sj) => {
+                const companion = sj.workflowState?.juniorCompanion || {};
+                const jrReview = sj.workflowState?.juniorReview || null;
+                const ackStatus = companion.juniorAckStatus || 'NOTIFIED';
+                const isActiveStage = ['ACCEPTED', 'CONFIRMED', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'OTP_VERIFIED', 'IN_PROGRESS'].includes(sj.status);
+                const isCompleted = ['COMPLETED', 'CLOSED'].includes(sj.status);
+                return (
+                  <div key={sj.id} className="glass" style={{ padding: '20px', borderRadius: '20px', border: isActiveStage ? '1.5px solid #2563eb' : '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span className={`pill ${isCompleted ? 's-ok' : 's-info'}`}>{sj.status}</span>
+                        <span className="pill" style={{ background: '#f1f5f9', color: '#334155' }}>{sj.bookingMode}</span>
+                      </div>
+                      <strong>{sj.bookingCode}</strong>
+                    </div>
+
+                    <div>
+                      <h3 style={{ margin: '0 0 4px', fontSize: '1.08rem' }}>{sj.service?.name}</h3>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)' }}>
+                        {sj.category?.name} · Skill: <strong>{sj.requiredSkill?.name || sj.service?.name}</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ background: 'rgba(255,255,255,0.72)', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span>
+                          Senior Mentor: <strong>{sj.assignedWorker?.user?.fullName || companion.seniorName || 'Assigned Senior'}</strong>
+                          {sj.assignedWorker?.workerCode ? ` (${sj.assignedWorker.workerCode})` : ''}
+                        </span>
+                        {(sj.assignedWorker?.user?.phone || companion.seniorPhone) && (
+                          <a
+                            href={`tel:${sj.assignedWorker?.user?.phone || companion.seniorPhone}`}
+                            style={{ color: '#047857', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                          >
+                            <HiOutlinePhone /> Call Senior ({sj.assignedWorker?.user?.phone || companion.seniorPhone})
+                          </a>
+                        )}
+                      </div>
+                      <div>
+                        <HiOutlineMapPin style={{ verticalAlign: 'middle', color: '#2563eb' }} />{' '}
+                        <strong>Direct Customer Address:</strong> {sj.directAddress || sj.address}
+                        {sj.addressComponents?.landmark ? ` · Landmark: ${sj.addressComponents.landmark}` : ''}
+                      </div>
+                      {sj.customer?.fullName && (
+                        <div>
+                          <strong>Customer:</strong> {sj.customer.fullName}
+                          {sj.customer?.phone ? ` (${sj.customer.phone})` : ''}
+                        </div>
+                      )}
+                      <div>
+                        <HiOutlineCalendarDays style={{ verticalAlign: 'middle', color: '#2563eb' }} />{' '}
+                        <strong>Timing:</strong>{' '}
+                        {sj.scheduledStartAt ? new Date(sj.scheduledStartAt).toLocaleString('en-IN') : 'Immediate Dispatch (FAST)'}
+                      </div>
+                      <div>
+                        <strong>Work Scope:</strong> {sj.problemDescription || 'Customer service execution with Senior Mentor'}
+                      </div>
+                    </div>
+
+                    {companion.mentorNote && (
+                      <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px', fontSize: '0.83rem', color: '#1e3a8a' }}>
+                        <strong style={{ display: 'block', marginBottom: '4px', fontSize: '0.76rem', textTransform: 'uppercase' }}>
+                          Senior Mentor Dispatch Instructions
+                        </strong>
+                        {companion.mentorNote}
+                      </div>
+                    )}
+
+                    {isActiveStage && (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${ackStatus === 'ACKNOWLEDGED' ? 'btn-outline' : 'btn-primary'}`}
+                          disabled={busyId === sj.id || ackStatus === 'ACKNOWLEDGED' || ackStatus === 'WITH_SENIOR'}
+                          onClick={() =>
+                            runAction(
+                              sj.id,
+                              () => acknowledgeSupervisedJob(token, sj.id, 'ACKNOWLEDGED'),
+                              'Confirmed to Senior Mentor: Ready to Accompany!'
+                            )
+                          }
+                        >
+                          {ackStatus === 'ACKNOWLEDGED' || ackStatus === 'WITH_SENIOR'
+                            ? 'Ready Confirmed ✓'
+                            : 'Confirm & Ready to Accompany'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${ackStatus === 'WITH_SENIOR' ? 'btn-primary' : 'btn-outline'}`}
+                          disabled={busyId === sj.id || ackStatus === 'WITH_SENIOR'}
+                          onClick={() =>
+                            runAction(
+                              sj.id,
+                              () => acknowledgeSupervisedJob(token, sj.id, 'WITH_SENIOR'),
+                              'Senior notified: Joined on Site!'
+                            )
+                          }
+                        >
+                          {ackStatus === 'WITH_SENIOR' ? 'Joined Senior on Site ✓' : 'Mark Joined with Senior'}
+                        </button>
+                      </div>
+                    )}
+
+                    {isCompleted && jrReview && (
+                      <div
+                        style={{
+                          fontSize: '0.8rem',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          background: jrReview.recommendation === 'HOLD_EXTENSION' ? '#fef2f2' : '#dcfce7',
+                          border: jrReview.recommendation === 'HOLD_EXTENSION' ? '1px solid #fecaca' : '1px solid #86efac',
+                          color: jrReview.recommendation === 'HOLD_EXTENSION' ? '#991b1b' : '#15803d',
+                        }}
+                      >
+                        <strong>
+                          {jrReview.recommendation === 'HOLD_EXTENSION'
+                            ? `⚠ Hold (+${jrReview.extraJobsAdded || 5} Extra Services Needed) · Rating: ${jrReview.rating}/5 ★`
+                            : `✓ Approved (#${jrReview.serviceNumberAtReview}) · Senior Rating: ${jrReview.rating}/5 ★`}
+                        </strong>
+                        {Array.isArray(jrReview.tags) && jrReview.tags.length > 0 && (
+                          <div style={{ marginTop: '4px', fontSize: '0.76rem' }}>
+                            Feedback Tags: {jrReview.tags.join(', ')}
+                          </div>
+                        )}
+                        {jrReview.customNote && (
+                          <div style={{ marginTop: '4px', fontSize: '0.78rem', fontStyle: 'italic' }}>
+                            &ldquo;{jrReview.customNote}&rdquo;
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {isCompleted && !jrReview && (
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#b45309', background: '#fef3c7', padding: '8px 12px', borderRadius: '10px' }}>
+                        ⏳ Completed with Senior Mentor — Waiting for Senior&apos;s compulsory review.
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {viewJuniorId && (
+        <JuniorHistoryModal
+          token={token}
+          juniorProfileId={viewJuniorId}
+          onClose={() => setViewJuniorId(null)}
+        />
       )}
     </div>
   );

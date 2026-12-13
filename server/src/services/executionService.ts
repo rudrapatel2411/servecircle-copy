@@ -134,7 +134,7 @@ export async function transitionWorkerArrivalStage(params: {
         latitude: activeLat,
         longitude: activeLng,
         accuracyMeters: activeAccuracy ?? null,
-      }).catch(() => {});
+      }).catch(() => { });
     }
   };
 
@@ -789,11 +789,297 @@ export async function decideExtraWorkQuotation(params: {
   return decided;
 }
 
+export interface SeniorJuniorReviewInput {
+  rating: number;
+  tags?: string[];
+  customNote?: string;
+  recommendation: 'APPROVE' | 'HOLD_EXTENSION';
+  extraJobsAdded?: number;
+}
+
+const MIN_SUPERVISED_SERVICES_FOR_SENIOR = 20;
+
+async function applySupervisedCreditAndGate(
+  tx: Prisma.TransactionClient,
+  params: {
+    booking: {
+      id: string;
+      bookingCode: string;
+      categoryId: string;
+      requiredSkillId: string;
+      supervisedJuniorId: string | null;
+      workflowState: unknown;
+      service: { name: string };
+      category?: { name: string } | null;
+    };
+    seniorProfile: {
+      id: string;
+      workerCode: string;
+      user: { id: string; fullName: string };
+    };
+    juniorReview?: SeniorJuniorReviewInput;
+  }
+) {
+  const { booking, seniorProfile, juniorReview } = params;
+  const juniorProfileId = booking.supervisedJuniorId;
+  if (!juniorProfileId) {
+    return { updatedState: (booking.workflowState as Record<string, unknown>) || {}, promotedToSenior: false, heldExtension: false };
+  }
+
+  const juniorProfile = await tx.workerProfile.findUnique({
+    where: { id: juniorProfileId },
+    include: {
+      user: { select: { id: true, fullName: true } },
+      approvedSkills: {
+        where: { approvalStatus: SkillApprovalStatus.ACTIVE },
+        include: { skill: { include: { category: true } } },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+
+  if (!juniorProfile) {
+    return { updatedState: (booking.workflowState as Record<string, unknown>) || {}, promotedToSenior: false, heldExtension: false };
+  }
+
+  const existingWf = (booking.workflowState as Record<string, unknown> | null) || {};
+  const alreadyCredited = Boolean(existingWf.supervisedCreditApplied);
+
+  // Locate target Junior skill: exact required skill -> same category Junior skill -> any active Junior skill
+  const juniorSkills = juniorProfile.approvedSkills.filter((s) => s.currentLevel === WorkerLevel.JUNIOR);
+  const categoryJuniorSkills = juniorSkills.filter((s) => s.skill.categoryId === booking.categoryId);
+  const targetSkill =
+    juniorSkills.find((s) => s.skillId === booking.requiredSkillId) ||
+    categoryJuniorSkills[0] ||
+    juniorSkills[0] ||
+    juniorProfile.approvedSkills[0] ||
+    null;
+
+  let currentCompleted = targetSkill?.supervisedJobsCompleted ?? 0;
+  let currentRequired = Math.max(
+    MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+    targetSkill?.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR
+  );
+
+  if (targetSkill && targetSkill.currentLevel === WorkerLevel.JUNIOR && !alreadyCredited) {
+    const updatedTarget = await tx.workerApprovedSkill.update({
+      where: { id: targetSkill.id },
+      data: {
+        supervisedJobsCompleted: { increment: 1 },
+        supervisedJobsRequired: currentRequired,
+      },
+    });
+    currentCompleted = updatedTarget.supervisedJobsCompleted;
+    currentRequired = Math.max(MIN_SUPERVISED_SERVICES_FOR_SENIOR, updatedTarget.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR);
+  }
+
+  let promotedToSenior = false;
+  let heldExtension = false;
+  const nextWf: Record<string, unknown> = {
+    ...existingWf,
+    supervisedCreditApplied: true,
+    supervisedCreditServiceNumber: currentCompleted,
+  };
+
+  if (!juniorReview) {
+    nextWf.juniorReviewPending = Boolean(!existingWf.juniorReview);
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { workflowState: nextWf as Prisma.InputJsonValue },
+    });
+
+    if (nextWf.juniorReviewPending) {
+      await enqueueNotificationOutbox(
+        {
+          userId: seniorProfile.user.id,
+          bookingId: booking.id,
+          eventType: 'booking:status_updated',
+          room: `user:${seniorProfile.user.id}`,
+          priority: NotificationPriority.HIGH,
+          title: `Compulsory Review Pending · ${juniorProfile.user.fullName}`,
+          message: `Please submit your compulsory review for Junior ${juniorProfile.user.fullName} on ${booking.service.name} (${booking.bookingCode}).`,
+          actionUrl: '/worker/jobs?tab=completed',
+          payload: { bookingId: booking.id, bookingCode: booking.bookingCode, juniorReviewPending: true },
+          dedupeKey: `jr_review_pending:${booking.id}`,
+        },
+        tx
+      );
+    }
+
+    return { updatedState: nextWf, promotedToSenior, heldExtension };
+  }
+
+  const sanitizedTags = Array.isArray(juniorReview.tags)
+    ? juniorReview.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
+    : [];
+  const customNote = (juniorReview.customNote || '').trim();
+  const rating = Math.max(1, Math.min(5, Math.round(Number(juniorReview.rating) || 5)));
+  const recommendation = juniorReview.recommendation === 'HOLD_EXTENSION' ? 'HOLD_EXTENSION' : 'APPROVE';
+  const extraJobsAdded = recommendation === 'HOLD_EXTENSION' ? Math.max(1, Math.min(20, Math.round(Number(juniorReview.extraJobsAdded) || 5))) : 0;
+
+  const reviewRecord = {
+    rating,
+    tags: sanitizedTags,
+    customNote,
+    recommendation,
+    extraJobsAdded,
+    reviewedBySeniorProfileId: seniorProfile.id,
+    reviewedBySeniorName: seniorProfile.user.fullName,
+    reviewedBySeniorCode: seniorProfile.workerCode,
+    reviewedAt: new Date().toISOString(),
+    serviceNumberAtReview: currentCompleted,
+    targetRequiredAtReview: currentRequired,
+  };
+
+  nextWf.juniorReview = reviewRecord;
+  nextWf.juniorReviewPending = false;
+
+  const reviewNoteSummary = [
+    `Service #${currentCompleted} (${booking.bookingCode}): ${rating}/5★`,
+    sanitizedTags.length ? `[${sanitizedTags.join(', ')}]` : '',
+    customNote ? `"${customNote}"` : '',
+    recommendation === 'HOLD_EXTENSION' ? `HOLD +${extraJobsAdded} services` : 'APPROVED',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  if (targetSkill && targetSkill.currentLevel === WorkerLevel.JUNIOR) {
+    if (recommendation === 'HOLD_EXTENSION') {
+      heldExtension = true;
+      const extendedRequired = Math.max(
+        MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+        currentRequired + extraJobsAdded,
+        currentCompleted + extraJobsAdded
+      );
+      await tx.workerApprovedSkill.update({
+        where: { id: targetSkill.id },
+        data: {
+          supervisedJobsRequired: extendedRequired,
+          mentorNotes: reviewNoteSummary,
+        },
+      });
+      await tx.workerLevelHistory.create({
+        data: {
+          workerProfileId: juniorProfile.id,
+          skillId: targetSkill.skillId,
+          previousLevel: WorkerLevel.JUNIOR,
+          newLevel: WorkerLevel.JUNIOR,
+          reason: `Senior Review Hold (+${extraJobsAdded} supervised services -> ${extendedRequired} total required). ${reviewNoteSummary}`,
+          changedById: seniorProfile.user.id,
+        },
+      });
+      await enqueueNotificationOutbox(
+        {
+          userId: juniorProfile.user.id,
+          bookingId: booking.id,
+          eventType: 'worker:junior_review_hold',
+          room: `user:${juniorProfile.user.id}`,
+          priority: NotificationPriority.HIGH,
+          title: `Senior Review Feedback · More Supervised Practice (+${extraJobsAdded})`,
+          message: `Senior ${seniorProfile.user.fullName} reviewed ${booking.service.name} (#${currentCompleted}): ${rating}/5★. ${customNote || sanitizedTags.join(', ') || 'Work/behaviour improvement needed before Senior promotion.'} New target: ${currentCompleted}/${extendedRequired} services.`,
+          actionUrl: '/worker/jobs?tab=supervised',
+          payload: {
+            bookingId: booking.id,
+            bookingCode: booking.bookingCode,
+            rating,
+            tags: sanitizedTags,
+            customNote,
+            extendedRequired,
+            completedCount: currentCompleted,
+          },
+          dedupeKey: `jr_hold:${booking.id}:${Date.now()}`,
+        },
+        tx
+      );
+    } else if (currentCompleted >= currentRequired) {
+      promotedToSenior = true;
+      const skillsToPromote = categoryJuniorSkills.length > 0 ? categoryJuniorSkills : [targetSkill];
+      for (const sk of skillsToPromote) {
+        await tx.workerApprovedSkill.update({
+          where: { id: sk.id },
+          data: {
+            currentLevel: WorkerLevel.SENIOR,
+            trainingCompleted: true,
+            supervisedJobsCompleted: currentCompleted,
+            supervisedJobsRequired: currentRequired,
+            mentorNotes: reviewNoteSummary,
+          },
+        });
+        await tx.workerLevelHistory.create({
+          data: {
+            workerProfileId: juniorProfile.id,
+            skillId: sk.skillId,
+            previousLevel: WorkerLevel.JUNIOR,
+            newLevel: WorkerLevel.SENIOR,
+            reason: `Promoted to SENIOR after ${currentCompleted}/${currentRequired} supervised services & approval by Senior Mentor ${seniorProfile.user.fullName}. ${reviewNoteSummary}`,
+            changedById: seniorProfile.user.id,
+          },
+        });
+      }
+      await enqueueNotificationOutbox(
+        {
+          userId: juniorProfile.user.id,
+          bookingId: booking.id,
+          eventType: 'worker:promoted_senior',
+          room: `user:${juniorProfile.user.id}`,
+          priority: NotificationPriority.HIGH,
+          title: 'Congratulations! You are Now a SENIOR Worker',
+          message: `You completed ${currentCompleted}/${currentRequired} supervised services and passed Senior Mentor ${seniorProfile.user.fullName}'s final review! You now count as a Senior Specialist and receive independent jobs.`,
+          actionUrl: '/worker/jobs',
+          payload: {
+            bookingId: booking.id,
+            completedCount: currentCompleted,
+            requiredCount: currentRequired,
+            newLevel: 'SENIOR',
+          },
+          dedupeKey: `jr_promoted:${juniorProfile.id}:${booking.id}`,
+        },
+        tx
+      );
+    } else {
+      await tx.workerApprovedSkill.update({
+        where: { id: targetSkill.id },
+        data: {
+          mentorNotes: reviewNoteSummary,
+        },
+      });
+      await enqueueNotificationOutbox(
+        {
+          userId: juniorProfile.user.id,
+          bookingId: booking.id,
+          eventType: 'booking:status_updated',
+          room: `user:${juniorProfile.user.id}`,
+          priority: NotificationPriority.NORMAL,
+          title: `Senior Review Recorded (${currentCompleted}/${currentRequired})`,
+          message: `${seniorProfile.user.fullName} rated your supervised work ${rating}/5★ on ${booking.service.name} (${booking.bookingCode}). ${currentRequired - currentCompleted} more services needed for Senior promotion.`,
+          actionUrl: '/worker/jobs?tab=supervised',
+          payload: {
+            bookingId: booking.id,
+            rating,
+            completedCount: currentCompleted,
+            requiredCount: currentRequired,
+          },
+          dedupeKey: `jr_reviewed:${booking.id}`,
+        },
+        tx
+      );
+    }
+  }
+
+  await tx.booking.update({
+    where: { id: booking.id },
+    data: { workflowState: nextWf as Prisma.InputJsonValue },
+  });
+
+  return { updatedState: nextWf, promotedToSenior, heldExtension, completedCount: currentCompleted, requiredCount: currentRequired };
+}
+
 export async function completeBookingExecution(params: {
   workerUserId: string;
   bookingId: string;
   completionNotes?: string;
   workflowState?: Record<string, unknown>;
+  juniorReview?: SeniorJuniorReviewInput;
 }) {
   const { profile, booking } = await assertAssignedWorkerOwnsBooking(params.workerUserId, params.bookingId);
   if (booking.status !== BookingStatus.IN_PROGRESS) {
@@ -834,8 +1120,8 @@ export async function completeBookingExecution(params: {
       booking.depositPaid >= booking.totalAmount
         ? BookingPaymentStatus.PAID
         : booking.paymentStatus === BookingPaymentStatus.DEPOSIT_PAID
-        ? BookingPaymentStatus.DEPOSIT_PAID
-        : BookingPaymentStatus.UNPAID;
+          ? BookingPaymentStatus.DEPOSIT_PAID
+          : BookingPaymentStatus.UNPAID;
 
     const updatedBooking = await tx.booking.update({
       where: { id: booking.id },
@@ -858,18 +1144,19 @@ export async function completeBookingExecution(params: {
       },
     });
 
-    // If a Junior worker participated in supervised work alongside the Senior, credit supervised job count!
+    // If a Junior worker participated in supervised work alongside the Senior, credit supervised job & apply compulsory Senior review / 20-job promotion gate!
     if (booking.supervisedJuniorId) {
-      await tx.workerApprovedSkill.updateMany({
-        where: {
-          workerProfileId: booking.supervisedJuniorId,
-          skillId: booking.requiredSkillId,
-          approvalStatus: SkillApprovalStatus.ACTIVE,
-          currentLevel: WorkerLevel.JUNIOR,
+      await applySupervisedCreditAndGate(tx, {
+        booking: {
+          ...booking,
+          workflowState: mergedState,
         },
-        data: {
-          supervisedJobsCompleted: { increment: 1 },
+        seniorProfile: {
+          id: profile.id,
+          workerCode: profile.workerCode,
+          user: { id: profile.user.id, fullName: profile.user.fullName },
         },
+        juniorReview: params.juniorReview,
       });
     }
 
@@ -906,11 +1193,47 @@ export async function completeBookingExecution(params: {
       tx
     );
 
-    return updatedBooking;
+    const finalBooking = await tx.booking.findUnique({ where: { id: booking.id } });
+    return finalBooking || updatedBooking;
   });
 
   await flushNotificationOutbox();
   return completed;
+}
+
+export async function submitSeniorReviewForJunior(params: {
+  seniorUserId: string;
+  bookingId: string;
+  review: SeniorJuniorReviewInput;
+}) {
+  const { profile, booking } = await assertAssignedWorkerOwnsBooking(params.seniorUserId, params.bookingId);
+  if (booking.status !== BookingStatus.COMPLETED && booking.status !== BookingStatus.CLOSED) {
+    throw new AppError(409, 'Submit Junior review after completing the service.', 'INVALID_STATE');
+  }
+  if (!booking.supervisedJuniorId) {
+    throw new AppError(400, 'No Junior companion was paired on this booking.', 'NO_JUNIOR_PAIRED');
+  }
+  const wf = (booking.workflowState as Record<string, unknown> | null) || {};
+  if (wf.juniorReview && wf.juniorReviewPending === false) {
+    throw new AppError(409, 'Senior review has already been submitted for this supervised service.', 'ALREADY_REVIEWED');
+  }
+
+  const result = await prisma.$transaction(async (tx) => {
+    const gateRes = await applySupervisedCreditAndGate(tx, {
+      booking,
+      seniorProfile: {
+        id: profile.id,
+        workerCode: profile.workerCode,
+        user: { id: profile.user.id, fullName: profile.user.fullName },
+      },
+      juniorReview: params.review,
+    });
+    const refreshedBooking = await tx.booking.findUnique({ where: { id: booking.id } });
+    return { booking: refreshedBooking, ...gateRes };
+  });
+
+  await flushNotificationOutbox();
+  return result;
 }
 
 export async function pairSupervisedJunior(params: {
@@ -918,24 +1241,64 @@ export async function pairSupervisedJunior(params: {
   bookingId: string;
   juniorWorkerProfileId: string;
 }) {
-  const booking = await prisma.booking.findUnique({ where: { id: params.bookingId } });
-  if (!booking) throw new AppError(404, 'Booking not found', 'BOOKING_NOT_FOUND');
-
-  const juniorSkill = await prisma.workerApprovedSkill.findUnique({
-    where: {
-      workerProfileId_skillId: {
-        workerProfileId: params.juniorWorkerProfileId,
-        skillId: booking.requiredSkillId,
-      },
+  const booking = await prisma.booking.findUnique({
+    where: { id: params.bookingId },
+    include: {
+      service: true,
+      requiredSkill: true,
+      customer: { select: { fullName: true } },
+      assignedWorker: { include: { user: { select: { fullName: true, phone: true } } } },
     },
   });
-  if (!juniorSkill || juniorSkill.approvalStatus !== SkillApprovalStatus.ACTIVE || juniorSkill.currentLevel !== WorkerLevel.JUNIOR) {
-    throw new AppError(400, 'Selected worker must hold an ACTIVE JUNIOR approval for this exact skill', 'INVALID_JUNIOR_SKILL');
+  if (!booking) throw new AppError(404, 'Booking not found', 'BOOKING_NOT_FOUND');
+
+  const candidateSkills = await prisma.workerApprovedSkill.findMany({
+    where: {
+      workerProfileId: params.juniorWorkerProfileId,
+      approvalStatus: SkillApprovalStatus.ACTIVE,
+      currentLevel: WorkerLevel.JUNIOR,
+      skill: { categoryId: booking.categoryId },
+    },
+    include: {
+      workerProfile: { include: { user: { select: { id: true, fullName: true, phone: true } } } },
+    },
+  });
+  const juniorSkill =
+    candidateSkills.find((s) => s.skillId === booking.requiredSkillId) || candidateSkills[0] || null;
+  if (!juniorSkill) {
+    throw new AppError(400, 'Selected worker must hold an ACTIVE JUNIOR approval under this service category', 'INVALID_JUNIOR_SKILL');
   }
+
+  const junior = juniorSkill.workerProfile;
+  const existingWf = (booking.workflowState as Record<string, unknown> | null) || {};
+  const juniorCompanion = {
+    juniorWorkerProfileId: junior.id,
+    juniorName: junior.user.fullName,
+    juniorPhone: junior.user.phone,
+    juniorWorkerCode: junior.workerCode,
+    seniorName: booking.assignedWorker?.user?.fullName || 'Assigned Senior',
+    seniorPhone: booking.assignedWorker?.user?.phone || null,
+    seniorWorkerCode: booking.assignedWorker?.workerCode || '',
+    directAddress: booking.address,
+    directLandmark: booking.landmark,
+    directCity: booking.city,
+    customerName: booking.customer?.fullName || null,
+    workScope: booking.problemDescription,
+    serviceName: booking.service.name,
+    requiredSkillName: booking.requiredSkill.name,
+    scheduledAt: booking.scheduledStartAt ? booking.scheduledStartAt.toISOString() : null,
+    mentorNote: `Admin Paired Junior for ${booking.service.name} at ${booking.address}.`,
+    assignedAt: new Date().toISOString(),
+    juniorAckStatus: 'NOTIFIED',
+    acknowledgedAt: null,
+  };
 
   return prisma.booking.update({
     where: { id: booking.id },
-    data: { supervisedJuniorId: params.juniorWorkerProfileId },
+    data: {
+      supervisedJuniorId: params.juniorWorkerProfileId,
+      workflowState: { ...existingWf, juniorCompanion } as Prisma.InputJsonValue,
+    },
   });
 }
 
@@ -947,6 +1310,138 @@ const ACTIVE_PAIRABLE_STATUSES: BookingStatus[] = [
   BookingStatus.OTP_VERIFIED,
   BookingStatus.IN_PROGRESS,
 ];
+
+function buildJuniorCardFromSkills(params: {
+  workerSkills: Array<{
+    id: string;
+    skillId: string;
+    supervisedJobsCompleted: number;
+    supervisedJobsRequired: number;
+    mentorNotes: string | null;
+    skill: { id: string; name: string; categoryId: string; category: { id: string; name: string } };
+    workerProfile: {
+      id: string;
+      workerCode: string;
+      dutyStatus: string;
+      isOccupied: boolean;
+      latitude: number | null;
+      longitude: number | null;
+      ratingAvg: number;
+      completedBookingsCount: number;
+      yearsOfExperience: number | null;
+      bio: string | null;
+      user: { id: string; fullName: string; phone: string; city: string | null; avatarUrl: string | null };
+      supervisedBookings: Array<{
+        id: string;
+        bookingCode: string;
+        service: { name: string };
+        assignedWorker: { workerCode: string; user: { fullName: string } } | null;
+      }>;
+    };
+  }>;
+  booking?: {
+    id: string;
+    requiredSkillId: string;
+    supervisedJuniorId: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  };
+  historyStatsMap?: Map<string, { totalHistory: number; pendingReviews: number; lastSupervisedAt: string | null }>;
+}) {
+  const byWorker = new Map<string, typeof params.workerSkills>();
+  for (const row of params.workerSkills) {
+    const list = byWorker.get(row.workerProfile.id) || [];
+    list.push(row);
+    byWorker.set(row.workerProfile.id, list);
+  }
+
+  return Array.from(byWorker.values())
+    .map((rows) => {
+      const wp = rows[0].workerProfile;
+      const exactRow = params.booking ? rows.find((r) => r.skillId === params.booking!.requiredSkillId) : null;
+      const primaryRow =
+        exactRow ||
+        [...rows].sort((a, b) => b.supervisedJobsCompleted - a.supervisedJobsCompleted)[0];
+
+      const isOnline = String(wp.dutyStatus || '').toLowerCase() === 'online';
+      const isPairedToThis = params.booking ? params.booking.supervisedJuniorId === wp.id : false;
+      const activeOther = wp.supervisedBookings.find((sb) => !params.booking || sb.id !== params.booking.id);
+      const busyElsewhere = !isPairedToThis && (wp.isOccupied || Boolean(activeOther));
+      const isFree = !busyElsewhere;
+
+      const distanceKm =
+        params.booking &&
+          wp.latitude != null &&
+          wp.longitude != null &&
+          params.booking.latitude != null &&
+          params.booking.longitude != null
+          ? haversineDistanceKm(wp.latitude, wp.longitude, params.booking.latitude, params.booking.longitude)
+          : null;
+
+      let availabilityState: 'ONLINE_FREE' | 'ONLINE_BUSY' | 'OFFLINE' = 'OFFLINE';
+      if (isOnline && isFree) availabilityState = 'ONLINE_FREE';
+      else if (isOnline) availabilityState = 'ONLINE_BUSY';
+
+      const requiredCount = Math.max(
+        MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+        primaryRow.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR
+      );
+      const stats = params.historyStatsMap?.get(wp.id);
+
+      return {
+        workerProfileId: wp.id,
+        userId: wp.user.id,
+        workerCode: wp.workerCode,
+        fullName: wp.user.fullName,
+        phone: wp.user.phone,
+        city: wp.user.city,
+        avatarUrl: wp.user.avatarUrl,
+        bio: wp.bio,
+        yearsOfExperience: wp.yearsOfExperience ?? 0,
+        completedBookingsCount: wp.completedBookingsCount ?? 0,
+        dutyStatus: wp.dutyStatus,
+        isOnline,
+        isFree,
+        isPairedToThis,
+        availabilityState,
+        matchType: exactRow ? ('EXACT_SKILL' as const) : ('RELATED_CATEGORY' as const),
+        primarySkillName: primaryRow.skill.name,
+        primaryCategoryName: primaryRow.skill.category.name,
+        allSkills: rows.map((r) => ({
+          skillId: r.skillId,
+          skillName: r.skill.name,
+          categoryName: r.skill.category.name,
+          supervisedJobsCompleted: r.supervisedJobsCompleted,
+          supervisedJobsRequired: Math.max(
+            MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+            r.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR
+          ),
+        })),
+        busyWithSeniorName: activeOther?.assignedWorker?.user?.fullName || null,
+        busyBookingCode: activeOther?.bookingCode || null,
+        busyServiceName: activeOther?.service?.name || null,
+        distanceKm,
+        supervisedJobsCompleted: primaryRow.supervisedJobsCompleted,
+        supervisedJobsRequired: requiredCount,
+        readyForPromotion: primaryRow.supervisedJobsCompleted >= requiredCount,
+        mentorNotes: primaryRow.mentorNotes,
+        ratingAvg: wp.ratingAvg,
+        totalSupervisedHistoryCount: stats?.totalHistory ?? 0,
+        pendingReviewCount: stats?.pendingReviews ?? 0,
+        lastSupervisedAt: stats?.lastSupervisedAt ?? null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isPairedToThis !== b.isPairedToThis) return a.isPairedToThis ? -1 : 1;
+      const rank = { ONLINE_FREE: 0, ONLINE_BUSY: 1, OFFLINE: 2 };
+      if (rank[a.availabilityState] !== rank[b.availabilityState]) {
+        return rank[a.availabilityState] - rank[b.availabilityState];
+      }
+      if (a.matchType !== b.matchType) return a.matchType === 'EXACT_SKILL' ? -1 : 1;
+      if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+      return a.fullName.localeCompare(b.fullName);
+    });
+}
 
 export async function listAvailableJuniorsForBooking(seniorUserId: string, bookingId: string) {
   const seniorProfile = await prisma.workerProfile.findUnique({
@@ -979,7 +1474,7 @@ export async function listAvailableJuniorsForBooking(seniorUserId: string, booki
 
   const juniorSkills = await prisma.workerApprovedSkill.findMany({
     where: {
-      skillId: booking.requiredSkillId,
+      skill: { categoryId: booking.categoryId },
       approvalStatus: SkillApprovalStatus.ACTIVE,
       currentLevel: WorkerLevel.JUNIOR,
       workerProfileId: { not: seniorProfile.id },
@@ -988,6 +1483,7 @@ export async function listAvailableJuniorsForBooking(seniorUserId: string, booki
       },
     },
     include: {
+      skill: { include: { category: true } },
       workerProfile: {
         include: {
           user: {
@@ -1004,57 +1500,28 @@ export async function listAvailableJuniorsForBooking(seniorUserId: string, booki
               id: { not: booking.id },
               status: { in: ACTIVE_PAIRABLE_STATUSES },
             },
-            select: { id: true, bookingCode: true },
+            select: {
+              id: true,
+              bookingCode: true,
+              service: { select: { name: true } },
+              assignedWorker: { select: { workerCode: true, user: { select: { fullName: true } } } },
+            },
           },
         },
       },
     },
   });
 
-  const juniors = juniorSkills
-    .map((js) => {
-      const wp = js.workerProfile;
-      const isOnline = String(wp.dutyStatus || '').toLowerCase() === 'online';
-      const isPairedToThis = booking.supervisedJuniorId === wp.id;
-      const busyElsewhere = !isPairedToThis && (wp.isOccupied || wp.supervisedBookings.length > 0);
-      const isFree = !busyElsewhere;
-      const distanceKm =
-        wp.latitude != null && wp.longitude != null && booking.latitude != null && booking.longitude != null
-          ? haversineDistanceKm(wp.latitude, wp.longitude, booking.latitude, booking.longitude)
-          : null;
-
-      let availabilityState: 'ONLINE_FREE' | 'ONLINE_BUSY' | 'OFFLINE' = 'OFFLINE';
-      if (isOnline && isFree) availabilityState = 'ONLINE_FREE';
-      else if (isOnline) availabilityState = 'ONLINE_BUSY';
-
-      return {
-        workerProfileId: wp.id,
-        userId: wp.user.id,
-        workerCode: wp.workerCode,
-        fullName: wp.user.fullName,
-        phone: wp.user.phone,
-        city: wp.user.city,
-        avatarUrl: wp.user.avatarUrl,
-        dutyStatus: wp.dutyStatus,
-        isOnline,
-        isFree,
-        isPairedToThis,
-        availabilityState,
-        distanceKm,
-        supervisedJobsCompleted: js.supervisedJobsCompleted,
-        supervisedJobsRequired: js.supervisedJobsRequired,
-        ratingAvg: wp.ratingAvg,
-      };
-    })
-    .sort((a, b) => {
-      if (a.isPairedToThis !== b.isPairedToThis) return a.isPairedToThis ? -1 : 1;
-      const rank = { ONLINE_FREE: 0, ONLINE_BUSY: 1, OFFLINE: 2 };
-      if (rank[a.availabilityState] !== rank[b.availabilityState]) {
-        return rank[a.availabilityState] - rank[b.availabilityState];
-      }
-      if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
-      return a.fullName.localeCompare(b.fullName);
-    });
+  const juniors = buildJuniorCardFromSkills({
+    workerSkills: juniorSkills,
+    booking: {
+      id: booking.id,
+      requiredSkillId: booking.requiredSkillId,
+      supervisedJuniorId: booking.supervisedJuniorId,
+      latitude: booking.latitude,
+      longitude: booking.longitude,
+    },
+  });
 
   return {
     bookingId: booking.id,
@@ -1064,6 +1531,289 @@ export async function listAvailableJuniorsForBooking(seniorUserId: string, booki
     categoryName: booking.category.name,
     pairedJuniorId: booking.supervisedJuniorId,
     juniors,
+  };
+}
+
+export async function listSeniorCategoryJuniors(seniorUserId: string) {
+  const seniorProfile = await prisma.workerProfile.findUnique({
+    where: { userId: seniorUserId },
+    include: {
+      user: { select: { id: true, fullName: true } },
+      approvedSkills: {
+        where: {
+          approvalStatus: SkillApprovalStatus.ACTIVE,
+          currentLevel: WorkerLevel.SENIOR,
+        },
+        include: {
+          skill: { include: { category: true } },
+        },
+      },
+    },
+  });
+  if (!seniorProfile) {
+    throw new AppError(404, 'Senior worker profile not found', 'PROFILE_NOT_FOUND');
+  }
+
+  const categoryMap = new Map<string, string>();
+  for (const s of seniorProfile.approvedSkills) {
+    categoryMap.set(s.skill.categoryId, s.skill.category.name);
+  }
+  const categoryIds = Array.from(categoryMap.keys());
+  if (categoryIds.length === 0) {
+    return { categories: [], juniors: [], totalJuniors: 0 };
+  }
+
+  const juniorSkills = await prisma.workerApprovedSkill.findMany({
+    where: {
+      skill: { categoryId: { in: categoryIds } },
+      approvalStatus: SkillApprovalStatus.ACTIVE,
+      currentLevel: WorkerLevel.JUNIOR,
+      workerProfileId: { not: seniorProfile.id },
+      workerProfile: { isApprovedWorker: true },
+    },
+    include: {
+      skill: { include: { category: true } },
+      workerProfile: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              fullName: true,
+              phone: true,
+              city: true,
+              avatarUrl: true,
+            },
+          },
+          supervisedBookings: {
+            where: {
+              status: { in: ACTIVE_PAIRABLE_STATUSES },
+            },
+            select: {
+              id: true,
+              bookingCode: true,
+              service: { select: { name: true } },
+              assignedWorker: { select: { workerCode: true, user: { select: { fullName: true } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const juniorProfileIds = Array.from(new Set(juniorSkills.map((js) => js.workerProfileId)));
+  const historyRows = juniorProfileIds.length
+    ? await prisma.booking.findMany({
+      where: { supervisedJuniorId: { in: juniorProfileIds } },
+      select: {
+        supervisedJuniorId: true,
+        status: true,
+        workflowState: true,
+        completedAt: true,
+        scheduledStartAt: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    : [];
+
+  const historyStatsMap = new Map<string, { totalHistory: number; pendingReviews: number; lastSupervisedAt: string | null }>();
+  for (const row of historyRows) {
+    if (!row.supervisedJuniorId) continue;
+    const prev = historyStatsMap.get(row.supervisedJuniorId) || {
+      totalHistory: 0,
+      pendingReviews: 0,
+      lastSupervisedAt: null,
+    };
+    const wf = (row.workflowState as Record<string, unknown> | null) || {};
+    const isCompleted = row.status === BookingStatus.COMPLETED || row.status === BookingStatus.CLOSED;
+    const needsReview = isCompleted && (!wf.juniorReview || Boolean(wf.juniorReviewPending));
+    const ts = (row.completedAt || row.scheduledStartAt || row.createdAt).toISOString();
+    historyStatsMap.set(row.supervisedJuniorId, {
+      totalHistory: prev.totalHistory + 1,
+      pendingReviews: prev.pendingReviews + (needsReview ? 1 : 0),
+      lastSupervisedAt: prev.lastSupervisedAt || ts,
+    });
+  }
+
+  const juniors = buildJuniorCardFromSkills({
+    workerSkills: juniorSkills,
+    historyStatsMap,
+  });
+
+  return {
+    categories: Array.from(categoryMap.entries()).map(([id, name]) => ({ id, name })),
+    totalJuniors: juniors.length,
+    juniors,
+  };
+}
+
+export async function getJuniorWorkerDetailAndHistory(seniorUserId: string, juniorWorkerProfileId: string) {
+  const seniorProfile = await prisma.workerProfile.findUnique({
+    where: { userId: seniorUserId },
+    include: {
+      approvedSkills: {
+        where: { approvalStatus: SkillApprovalStatus.ACTIVE },
+        include: { skill: { include: { category: true } } },
+      },
+    },
+  });
+  if (!seniorProfile) {
+    throw new AppError(404, 'Worker profile not found', 'PROFILE_NOT_FOUND');
+  }
+
+  const juniorProfile = await prisma.workerProfile.findUnique({
+    where: { id: juniorWorkerProfileId },
+    include: {
+      user: { select: { id: true, fullName: true, phone: true, city: true, avatarUrl: true } },
+      approvedSkills: {
+        where: { approvalStatus: SkillApprovalStatus.ACTIVE },
+        include: { skill: { include: { category: true } } },
+        orderBy: { createdAt: 'asc' },
+      },
+      supervisedBookings: {
+        where: { status: { in: ACTIVE_PAIRABLE_STATUSES } },
+        select: {
+          id: true,
+          bookingCode: true,
+          service: { select: { name: true } },
+          assignedWorker: { select: { workerCode: true, user: { select: { fullName: true } } } },
+        },
+      },
+      levelHistory: {
+        include: {
+          skill: { select: { name: true } },
+          changedBy: { select: { fullName: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      },
+    },
+  });
+  if (!juniorProfile) {
+    throw new AppError(404, 'Junior worker not found', 'JUNIOR_NOT_FOUND');
+  }
+
+  const seniorCatIds = new Set(
+    seniorProfile.approvedSkills
+      .filter((s) => s.currentLevel === WorkerLevel.SENIOR)
+      .map((s) => s.skill.categoryId)
+  );
+  const juniorCatIds = new Set(juniorProfile.approvedSkills.map((s) => s.skill.categoryId));
+  const sharesCategory = Array.from(juniorCatIds).some((cid) => seniorCatIds.has(cid));
+  if (seniorProfile.id !== juniorProfile.id && !sharesCategory) {
+    throw new AppError(403, 'You can only inspect Juniors under your approved service categories.', 'FORBIDDEN');
+  }
+
+  const supervisedHistoryRaw = await prisma.booking.findMany({
+    where: { supervisedJuniorId: juniorProfile.id },
+    include: {
+      service: { select: { id: true, name: true } },
+      category: { select: { id: true, name: true } },
+      requiredSkill: { select: { id: true, name: true } },
+      assignedWorker: {
+        include: {
+          user: { select: { id: true, fullName: true, phone: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const primarySkill =
+    juniorProfile.approvedSkills.find((s) => s.currentLevel === WorkerLevel.JUNIOR && seniorCatIds.has(s.skill.categoryId)) ||
+    juniorProfile.approvedSkills.find((s) => s.currentLevel === WorkerLevel.JUNIOR) ||
+    juniorProfile.approvedSkills[0] ||
+    null;
+
+  const isOnline = String(juniorProfile.dutyStatus || '').toLowerCase() === 'online';
+  const activeAssignment = juniorProfile.supervisedBookings[0] || null;
+  const isBusy = juniorProfile.isOccupied || Boolean(activeAssignment);
+
+  const history = supervisedHistoryRaw.map((b) => {
+    const wf = (b.workflowState as Record<string, unknown> | null) || {};
+    const companion = (wf.juniorCompanion as Record<string, unknown> | undefined) || {};
+    const eventTs = new Date(b.completedAt || b.scheduledStartAt || b.createdAt);
+    const dayOfWeek = eventTs.toLocaleDateString('en-IN', { weekday: 'long' });
+    const dateLabel = eventTs.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeLabel = eventTs.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const isCompleted = b.status === BookingStatus.COMPLETED || b.status === BookingStatus.CLOSED;
+
+    return {
+      bookingId: b.id,
+      bookingCode: b.bookingCode,
+      serviceName: b.service.name,
+      categoryName: b.category.name,
+      skillName: b.requiredSkill.name,
+      status: b.status,
+      bookingMode: b.bookingMode,
+      eventTimestamp: eventTs.toISOString(),
+      dayOfWeek,
+      dateLabel,
+      timeLabel,
+      address: b.address,
+      city: b.city,
+      problemDescription: b.problemDescription,
+      seniorMentor: {
+        name: b.assignedWorker?.user?.fullName || (companion.seniorName as string) || 'Senior Mentor',
+        workerCode: b.assignedWorker?.workerCode || (companion.seniorWorkerCode as string) || '',
+        phone: b.assignedWorker?.user?.phone || (companion.seniorPhone as string) || null,
+      },
+      mentorNote: (companion.mentorNote as string) || null,
+      juniorAckStatus: (companion.juniorAckStatus as string) || null,
+      juniorReview: (wf.juniorReview as Record<string, unknown> | undefined) || null,
+      juniorReviewPending: Boolean(isCompleted && !wf.juniorReview),
+    };
+  });
+
+  const requiredCount = Math.max(
+    MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+    primarySkill?.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR
+  );
+  const completedCount = primarySkill?.supervisedJobsCompleted ?? 0;
+
+  return {
+    junior: {
+      workerProfileId: juniorProfile.id,
+      userId: juniorProfile.user.id,
+      workerCode: juniorProfile.workerCode,
+      fullName: juniorProfile.user.fullName,
+      phone: juniorProfile.user.phone,
+      city: juniorProfile.user.city,
+      avatarUrl: juniorProfile.user.avatarUrl,
+      bio: juniorProfile.bio,
+      yearsOfExperience: juniorProfile.yearsOfExperience ?? 0,
+      ratingAvg: juniorProfile.ratingAvg,
+      completedBookingsCount: juniorProfile.completedBookingsCount ?? 0,
+      dutyStatus: juniorProfile.dutyStatus,
+      isOnline,
+      isFree: !isBusy,
+      availabilityState: isOnline && !isBusy ? 'ONLINE_FREE' : isOnline ? 'ONLINE_BUSY' : 'OFFLINE',
+      busyWithSeniorName: activeAssignment?.assignedWorker?.user?.fullName || null,
+      busyBookingCode: activeAssignment?.bookingCode || null,
+      busyServiceName: activeAssignment?.service?.name || null,
+      supervisedJobsCompleted: completedCount,
+      supervisedJobsRequired: requiredCount,
+      currentLevel: primarySkill?.currentLevel || WorkerLevel.JUNIOR,
+      mentorNotes: primarySkill?.mentorNotes || null,
+      allSkills: juniorProfile.approvedSkills.map((s) => ({
+        skillId: s.skillId,
+        skillName: s.skill.name,
+        categoryName: s.skill.category.name,
+        currentLevel: s.currentLevel,
+        supervisedJobsCompleted: s.supervisedJobsCompleted,
+        supervisedJobsRequired: Math.max(MIN_SUPERVISED_SERVICES_FOR_SENIOR, s.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR),
+      })),
+    },
+    history,
+    levelHistories: juniorProfile.levelHistory.map((h) => ({
+      id: h.id,
+      skillName: h.skill.name,
+      previousLevel: h.previousLevel,
+      newLevel: h.newLevel,
+      reason: h.reason,
+      changedByName: h.changedBy.fullName,
+      createdAt: h.createdAt,
+    })),
   };
 }
 
@@ -1081,7 +1831,12 @@ export async function seniorPairJuniorToBooking(params: {
 
   const booking = await prisma.booking.findUnique({
     where: { id: params.bookingId },
-    include: { service: true, requiredSkill: true, category: true },
+    include: {
+      service: true,
+      requiredSkill: true,
+      category: true,
+      customer: { select: { id: true, fullName: true, phone: true } },
+    },
   });
   if (!booking) throw new AppError(404, 'Booking not found', 'BOOKING_NOT_FOUND');
   if (booking.assignedWorkerId !== seniorProfile.id) {
@@ -1094,14 +1849,15 @@ export async function seniorPairJuniorToBooking(params: {
     throw new AppError(400, 'Senior cannot select themselves as Junior companion.', 'INVALID_JUNIOR');
   }
 
-  const juniorSkill = await prisma.workerApprovedSkill.findUnique({
+  const candidateSkills = await prisma.workerApprovedSkill.findMany({
     where: {
-      workerProfileId_skillId: {
-        workerProfileId: params.juniorWorkerProfileId,
-        skillId: booking.requiredSkillId,
-      },
+      workerProfileId: params.juniorWorkerProfileId,
+      approvalStatus: SkillApprovalStatus.ACTIVE,
+      currentLevel: WorkerLevel.JUNIOR,
+      skill: { categoryId: booking.categoryId },
     },
     include: {
+      skill: true,
       workerProfile: {
         include: {
           user: { select: { id: true, fullName: true, phone: true, city: true } },
@@ -1117,13 +1873,11 @@ export async function seniorPairJuniorToBooking(params: {
     },
   });
 
-  if (
-    !juniorSkill ||
-    juniorSkill.approvalStatus !== SkillApprovalStatus.ACTIVE ||
-    juniorSkill.currentLevel !== WorkerLevel.JUNIOR ||
-    !juniorSkill.workerProfile.isApprovedWorker
-  ) {
-    throw new AppError(400, 'Selected worker must hold an ACTIVE JUNIOR approval for this skill.', 'INVALID_JUNIOR_SKILL');
+  const juniorSkill =
+    candidateSkills.find((s) => s.skillId === booking.requiredSkillId) || candidateSkills[0] || null;
+
+  if (!juniorSkill || !juniorSkill.workerProfile.isApprovedWorker) {
+    throw new AppError(400, 'Selected worker must hold an ACTIVE JUNIOR approval under this service category.', 'INVALID_JUNIOR_SKILL');
   }
 
   const junior = juniorSkill.workerProfile;
@@ -1131,15 +1885,18 @@ export async function seniorPairJuniorToBooking(params: {
     throw new AppError(409, `${junior.user.fullName} is currently Off Duty. Select an On-Duty Junior worker.`, 'JUNIOR_OFFLINE');
   }
   if (booking.supervisedJuniorId !== junior.id && (junior.isOccupied || junior.supervisedBookings.length > 0)) {
-    throw new AppError(409, `${junior.user.fullName} is currently busy on another active job.`, 'JUNIOR_BUSY');
+    throw new AppError(409, `${junior.user.fullName} is currently busy with another Senior worker.`, 'JUNIOR_BUSY');
   }
 
-  const siteSummary = booking.customerContactUnlocked
-    ? booking.address
-    : maskCustomerArea(booking.city, booking.address, booking.landmark);
+  const customerContactName =
+    (typeof (booking.addressComponents as any)?.contactName === 'string' &&
+      (booking.addressComponents as any).contactName.trim()) ||
+    booking.customer.fullName;
+  const directAddress = booking.address;
+  const siteSummary = directAddress || maskCustomerArea(booking.city, booking.address, booking.landmark);
   const mentorNote =
     params.mentorNote?.trim() ||
-    `Meet ${seniorProfile.user.fullName} (${seniorProfile.user.phone}) for ${booking.service.name} near ${siteSummary}. Bring standard PPE & tools.`;
+    `Direct Job Dispatch by ${seniorProfile.user.fullName} (${seniorProfile.user.phone}) for ${booking.service.name} (${booking.requiredSkill.name}). Address: ${directAddress}${booking.landmark ? ` (Near ${booking.landmark})` : ''}. Work Scope: ${booking.problemDescription}.`;
 
   const existingWf = (booking.workflowState as Record<string, unknown> | null) || {};
   const juniorCompanion = {
@@ -1150,6 +1907,15 @@ export async function seniorPairJuniorToBooking(params: {
     seniorName: seniorProfile.user.fullName,
     seniorPhone: seniorProfile.user.phone,
     seniorWorkerCode: seniorProfile.workerCode,
+    directAddress,
+    directLandmark: booking.landmark,
+    directCity: booking.city,
+    directPincode: (booking.addressComponents as any)?.pincode || null,
+    customerName: customerContactName,
+    workScope: booking.problemDescription,
+    serviceName: booking.service.name,
+    requiredSkillName: booking.requiredSkill.name,
+    scheduledAt: booking.scheduledStartAt ? booking.scheduledStartAt.toISOString() : null,
     mentorNote,
     assignedAt: new Date().toISOString(),
     juniorAckStatus: 'NOTIFIED',
@@ -1557,9 +2323,9 @@ export async function getBookingInvoiceData(params: {
     },
     worker: booking.assignedWorker
       ? {
-          workerCode: booking.assignedWorker.workerCode,
-          fullName: booking.assignedWorker.user.fullName,
-        }
+        workerCode: booking.assignedWorker.workerCode,
+        fullName: booking.assignedWorker.user.fullName,
+      }
       : null,
     lineItems: {
       baseAmount: booking.baseAmount,
@@ -1575,5 +2341,204 @@ export async function getBookingInvoiceData(params: {
     },
     approvedQuotations: booking.quotations,
     payments: booking.payments,
+  };
+}
+
+export async function getJuniorSelfMentorshipOverview(workerUserId: string) {
+  const profile = await prisma.workerProfile.findUnique({
+    where: { userId: workerUserId },
+    include: {
+      user: { select: { id: true, fullName: true, phone: true, city: true } },
+      approvedSkills: {
+        where: { approvalStatus: SkillApprovalStatus.ACTIVE },
+        include: { skill: { include: { category: true } } },
+        orderBy: { createdAt: 'asc' },
+      },
+      levelHistory: {
+        include: {
+          skill: { select: { name: true } },
+          changedBy: { select: { fullName: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      },
+    },
+  });
+
+  if (!profile) return null;
+
+  const juniorSkills = profile.approvedSkills.filter((s) => s.currentLevel === WorkerLevel.JUNIOR);
+  const seniorSkills = profile.approvedSkills.filter((s) => s.currentLevel === WorkerLevel.SENIOR);
+  const hasAnyJuniorHistory = juniorSkills.length > 0 || profile.levelHistory.some((h) => h.previousLevel === WorkerLevel.JUNIOR);
+
+  if (!hasAnyJuniorHistory) {
+    const supervisedCheck = await prisma.booking.count({ where: { supervisedJuniorId: profile.id } });
+    if (supervisedCheck === 0) return null;
+  }
+
+  const targetSkills = juniorSkills.length > 0 ? juniorSkills : profile.approvedSkills;
+  const primarySkill =
+    [...targetSkills].sort((a, b) => b.supervisedJobsCompleted - a.supervisedJobsCompleted)[0] || null;
+  const categoryIds = Array.from(new Set(profile.approvedSkills.map((s) => s.skill.categoryId)));
+
+  const [mentorSkillRows, supervisedBookings] = await Promise.all([
+    categoryIds.length
+      ? prisma.workerApprovedSkill.findMany({
+          where: {
+            skill: { categoryId: { in: categoryIds } },
+            approvalStatus: SkillApprovalStatus.ACTIVE,
+            currentLevel: WorkerLevel.SENIOR,
+            workerProfileId: { not: profile.id },
+            workerProfile: { isApprovedWorker: true },
+          },
+          include: {
+            skill: { include: { category: true } },
+            workerProfile: {
+              include: {
+                user: { select: { id: true, fullName: true, phone: true, city: true, avatarUrl: true } },
+              },
+            },
+          },
+          orderBy: { workerProfile: { ratingAvg: 'desc' } },
+        })
+      : Promise.resolve([]),
+    prisma.booking.findMany({
+      where: { supervisedJuniorId: profile.id },
+      include: {
+        service: { select: { id: true, name: true } },
+        category: { select: { id: true, name: true } },
+        requiredSkill: { select: { id: true, name: true } },
+        assignedWorker: {
+          include: {
+            user: { select: { id: true, fullName: true, phone: true, city: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
+  const mentorMap = new Map<
+    string,
+    {
+      workerProfileId: string;
+      workerCode: string;
+      fullName: string;
+      phone: string;
+      city: string;
+      avatarUrl: string | null;
+      bio: string | null;
+      yearsOfExperience: number;
+      ratingAvg: number;
+      dutyStatus: string;
+      categoryNames: string[];
+      skillNames: string[];
+    }
+  >();
+
+  for (const row of mentorSkillRows) {
+    const wp = row.workerProfile;
+    const prev = mentorMap.get(wp.id) || {
+      workerProfileId: wp.id,
+      workerCode: wp.workerCode,
+      fullName: wp.user.fullName,
+      phone: wp.user.phone,
+      city: wp.city,
+      avatarUrl: wp.user.avatarUrl || null,
+      bio: wp.bio,
+      yearsOfExperience: wp.yearsOfExperience ?? 0,
+      ratingAvg: wp.ratingAvg,
+      dutyStatus: wp.dutyStatus,
+      categoryNames: [],
+      skillNames: [],
+    };
+    if (!prev.categoryNames.includes(row.skill.category.name)) {
+      prev.categoryNames.push(row.skill.category.name);
+    }
+    if (!prev.skillNames.includes(row.skill.name)) {
+      prev.skillNames.push(row.skill.name);
+    }
+    mentorMap.set(wp.id, prev);
+  }
+
+  const supervisedServices = supervisedBookings.map((b) => {
+    const wf = (b.workflowState as Record<string, unknown> | null) || {};
+    const companion = (wf.juniorCompanion as Record<string, unknown> | undefined) || {};
+    const eventTs = new Date(b.completedAt || b.scheduledStartAt || b.createdAt);
+    const isCompleted = b.status === BookingStatus.COMPLETED || b.status === BookingStatus.CLOSED;
+    return {
+      bookingId: b.id,
+      bookingCode: b.bookingCode,
+      serviceName: b.service.name,
+      categoryName: b.category.name,
+      skillName: b.requiredSkill.name,
+      status: b.status,
+      bookingMode: b.bookingMode,
+      dayOfWeek: eventTs.toLocaleDateString('en-IN', { weekday: 'long' }),
+      dateLabel: eventTs.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      timeLabel: eventTs.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      address: (companion.directAddress as string) || b.address,
+      problemDescription: b.problemDescription,
+      seniorMentor: {
+        name: b.assignedWorker?.user?.fullName || (companion.seniorName as string) || 'Senior Mentor',
+        workerCode: b.assignedWorker?.workerCode || (companion.seniorWorkerCode as string) || '',
+        phone: b.assignedWorker?.user?.phone || (companion.seniorPhone as string) || null,
+      },
+      mentorNote: (companion.mentorNote as string) || null,
+      juniorAckStatus: (companion.juniorAckStatus as string) || null,
+      juniorReview: (wf.juniorReview as Record<string, unknown> | undefined) || null,
+      juniorReviewPending: Boolean(isCompleted && !wf.juniorReview),
+    };
+  });
+
+  const reviewedList = supervisedServices
+    .map((s) => s.juniorReview)
+    .filter((r): r is Record<string, unknown> => Boolean(r && typeof r.rating === 'number'));
+  const avgMentorRating = reviewedList.length
+    ? Number(
+        (reviewedList.reduce((acc, r) => acc + Number(r.rating || 0), 0) / reviewedList.length).toFixed(1)
+      )
+    : null;
+  const holdCount = reviewedList.filter((r) => r.recommendation === 'HOLD_EXTENSION').length;
+  const completedJobsCount = supervisedServices.filter(
+    (s) => s.status === BookingStatus.COMPLETED || s.status === BookingStatus.CLOSED
+  ).length;
+
+  const required = Math.max(
+    MIN_SUPERVISED_SERVICES_FOR_SENIOR,
+    primarySkill?.supervisedJobsRequired || MIN_SUPERVISED_SERVICES_FOR_SENIOR
+  );
+  const completed = primarySkill?.supervisedJobsCompleted ?? 0;
+
+  return {
+    isJunior: juniorSkills.length > 0,
+    isPromotedToSenior: seniorSkills.length > 0 && juniorSkills.length === 0,
+    progress: {
+      completed,
+      required,
+      remaining: Math.max(0, required - completed),
+      pct: Math.min(100, Math.round((completed / required) * 100)),
+      mentorNotes: primarySkill?.mentorNotes || null,
+      primarySkillName: primarySkill?.skill?.name || null,
+      primaryCategoryName: primarySkill?.skill?.category?.name || null,
+    },
+    categoryMentors: Array.from(mentorMap.values()),
+    supervisedServices,
+    levelHistory: profile.levelHistory.map((h) => ({
+      id: h.id,
+      skillName: h.skill.name,
+      previousLevel: h.previousLevel,
+      newLevel: h.newLevel,
+      reason: h.reason,
+      changedByName: h.changedBy.fullName,
+      createdAt: h.createdAt,
+    })),
+    stats: {
+      totalAssigned: supervisedServices.length,
+      completedCount: completedJobsCount,
+      reviewedCount: reviewedList.length,
+      avgMentorRating,
+      holdCount,
+    },
   };
 }

@@ -287,3 +287,16 @@ export const acknowledgeSupervisedJob = async (token, bookingId, ackStatus = 'AC
     token,
     body: { ackStatus },
   });
+
+export const fetchSeniorMyJuniors = async (token) =>
+  requestApi('/api/worker/my-juniors', { token });
+
+export const fetchJuniorHistoryDetail = async (token, juniorProfileId) =>
+  requestApi(`/api/worker/juniors/${encodeURIComponent(juniorProfileId)}/history`, { token });
+
+export const submitJuniorMentorshipReview = async (token, bookingId, review) =>
+  requestApi(`/api/worker/bookings/${encodeURIComponent(bookingId)}/junior-review`, {
+    method: 'POST',
+    token,
+    body: review,
+  });

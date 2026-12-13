@@ -117,7 +117,7 @@ export default function WorkerFastPopupOverlay() {
             setDutyStatusLocal(String(bundle.presence.dutyStatus).toLowerCase());
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     };
 
     syncBundle();
@@ -214,6 +214,24 @@ export default function WorkerFastPopupOverlay() {
       window.dispatchEvent(new CustomEvent('servecircle:worker-job-updated'));
     });
 
+    const unsubPromoted = subscribeRealtimeEvent('worker:promoted_senior', (payload) => {
+      playAlertSound('URGENT');
+      showNotice(
+        `🎉 Promoted to SENIOR Worker (${payload?.completedCount || 20}/${payload?.requiredCount || 20} services approved)! Refreshing cockpit...`
+      );
+      window.dispatchEvent(new CustomEvent('servecircle:worker-profile-refreshed'));
+      window.dispatchEvent(new CustomEvent('servecircle:worker-job-updated'));
+    });
+
+    const unsubHold = subscribeRealtimeEvent('worker:junior_review_hold', (payload) => {
+      playAlertSound('NORMAL');
+      showNotice(
+        `📝 Senior Review Feedback received (${payload?.completedCount || ''}/${payload?.extendedRequired || 25} services required). Open Supervised Jobs to view details.`
+      );
+      syncBundle();
+      window.dispatchEvent(new CustomEvent('servecircle:worker-job-updated'));
+    });
+
     return () => {
       window.removeEventListener('servecircle:duty-changed', onDutyEvt);
       window.removeEventListener('servecircle:worker-job-updated', syncBundle);
@@ -223,6 +241,8 @@ export default function WorkerFastPopupOverlay() {
       unsubEmergency();
       unsubJuniorAssigned();
       unsubJuniorAck();
+      unsubPromoted();
+      unsubHold();
     };
   }, [token, canOperate]);
 
@@ -247,7 +267,7 @@ export default function WorkerFastPopupOverlay() {
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGpsWarning('GPS unavailable in this browser. FAST matching paused.');
-      sendWorkerHeartbeat(token, { locationPermissionState: 'unavailable' }).catch(() => {});
+      sendWorkerHeartbeat(token, { locationPermissionState: 'unavailable' }).catch(() => { });
       return undefined;
     }
 
@@ -284,7 +304,7 @@ export default function WorkerFastPopupOverlay() {
       );
       const sentSocket = emitWorkerHeartbeat(payload);
       if (!sentSocket) {
-        sendWorkerHeartbeat(token, payload).catch(() => {});
+        sendWorkerHeartbeat(token, payload).catch(() => { });
       }
     };
 
@@ -294,7 +314,7 @@ export default function WorkerFastPopupOverlay() {
         if (geoErr?.code === 1) {
           setGpsWarning('GPS permission revoked — unavailable for new FAST jobs until re-enabled.');
           window.dispatchEvent(new CustomEvent('servecircle:worker-gps-updated', { detail: { permission: 'denied' } }));
-          sendWorkerHeartbeat(token, { locationPermissionState: 'denied' }).catch(() => {});
+          sendWorkerHeartbeat(token, { locationPermissionState: 'denied' }).catch(() => { });
           return;
         }
         // On laptop high-accuracy timeout/unavailable, try standard Wi-Fi location before marking unavailable
@@ -304,14 +324,14 @@ export default function WorkerFastPopupOverlay() {
             if (fallbackErr?.code === 1) {
               setGpsWarning('GPS permission revoked — unavailable for new FAST jobs until re-enabled.');
               window.dispatchEvent(new CustomEvent('servecircle:worker-gps-updated', { detail: { permission: 'denied' } }));
-              sendWorkerHeartbeat(token, { locationPermissionState: 'denied' }).catch(() => {});
+              sendWorkerHeartbeat(token, { locationPermissionState: 'denied' }).catch(() => { });
               return;
             }
             setGpsWarning('Device location temporarily slow — keeping last known GPS...');
             // Do not wipe active worker pin from customer map on transient timeout when we already have a GPS fix
             if (lastSentGpsRef.current.lat === null && fallbackErr?.code === 2) {
               window.dispatchEvent(new CustomEvent('servecircle:worker-gps-updated', { detail: { permission: 'unavailable' } }));
-              sendWorkerHeartbeat(token, { locationPermissionState: 'unavailable' }).catch(() => {});
+              sendWorkerHeartbeat(token, { locationPermissionState: 'unavailable' }).catch(() => { });
             }
           },
           { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
@@ -326,7 +346,7 @@ export default function WorkerFastPopupOverlay() {
       if (now - lastSentGpsRef.current.ts >= 25000) {
         navigator.geolocation.getCurrentPosition(
           (pos) => transmitLocation(pos.coords),
-          () => {},
+          () => { },
           { enableHighAccuracy: true, maximumAge: 15000, timeout: 8000 }
         );
       }
@@ -347,7 +367,7 @@ export default function WorkerFastPopupOverlay() {
       setAudioBlocked(false);
     }
     if (token) {
-      saveWorkerNotificationPrefs(token, next).catch(() => {});
+      saveWorkerNotificationPrefs(token, next).catch(() => { });
     }
   };
 

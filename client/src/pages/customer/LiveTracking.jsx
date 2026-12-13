@@ -635,6 +635,13 @@ export default function LiveTracking() {
               <span className="pill s-neutral">Contact unlocks on arrival / deposit</span>
             )}
           </div>
+          {booking.supervisedJunior && (
+            <div style={{ marginTop: '12px', padding: '10px 12px', borderRadius: '12px', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.84rem', color: '#1e3a8a' }}>
+              <strong>Accompanying Certified Junior Companion:</strong>{' '}
+              {booking.supervisedJunior.user?.fullName || 'Certified Junior'}{' '}
+              {booking.supervisedJunior.workerCode ? `(${booking.supervisedJunior.workerCode})` : ''} — Assisting your Senior Specialist on site under supervised training.
+            </div>
+          )}
         </div>
       )}
 

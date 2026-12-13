@@ -17,6 +17,7 @@ import {
 } from './workerApi';
 import { getSession, saveSession } from '../../utils/authSession';
 import WorkerIDCardModal from '../../components/WorkerIDCardModal';
+import JuniorSelfMentorshipCard from '../../components/JuniorSelfMentorshipCard';
 import { SkeletonDetail } from '../../components/ui';
 import '../Dashboard.css';
 import './WorkerPages.css';
@@ -276,7 +277,7 @@ const WorkerProfile = () => {
           </div>
           <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <Link to="/policies" className="btn btn-outline btn-sm">
-              Rules, Hygiene &amp; 5-Job Policy →
+              Rules, Hygiene &amp; 20-Job Policy →
             </Link>
             <button type="submit" disabled={saving} className="btn btn-primary">
               {saving ? 'Saving...' : 'Save Profile'}
@@ -284,6 +285,12 @@ const WorkerProfile = () => {
           </div>
         </form>
       </div>
+
+      {profile?.juniorMentorship && (
+        <div style={{ marginTop: '20px', maxWidth: '860px' }}>
+          <JuniorSelfMentorshipCard mentorship={profile.juniorMentorship} />
+        </div>
+      )}
 
       {showIdCardModal && idCard && (
         <WorkerIDCardModal idCard={idCard} onClose={() => setShowIdCardModal(false)} />

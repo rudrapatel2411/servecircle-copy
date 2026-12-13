@@ -6,6 +6,7 @@ import {
   loginWorker,
   setWorkerSession,
 } from './workerApi';
+import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
 
 export const useWorkerAuth = () => {
   const [session, setSession] = useState(() => getWorkerSession());
@@ -111,9 +112,29 @@ export const useWorkerAuth = () => {
         updateDuty(e.detail.user || e.detail.dutyStatus);
       }
     };
+    const handleProfileRefresh = (e) => {
+      if (e.detail?.user && session) {
+        const nextSession = { ...session, user: e.detail.user };
+        setSession(nextSession);
+        setWorkerSession(nextSession);
+      } else if (token) {
+        refreshProfile().catch(() => {});
+      }
+    };
     window.addEventListener('servecircle:duty-changed', handleDutyChange);
-    return () => window.removeEventListener('servecircle:duty-changed', handleDutyChange);
-  }, [session]);
+    window.addEventListener('servecircle:worker-profile-refreshed', handleProfileRefresh);
+    const unsubPromoted = token
+      ? subscribeRealtimeEvent('worker:promoted_senior', () => {
+          refreshProfile().catch(() => {});
+        })
+      : () => {};
+    return () => {
+      window.removeEventListener('servecircle:duty-changed', handleDutyChange);
+      window.removeEventListener('servecircle:worker-profile-refreshed', handleProfileRefresh);
+      unsubPromoted();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, token]);
 
   return {
     token,

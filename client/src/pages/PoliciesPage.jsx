@@ -15,7 +15,7 @@ import './Dashboard.css';
 
 const SECTIONS = [
   { id: 'all', label: 'All Policies' },
-  { id: 'junior', label: 'Junior 5-Job Rule' },
+  { id: 'junior', label: 'Junior 20-Job Rule' },
   { id: 'worker', label: 'Worker & Hygiene' },
   { id: 'customer', label: 'Customer Rules' },
   { id: 'accident', label: 'Accident & Safety' },
@@ -70,20 +70,20 @@ const PoliciesPage = () => {
           ))}
         </div>
 
-        {/* 1. Junior 5-Job Mandatory Mentorship Rule */}
+        {/* 1. Junior 20-Job Mandatory Mentorship Rule */}
         {showSection('junior') && (
           <section className="glass" style={{ padding: '22px', borderRadius: '22px', borderLeft: '4px solid #2563eb' }}>
             <h2 style={{ margin: '0 0 10px', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <HiOutlineUserGroup style={{ color: '#2563eb' }} /> Junior Worker 5-Job Mandatory Training Rule (With Senior)
+              <HiOutlineUserGroup style={{ color: '#2563eb' }} /> Junior Worker 20-Job Mandatory Training Rule (With Senior)
             </h2>
             <p style={{ margin: '0 0 12px', fontSize: '0.88rem', color: '#334155', lineHeight: 1.6 }}>
-              Naye / Junior professionals ko independent solo jobs milne se pehle <strong>minimum 5 supervised jobs</strong> ek verified <strong>Senior Specialist</strong> (same service category) ke saath complete karni mandatory hain:
+              Naye / Junior professionals ko Senior Specialist banne se pehle <strong>minimum 20 supervised services</strong> verified <strong>Senior Specialists</strong> (same service category) ke saath complete karni aur har service ke baad Senior review pass karna mandatory hai:
             </p>
             <ul style={{ margin: 0, paddingLeft: '20px', display: 'grid', gap: '8px', fontSize: '0.86rem', color: '#334155', lineHeight: 1.55 }}>
               <li><strong>Practical SOP &amp; Hygiene Learning:</strong> Junior on-site customer greeting, shoe-cover / clean uniform discipline, tool sanitization, aur safe repair steps Senior ki dekh-rekh me seekhta hai.</li>
               <li><strong>App &amp; OTP Workflow Mastery:</strong> Live GPS tracking, Start OTP verification, before/after service photo proofs, aur transparent quotation billing Senior ke saath practice hoti hai.</li>
               <li><strong>Customer Safety &amp; Etiquette:</strong> Ghar ya society me respectful bhasha, privacy respect, aur kaam ke baad safai ki aadat verify hoti hai.</li>
-              <li><strong>Senior Pairing &amp; Graduation:</strong> Same service category ka Senior apni booking me Junior ko saath bula sakta hai; 5 successful supervised jobs aur clean feedback ke baad Junior solo dispatch ke liye eligible hota hai.</li>
+              <li><strong>Compulsory Senior Review &amp; 20-Job Promotion Gate:</strong> Same service category ka Senior apni booking me On-Duty Free Junior ko saath bula sakta hai aur uski poori history dekh sakta hai. Har service ke baad Senior review mandatory hai; 20 completed supervised jobs aur final approval ke baad Junior Senior level par promote hota hai (ya Senior Hold (+5 jobs) de sakta hai).</li>
             </ul>
           </section>
         )}

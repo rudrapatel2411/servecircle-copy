@@ -602,7 +602,30 @@ const WorkerVerification = () => {
                   <span className={`pill ${w.isApprovedWorker ? 's-ok' : 's-warn'}`}>
                     {w.isApprovedWorker ? 'Approved Worker' : 'Applicant'}
                   </span>
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setPreviewCardWorker({ ...w.user, workerIdCode: w.workerCode, qrToken: w.qrToken, qrActive: w.qrActive })}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() =>
+                      setPreviewCardWorker({
+                        workerCode: w.workerCode,
+                        fullName: w.user?.fullName,
+                        avatarUrl: w.user?.avatarUrl || null,
+                        isApprovedWorker: w.isApprovedWorker,
+                        highestLevel: w.approvedSkills?.some((s) => s.currentLevel === 'SENIOR')
+                          ? 'SENIOR'
+                          : w.approvedSkills?.some((s) => s.currentLevel === 'JUNIOR')
+                            ? 'JUNIOR'
+                            : 'ROOKIE',
+                        approvedSkills: (w.approvedSkills || []).map((s) => ({
+                          id: s.skill?.id,
+                          name: s.skill?.name,
+                          categoryName: s.skill?.category?.name,
+                          currentLevel: s.currentLevel,
+                        })),
+                        encryptedQrPayload: w.qrToken || w.workerCode,
+                      })
+                    }
+                  >
                     <HiOutlineQrCode style={{ marginRight: '4px' }} /> ID Card
                   </button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => handleQrAction(w.id, 'toggle')}>
@@ -626,6 +649,11 @@ const WorkerVerification = () => {
                           ? 'Training Stage'
                           : 'Independent Work Eligible'}
                       </div>
+                      {as.mentorNotes && (
+                        <div style={{ fontSize: '0.72rem', color: '#334155', marginTop: '4px', fontStyle: 'italic' }}>
+                          {as.mentorNotes}
+                        </div>
+                      )}
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"
@@ -1068,7 +1096,7 @@ const WorkerVerification = () => {
       )}
 
       {previewCardWorker && (
-        <WorkerIDCardModal worker={previewCardWorker} onClose={() => setPreviewCardWorker(null)} />
+        <WorkerIDCardModal idCard={previewCardWorker} onClose={() => setPreviewCardWorker(null)} />
       )}
     </div>
   );
