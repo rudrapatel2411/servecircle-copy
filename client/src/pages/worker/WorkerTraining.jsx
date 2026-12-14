@@ -23,6 +23,7 @@ import {
   recordRookieVideoOpen,
   requestRookieTraining,
 } from './workerApi';
+import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
 import TrainingAttendanceCalendar from '../../components/TrainingAttendanceCalendar';
 import { SkeletonCardGrid } from '../../components/ui';
 import '../Dashboard.css';
@@ -30,7 +31,7 @@ import './WorkerPages.css';
 import '../../styles/TrainingAcademy.css';
 
 const STATUS_PILL = {
-  REQUESTED: { label: 'Pending Admin Schedule', cls: 's-warn' },
+  REQUESTED: { label: 'Pending Manager Schedule', cls: 's-warn' },
   APPROVED_SCHEDULED: { label: 'Scheduled — Starting Soon', cls: 's-info' },
   IN_TRAINING: { label: 'Active Training Batch', cls: 's-ok' },
   COMPLETED_PROMOTED: { label: 'Promoted to Junior', cls: 's-ok' },
@@ -92,6 +93,10 @@ const WorkerTrainingInner = () => {
 
   useEffect(() => {
     loadAll();
+    const unsub = subscribeRealtimeEvent('notification:new', () => {
+      loadAll();
+    });
+    return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -145,7 +150,7 @@ const WorkerTrainingInner = () => {
       });
       setRequestSkill(null);
       setRequestNotes('');
-      setNotice(`Training request submitted for ${requestSkill.name}. Admin will assign your centre & daily time slot shortly.`);
+      setNotice(`Training request submitted for ${requestSkill.name}. Your City / Centre Manager will assign your centre & daily time slot shortly.`);
       await loadAll();
     } catch (err) {
       setError(err.message || 'Could not submit training request');
@@ -229,7 +234,7 @@ const WorkerTrainingInner = () => {
 
               {activeEnrollment.status === 'REQUESTED' ? (
                 <div style={{ marginTop: '10px', background: 'rgba(254, 243, 199, 0.16)', border: '1px solid rgba(252, 211, 77, 0.45)', borderRadius: '12px', padding: '12px 14px', color: '#fef3c7', fontSize: '0.86rem' }}>
-                  <strong>Waiting for Admin Slot Assignment:</strong> Once Admin approves your request, your daily centre reporting time, start date, and attendance calendar will activate here. Meanwhile, you can start watching all required YouTube videos below!
+                  <strong>Waiting for Manager Slot Assignment:</strong> Once your Centre Manager approves your request, your daily centre reporting time, start date, and attendance calendar will activate here. Meanwhile, you can start watching all required YouTube videos below!
                 </div>
               ) : (
                 <div className="ta-schedule-strip">
@@ -352,7 +357,7 @@ const WorkerTrainingInner = () => {
                 />
               ) : (
                 <div style={{ padding: '28px', textAlign: 'center', color: '#64748b', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
-                  Your Start-to-End Attendance Calendar will appear here as soon as Admin approves your centre &amp; daily batch time.
+                  Your Start-to-End Attendance Calendar will appear here as soon as your Centre Manager approves your centre &amp; daily batch time.
                 </div>
               )}
             </div>

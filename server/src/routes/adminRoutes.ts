@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import {
+  AccountStatus,
   ApplicationStatus,
   AppointmentStatus,
   ApprovalDecision,
@@ -21,7 +23,8 @@ import {
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { AppError, asyncHandler } from '../lib/errors.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireRole, invalidateSessionCache } from '../middleware/auth.js';
+import { invalidateDemoWorkersCache } from './authRoutes.js';
 import { assertValidApplicationTransition, assertValidAppointmentTransition } from '../services/workflowRules.js';
 import { createNotification } from '../services/notificationService.js';
 import { recordAdminAudit } from '../services/auditService.js';
@@ -34,21 +37,8 @@ import {
   resolveWarrantyClaim,
   waiveWorkerStrikesAndCooldown,
 } from '../services/warrantyService.js';
-import {
-  approveTrainingEnrollment,
-  createTrainingVideo,
-  deleteTrainingVideo,
-  directScheduleRookie,
-  getAdminTrainingOverview,
-  gradeTrainingTest,
-  markRookieDroppedOut,
-  markTrainingAttendance,
-  promoteEnrollmentToJunior,
-  rejectTrainingEnrollment,
-  updateEnrollmentSchedule,
-  updateSkillTrainingConfig,
-} from '../services/trainingService.js';
-import { DailyAttendanceStatus, TrainingEnrollmentStatus, TrainingTestResult } from '@prisma/client';
+import { notifyCityManagersForRookie } from '../services/trainingService.js';
+import { TrainingEnrollmentStatus } from '@prisma/client';
 import {
   createAdminCoupon,
   deleteAdminCoupon,
@@ -933,11 +923,20 @@ adminRouter.post(
               userId: app.workerProfile.userId,
               type: 'TRAINING_ASSIGNED',
               title: 'Training Modules Assigned',
-              message: `Training modules have been assigned for ${app.skill.name}. Complete them in your Training tab.`,
+              message: `Training modules have been assigned for ${app.skill.name}. Your City/Centre Manager will schedule your training slot.`,
               metadata: { skillId: app.skillId },
             },
             tx
           );
+
+          if (level === WorkerLevel.ROOKIE && app.skill.isTrainingAvailable && app.skill.trainingDays > 0) {
+            await notifyCityManagersForRookie({
+              city: app.workerProfile.city,
+              title: `New Rookie Assigned for Training: ${app.skill.name}`,
+              message: `Worker ${app.workerProfile.workerCode} was placed at ROOKIE level and needs a centre training schedule.`,
+              metadata: { skillId: app.skillId, workerProfileId: app.workerProfileId },
+            });
+          }
         }
       }
 
@@ -1993,199 +1992,6 @@ adminRouter.patch(
   })
 );
 
-// ── Rookie Training Academy & Operations ──────────────────────────────────
-
-adminRouter.get(
-  '/training/overview',
-  asyncHandler(async (_req, res) => {
-    const overview = await getAdminTrainingOverview();
-    res.json(overview);
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/direct-schedule',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      workerProfileId: z.string().uuid(),
-      skillId: z.string().uuid(),
-      centreId: z.string().uuid(),
-      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      dailyStartTime: z.string().regex(/^\d{2}:\d{2}$/),
-      dailyEndTime: z.string().regex(/^\d{2}:\d{2}$/),
-      weeklyOffDay: z.number().int().min(0).max(6).optional(),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await directScheduleRookie(req.auth!.userId, data);
-    res.status(201).json({ enrollment });
-  })
-);
-
-adminRouter.patch(
-  '/training/enrollments/:id/schedule',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      centreId: z.string().uuid(),
-      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      dailyStartTime: z.string().regex(/^\d{2}:\d{2}$/),
-      dailyEndTime: z.string().regex(/^\d{2}:\d{2}$/),
-      weeklyOffDay: z.number().int().min(0).max(6).optional(),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await updateEnrollmentSchedule(req.auth!.userId, String(req.params.id), data);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/:id/approve',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      centreId: z.string().uuid(),
-      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      dailyStartTime: z.string().regex(/^\d{2}:\d{2}$/),
-      dailyEndTime: z.string().regex(/^\d{2}:\d{2}$/),
-      weeklyOffDay: z.number().int().min(0).max(6).optional(),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await approveTrainingEnrollment(req.auth!.userId, String(req.params.id), data);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/:id/reject',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({ reason: z.string().trim().min(3).max(500) });
-    const data = schema.parse(req.body);
-    const enrollment = await rejectTrainingEnrollment(req.auth!.userId, String(req.params.id), data.reason);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/:id/attendance',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      status: z.nativeEnum(DailyAttendanceStatus),
-      remarks: z.string().trim().max(300).optional(),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await markTrainingAttendance(req.auth!.userId, String(req.params.id), data);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/attendance/bulk',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      entries: z
-        .array(
-          z.object({
-            enrollmentId: z.string().uuid(),
-            status: z.nativeEnum(DailyAttendanceStatus),
-            remarks: z.string().trim().max(300).optional(),
-          })
-        )
-        .min(1),
-    });
-    const data = schema.parse(req.body);
-    const results = [];
-    for (const entry of data.entries) {
-      const updated = await markTrainingAttendance(req.auth!.userId, entry.enrollmentId, {
-        attendanceDate: data.attendanceDate,
-        status: entry.status,
-        remarks: entry.remarks,
-      });
-      results.push(updated);
-    }
-    res.json({ updatedCount: results.length, enrollments: results });
-  })
-);
-
-adminRouter.post(
-  '/training/tests/:testId/grade',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      practicalMarks: z.number().int().min(0).max(50),
-      theoryMarks: z.number().int().min(0).max(30),
-      disciplineMarks: z.number().int().min(0).max(20),
-      result: z.nativeEnum(TrainingTestResult),
-      extraDaysAdded: z.number().int().min(0).max(21).optional(),
-      adminNotes: z.string().trim().max(600).optional(),
-      closeAsFailed: z.boolean().optional(),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await gradeTrainingTest(req.auth!.userId, String(req.params.testId), data);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/:id/drop-out',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      reason: z.string().trim().min(3).max(500),
-    });
-    const data = schema.parse(req.body);
-    const enrollment = await markRookieDroppedOut(req.auth!.userId, String(req.params.id), data.reason);
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.post(
-  '/training/enrollments/:id/promote-junior',
-  asyncHandler(async (req, res) => {
-    const enrollment = await promoteEnrollmentToJunior(req.auth!.userId, String(req.params.id));
-    res.json({ enrollment });
-  })
-);
-
-adminRouter.patch(
-  '/training/skills/:skillId',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      isTrainingAvailable: z.boolean(),
-      trainingDays: z.number().int().min(0).max(120),
-      minAttendancePct: z.number().int().min(50).max(100),
-      trainingUnavailableReason: z.string().trim().max(400).nullable().optional(),
-    });
-    const data = schema.parse(req.body);
-    const skill = await updateSkillTrainingConfig(req.auth!.userId, String(req.params.skillId), data);
-    res.json({ skill });
-  })
-);
-
-adminRouter.post(
-  '/training/videos',
-  asyncHandler(async (req, res) => {
-    const schema = z.object({
-      skillId: z.string().uuid().nullable().optional(),
-      title: z.string().trim().min(3).max(200),
-      description: z.string().trim().max(500).optional(),
-      channelName: z.string().trim().max(120).optional(),
-      youtubeUrl: z.string().trim().min(5).max(300),
-      durationLabel: z.string().trim().max(20).optional(),
-      sortOrder: z.number().int().min(0).max(999).optional(),
-      isRequired: z.boolean().optional(),
-    });
-    const data = schema.parse(req.body);
-    const video = await createTrainingVideo(req.auth!.userId, data);
-    res.status(201).json({ video });
-  })
-);
-
-adminRouter.delete(
-  '/training/videos/:videoId',
-  asyncHandler(async (req, res) => {
-    const result = await deleteTrainingVideo(req.auth!.userId, String(req.params.videoId));
-    res.json(result);
-  })
-);
-
 // ── Social-Media Promo Coupons (Admin-Only Management) ────────────────────
 
 adminRouter.get(
@@ -2244,5 +2050,293 @@ adminRouter.delete(
   asyncHandler(async (req, res) => {
     const result = await deleteAdminCoupon(req.auth!.userId, String(req.params.id));
     res.json(result);
+  })
+);
+
+// ── City & Assessment Centre Managers Management ──────────────────────────
+
+const DEFAULT_MANAGER_CITIES = [
+  'Ahmedabad',
+  'Surat',
+  'Vadodara',
+  'Rajkot',
+  'Gandhinagar',
+  'Mumbai',
+  'Pune',
+  'Bengaluru',
+  'Delhi NCR',
+  'Jaipur',
+];
+
+const createManagerSchema = z.object({
+  fullName: z.string().trim().min(2, 'Manager name is required').max(100),
+  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  phone: z.string().trim().regex(/^[0-9+\-\s]{10,15}$/, 'Valid 10-15 digit phone number is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
+  city: z.string().trim().min(2, 'City is required').max(80),
+  managedCentreId: z.string().uuid().nullable().optional(),
+  address: z.string().trim().max(250).nullable().optional(),
+});
+
+const updateManagerSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+  phone: z.string().trim().regex(/^[0-9+\-\s]{10,15}$/).optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  managedCentreId: z.string().uuid().nullable().optional(),
+  address: z.string().trim().max(250).nullable().optional(),
+  accountStatus: z.enum(['ACTIVE', 'SUSPENDED', 'DEACTIVATED']).optional(),
+  password: z.string().min(8).max(100).optional(),
+});
+
+adminRouter.get(
+  '/managers',
+  asyncHandler(async (_req, res) => {
+    const [managers, centres, workerCities] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: UserRole.MANAGER },
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          city: true,
+          address: true,
+          accountStatus: true,
+          managedCentreId: true,
+          managedCentre: { select: { id: true, name: true, city: true, address: true } },
+          createdAt: true,
+          updatedAt: true,
+        },
+        orderBy: [{ city: 'asc' }, { createdAt: 'desc' }],
+      }),
+      prisma.assessmentCentre.findMany({
+        where: { isActive: true },
+        orderBy: [{ city: 'asc' }, { name: 'asc' }],
+      }),
+      prisma.workerProfile.findMany({
+        distinct: ['city'],
+        select: { city: true },
+      }),
+    ]);
+
+    const citySet = new Set<string>(DEFAULT_MANAGER_CITIES);
+    for (const c of centres) if (c.city) citySet.add(c.city);
+    for (const m of managers) if (m.city) citySet.add(m.city);
+    for (const w of workerCities) if (w.city) citySet.add(w.city);
+
+    res.json({
+      managers,
+      centres,
+      cities: Array.from(citySet).sort((a, b) => a.localeCompare(b)),
+    });
+  })
+);
+
+adminRouter.post(
+  '/managers',
+  asyncHandler(async (req, res) => {
+    const data = createManagerSchema.parse(req.body);
+    const normalizedPhone = data.phone.replace(/\s+/g, '');
+
+    const existing = await prisma.user.findFirst({
+      where: {
+        OR: [{ email: data.email }, { phone: normalizedPhone }],
+      },
+      select: { id: true, email: true, phone: true },
+    });
+    if (existing) {
+      if (existing.email === data.email) {
+        throw new AppError(409, 'An account with this email already exists.', 'DUPLICATE_EMAIL');
+      }
+      throw new AppError(409, 'An account with this phone number already exists.', 'DUPLICATE_PHONE');
+    }
+
+    let resolvedCentre = null;
+    if (data.managedCentreId) {
+      resolvedCentre = await prisma.assessmentCentre.findUnique({
+        where: { id: data.managedCentreId },
+      });
+      if (!resolvedCentre) {
+        throw new AppError(404, 'Selected Assessment Centre / Hub not found.', 'CENTRE_NOT_FOUND');
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    const assignedCity = resolvedCentre?.city || data.city;
+
+    const manager = await prisma.user.create({
+      data: {
+        fullName: data.fullName,
+        email: data.email,
+        phone: normalizedPhone,
+        passwordHash,
+        role: UserRole.MANAGER,
+        accountStatus: AccountStatus.ACTIVE,
+        city: assignedCity,
+        managedCentreId: resolvedCentre?.id ?? null,
+        address: data.address?.trim() || resolvedCentre?.address || `${assignedCity} Operations Hub`,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        city: true,
+        address: true,
+        accountStatus: true,
+        managedCentreId: true,
+        managedCentre: { select: { id: true, name: true, city: true, address: true } },
+        createdAt: true,
+      },
+    });
+
+    await recordAdminAudit({
+      adminId: req.auth!.userId,
+      action: 'MANAGER_CREATED',
+      targetType: 'User',
+      targetId: manager.id,
+      newState: { city: assignedCity, managedCentreId: manager.managedCentreId, email: manager.email },
+    });
+    invalidateDemoWorkersCache();
+
+    res.status(201).json({ manager });
+  })
+);
+
+adminRouter.patch(
+  '/managers/:id',
+  asyncHandler(async (req, res) => {
+    const managerId = String(req.params.id);
+    const data = updateManagerSchema.parse(req.body);
+
+    const existing = await prisma.user.findUnique({
+      where: { id: managerId },
+      select: { id: true, role: true, city: true, managedCentreId: true, phone: true },
+    });
+    if (!existing || existing.role !== UserRole.MANAGER) {
+      throw new AppError(404, 'Manager account not found.', 'MANAGER_NOT_FOUND');
+    }
+
+    const normalizedPhone = data.phone ? data.phone.replace(/\s+/g, '') : undefined;
+    if (normalizedPhone && normalizedPhone !== existing.phone) {
+      const phoneTaken = await prisma.user.findFirst({
+        where: { phone: normalizedPhone, id: { not: managerId } },
+        select: { id: true },
+      });
+      if (phoneTaken) {
+        throw new AppError(409, 'This phone number is already used by another account.', 'DUPLICATE_PHONE');
+      }
+    }
+
+    let resolvedCentreId = data.managedCentreId;
+    let resolvedCity = data.city;
+    if (data.managedCentreId) {
+      const centre = await prisma.assessmentCentre.findUnique({ where: { id: data.managedCentreId } });
+      if (!centre) {
+        throw new AppError(404, 'Selected Assessment Centre / Hub not found.', 'CENTRE_NOT_FOUND');
+      }
+      if (!resolvedCity) resolvedCity = centre.city;
+    } else if (data.managedCentreId === null) {
+      resolvedCentreId = null;
+    }
+
+    const passwordHash = data.password ? await bcrypt.hash(data.password, 10) : undefined;
+
+    const updated = await prisma.user.update({
+      where: { id: managerId },
+      data: {
+        ...(data.fullName !== undefined ? { fullName: data.fullName } : {}),
+        ...(normalizedPhone !== undefined ? { phone: normalizedPhone } : {}),
+        ...(resolvedCity !== undefined ? { city: resolvedCity } : {}),
+        ...(resolvedCentreId !== undefined ? { managedCentreId: resolvedCentreId } : {}),
+        ...(data.address !== undefined ? { address: data.address } : {}),
+        ...(data.accountStatus !== undefined ? { accountStatus: data.accountStatus as AccountStatus } : {}),
+        ...(passwordHash ? { passwordHash } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        city: true,
+        address: true,
+        accountStatus: true,
+        managedCentreId: true,
+        managedCentre: { select: { id: true, name: true, city: true, address: true } },
+        updatedAt: true,
+      },
+    });
+
+    if (data.accountStatus && data.accountStatus !== 'ACTIVE') {
+      await prisma.userSession.updateMany({
+        where: { userId: managerId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      invalidateSessionCache();
+    }
+
+    await recordAdminAudit({
+      adminId: req.auth!.userId,
+      action: 'MANAGER_UPDATED',
+      targetType: 'User',
+      targetId: managerId,
+      newState: { city: updated.city, managedCentreId: updated.managedCentreId, status: updated.accountStatus },
+    });
+    invalidateDemoWorkersCache();
+
+    res.json({ manager: updated });
+  })
+);
+
+adminRouter.delete(
+  '/managers/:id',
+  asyncHandler(async (req, res) => {
+    const managerId = String(req.params.id);
+    const existing = await prisma.user.findUnique({
+      where: { id: managerId },
+      select: { id: true, role: true, email: true, city: true },
+    });
+    if (!existing || existing.role !== UserRole.MANAGER) {
+      throw new AppError(404, 'Manager account not found.', 'MANAGER_NOT_FOUND');
+    }
+
+    await prisma.user.delete({ where: { id: managerId } });
+    invalidateSessionCache();
+    invalidateDemoWorkersCache();
+
+    await recordAdminAudit({
+      adminId: req.auth!.userId,
+      action: 'MANAGER_DELETED',
+      targetType: 'User',
+      targetId: managerId,
+      previousState: { email: existing.email, city: existing.city },
+    });
+
+    res.json({ ok: true, deletedId: managerId });
+  })
+);
+
+adminRouter.post(
+  '/centres',
+  asyncHandler(async (req, res) => {
+    const schema = z.object({
+      name: z.string().trim().min(3).max(120),
+      city: z.string().trim().min(2).max(80),
+      address: z.string().trim().min(5).max(250),
+      dailyCapacity: z.coerce.number().int().min(5).max(500).default(30),
+    });
+    const data = schema.parse(req.body);
+    const centre = await prisma.assessmentCentre.upsert({
+      where: { name_city: { name: data.name, city: data.city } },
+      update: { address: data.address, dailyCapacity: data.dailyCapacity, isActive: true },
+      create: {
+        name: data.name,
+        city: data.city,
+        address: data.address,
+        dailyCapacity: data.dailyCapacity,
+        isActive: true,
+      },
+    });
+    res.status(201).json({ centre });
   })
 );

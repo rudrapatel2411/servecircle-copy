@@ -630,3 +630,24 @@
 - **Verification**:
   - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `714` modules, `13.27s`) exited `0`.
   - Live API & isolation check: `/api/auth/demo-managers` (`4` managers `200`), Ahmedabad & Surat manager logins (`200`), `/api/manager/overview|bookings|workers|centre|complaints` (`200`, Ahmedabad `187` workers / Surat `0` workers), cross-role blocks (`Manager -> /api/admin/bookings` `403`, `Customer -> /api/manager/overview` `403`), and Vite `200 OK` on `ManagerDashboard.jsx`, `LoginPage.jsx`, `App.jsx`, and `Sidebar.jsx`.
+
+### Handoff Journal — Admin City/Hub Manager Management (`/admin/managers`)
+- **Backend Admin APIs (`server/src/routes/adminRoutes.ts`)**:
+  - Added `GET /api/admin/managers` (returns Managers, active `AssessmentCentre` hubs, and preset + live cities list), `POST /api/admin/managers` (creates Manager with city + optional `managedCentreId`, hashes password, audits `MANAGER_CREATED`, invalidates `/api/auth/demo-managers` cache), `PATCH /api/admin/managers/:id` (edit details, reassign city/hub, suspend/activate with session revocation, reset password), `DELETE /api/admin/managers/:id`, and `POST /api/admin/centres` (add new city hub/centre).
+- **Admin UI & Navigation (`client/src/pages/admin/AdminManagers.jsx`, `Sidebar.jsx`, `App.jsx`)**:
+  - Built `AdminManagers.jsx` at `/admin/managers` with **City Managers** sidebar menu item: Create Manager form (name, email, phone, password + `Manager@123` quick-fill, City selector + Custom City option, Hub/Centre selector matching city or Full City Territory), Edit/Reassign City modal/form, Suspend/Activate toggle, Delete, City/search filters, and `+ New City Hub` creator.
+- **Verification**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `715` modules, `5.51s`) exited `0`.
+  - Live E2E check: `GET /api/admin/managers` (`4` managers, `4` centres, `11` cities), `POST` created synthetic Rajkot Manager (`201`), verified immediate `POST /api/auth/login` (`role: 'manager'`, `city: 'Rajkot'`) + `GET /api/manager/overview` (`scope.city: 'Rajkot'`) + `/api/auth/demo-managers` refresh, reassigned city to `Surat` via `PATCH` (`200`), deleted synthetic row (`200`), and confirmed Vite `200 OK` on `AdminManagers.jsx`, `Sidebar.jsx`, and `App.jsx`.
+
+### Handoff Journal — Rookie Training Academy Migrated from Admin -> Manager
+- **Backend Migration & Territory Connectivity (`server/src/routes/managerRoutes.ts`, `adminRoutes.ts`, `services/trainingService.ts`)**:
+  - Removed all 13 `/api/admin/training/*` routes from `adminRoutes.ts` (`404`) and moved them cleanly to `managerRoutes.ts` (`/api/manager/training/*`) under `UserRole.MANAGER` with strict city & hub checks (`assertCentreInManagerScope`, `assertEnrollmentInManagerScope`, `invalidateDemoWorkersCache`).
+  - Added `scope?: { city, centreId }` filtering to `getAdminTrainingOverview` / `getManagerTrainingOverview` so Managers only see Rookies, enrollments, and hubs in their assigned territory (while still seeing unscheduled `centreId: null` Rookies in their city).
+  - Wired full bidirectional Rookie <-> Manager connectivity: added `notifyCityManagersForRookie` (in-app + live `manager:${id}` Socket.IO `notification:new`) when a Rookie requests training or gets placed at `ROOKIE` during assessment; added `invalidateWorkerAccessCache` + live `user:${id}` Socket.IO push on schedule, attendance, test grading, dropout, and Junior promotion; added `GET /api/manager/notifications` & `PATCH /api/manager/notifications/read-all`.
+- **Frontend Migration (`client/src/pages/manager/ManagerTraining.jsx`, `ManagerDashboard.jsx`, `WorkerTraining.jsx`, `WorkerDashboard.jsx`, `DashboardNavbar.jsx`, `Sidebar.jsx`, `App.jsx`)**:
+  - Migrated `AdminTraining.jsx` to `ManagerTraining.jsx` (`/manager/training` with territory header & live Socket.IO refresh), deleted `AdminTraining.jsx`, and removed `/admin/training` from `App.jsx` & `Sidebar.jsx`.
+  - Updated `WorkerTraining.jsx` & `WorkerDashboard.jsx` copy (`Admin` -> `Manager / Centre Manager`) + added live `notification:new` auto-reload in `WorkerTraining.jsx` and persisted manager notifications in `DashboardNavbar.jsx`.
+- **Verification**:
+  - `npm --prefix server run build` (`tsc`) and `npm --prefix client run build` (`vite build`, `715` modules, `6.16s`) exited `0`.
+  - Live Rookie <-> Manager E2E passed (`100%`): `/api/admin/training/overview` (`404`), Customer blocked (`403`), Ahmedabad/Surat Manager overviews (`200`), Surat Rookie request (`TRN-3046`) notified Surat Manager (`ROOKIE_TRAINING_REQUEST`), Ahmedabad Manager blocked cross-territory (`403 OUT_OF_CENTRE_SCOPE`), Surat Manager scheduled (`IN_TRAINING`) & marked `PRESENT` (`presentDays: 1`), Rookie confirmed schedule + `TRAINING_SCHEDULED` notification, Vite `ManagerTraining.jsx` (`200`), and synthetic data cleaned up cleanly.

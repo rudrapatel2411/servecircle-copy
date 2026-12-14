@@ -22,10 +22,11 @@ import {
   HiOutlineXMark,
 } from 'react-icons/hi2';
 import { requestApi } from '../../utils/authSession';
+import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
 import TrainingAttendanceCalendar from '../../components/TrainingAttendanceCalendar';
 import { SkeletonList } from '../../components/ui';
 import '../Dashboard.css';
-import './AdminPages.css';
+import '../admin/AdminPages.css';
 import '../../styles/TrainingAcademy.css';
 
 const STATUS_BADGE = {
@@ -68,7 +69,7 @@ function extractYoutubeThumbPreview(url) {
   return m?.[1] ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : '';
 }
 
-const AdminTraining = () => {
+const ManagerTraining = () => {
   const [mode, setMode] = useState('profiles'); // profiles | rollcall | curriculum
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,6 +80,7 @@ const AdminTraining = () => {
   const [centres, setCentres] = useState([]);
   const [skills, setSkills] = useState([]);
   const [videos, setVideos] = useState([]);
+  const [scope, setScope] = useState(null);
 
   // Profile Filters
   const [search, setSearch] = useState('');
@@ -144,12 +146,13 @@ const AdminTraining = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await requestApi('/api/admin/training/overview');
+      const data = await requestApi('/api/manager/training/overview');
       setEnrollments(data.enrollments || []);
       setUnassignedRookies(data.unassignedRookies || []);
       setCentres(data.centres || []);
       setSkills(data.skills || []);
       setVideos(data.videos || []);
+      if (data.scope) setScope(data.scope);
     } catch (err) {
       setError(err.message || 'Could not load training overview');
     } finally {
@@ -159,6 +162,12 @@ const AdminTraining = () => {
 
   useEffect(() => {
     loadAll();
+    const unsub = subscribeRealtimeEvent('notification:new', (p) => {
+      if (p?.actionUrl === '/manager/training' || String(p?.title || '').toLowerCase().includes('rookie')) {
+        loadAll();
+      }
+    });
+    return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -277,7 +286,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/enrollments/${enrollmentId}/attendance`, {
+      await requestApi(`/api/manager/training/enrollments/${enrollmentId}/attendance`, {
         method: 'POST',
         body: {
           attendanceDate: dateIso,
@@ -342,7 +351,7 @@ const AdminTraining = () => {
     setSuccess('');
     try {
       if (scheduleModal.mode === 'approve') {
-        await requestApi(`/api/admin/training/enrollments/${scheduleModal.enrollment.id}/approve`, {
+        await requestApi(`/api/manager/training/enrollments/${scheduleModal.enrollment.id}/approve`, {
           method: 'POST',
           body: {
             centreId: scheduleForm.centreId,
@@ -354,7 +363,7 @@ const AdminTraining = () => {
         });
         setSuccess('Training approved and daily batch schedule assigned.');
       } else if (scheduleModal.mode === 'edit') {
-        await requestApi(`/api/admin/training/enrollments/${scheduleModal.enrollment.id}/schedule`, {
+        await requestApi(`/api/manager/training/enrollments/${scheduleModal.enrollment.id}/schedule`, {
           method: 'PATCH',
           body: {
             centreId: scheduleForm.centreId,
@@ -366,7 +375,7 @@ const AdminTraining = () => {
         });
         setSuccess('Training centre and daily time slot updated.');
       } else if (scheduleModal.mode === 'direct') {
-        const res = await requestApi('/api/admin/training/enrollments/direct-schedule', {
+        const res = await requestApi('/api/manager/training/enrollments/direct-schedule', {
           method: 'POST',
           body: {
             workerProfileId: scheduleModal.rookie.id,
@@ -398,7 +407,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/enrollments/${enr.id}/reject`, {
+      await requestApi(`/api/manager/training/enrollments/${enr.id}/reject`, {
         method: 'POST',
         body: { reason },
       });
@@ -429,7 +438,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/tests/${gradeModal.test.id}/grade`, {
+      await requestApi(`/api/manager/training/tests/${gradeModal.test.id}/grade`, {
         method: 'POST',
         body: {
           practicalMarks: Number(gradeForm.practicalMarks),
@@ -460,7 +469,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/enrollments/${dropoutModal.id}/drop-out`, {
+      await requestApi(`/api/manager/training/enrollments/${dropoutModal.id}/drop-out`, {
         method: 'POST',
         body: { reason: dropoutReason || 'Left mid-training without completion' },
       });
@@ -479,7 +488,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/enrollments/${enr.id}/promote-junior`, {
+      await requestApi(`/api/manager/training/enrollments/${enr.id}/promote-junior`, {
         method: 'POST',
       });
       setSuccess(`${enr.workerProfile?.user?.fullName} promoted to JUNIOR Worker for ${enr.skill?.name}!`);
@@ -494,7 +503,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/skills/${skillId}`, {
+      await requestApi(`/api/manager/training/skills/${skillId}`, {
         method: 'PATCH',
         body: {
           isTrainingAvailable: Boolean(skillDraft.isTrainingAvailable),
@@ -519,7 +528,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi('/api/admin/training/videos', {
+      await requestApi('/api/manager/training/videos', {
         method: 'POST',
         body: {
           skillId: videoForm.skillId || null,
@@ -544,7 +553,7 @@ const AdminTraining = () => {
     setError('');
     setSuccess('');
     try {
-      await requestApi(`/api/admin/training/videos/${videoId}`, { method: 'DELETE' });
+      await requestApi(`/api/manager/training/videos/${videoId}`, { method: 'DELETE' });
       setSuccess('Video removed.');
       await loadAll();
     } catch (err) {
@@ -559,9 +568,15 @@ const AdminTraining = () => {
       {/* Header */}
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">Rookie Training Operations</h1>
+          {scope?.city && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '3px 10px', borderRadius: '999px', background: '#dbeafe', color: '#1e40af', fontSize: '0.74rem', fontWeight: 700, marginBottom: '6px' }}>
+              <HiOutlineMapPin size={14} />
+              <span>{scope.city}{scope.managedCentre?.name ? ` · ${scope.managedCentre.name}` : ' · City Territory'}</span>
+            </div>
+          )}
+          <h1 className="page-title">Rookie Training Academy (Manager Hub)</h1>
           <p className="page-subtitle">
-            Select any Rookie profile to manage their daily centre schedule, attendance calendar, weekly/final tests, extra days, and Junior promotion.
+            Manage your territory Rookies: daily centre schedules, attendance calendars, weekly/final tests, extra days, and Junior promotions.
           </p>
         </div>
         <button type="button" className="btn btn-outline btn-sm" onClick={loadAll}>
@@ -1636,4 +1651,4 @@ const AdminTraining = () => {
   );
 };
 
-export default AdminTraining;
+export default ManagerTraining;

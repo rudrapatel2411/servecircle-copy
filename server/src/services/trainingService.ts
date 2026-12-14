@@ -1,4 +1,5 @@
 import {
+  AccountStatus,
   ApplicationStatus,
   DailyAttendanceStatus,
   Prisma,
@@ -6,12 +7,65 @@ import {
   TrainingEnrollmentStatus,
   TrainingTestResult,
   TrainingTestType,
+  UserRole,
   WorkerLevel,
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { createNotification } from './notificationService.js';
 import { recordAdminAudit } from './auditService.js';
+import { emitToRoom } from './realtime.js';
+import { invalidateWorkerAccessCache } from './permissionService.js';
+
+export async function notifyCityManagersForRookie(params: {
+  city?: string | null;
+  centreId?: string | null;
+  title: string;
+  message: string;
+  metadata?: Prisma.InputJsonValue;
+}) {
+  try {
+    const cityFilter = params.city?.trim() || undefined;
+    const managers = await prisma.user.findMany({
+      where: {
+        role: UserRole.MANAGER,
+        accountStatus: AccountStatus.ACTIVE,
+        ...(params.centreId
+          ? {
+              OR: [
+                { managedCentreId: params.centreId },
+                ...(cityFilter ? [{ city: { equals: cityFilter, mode: 'insensitive' as const }, managedCentreId: null }] : []),
+              ],
+            }
+          : cityFilter
+            ? { city: { equals: cityFilter, mode: 'insensitive' as const } }
+            : {}),
+      },
+      select: { id: true },
+    });
+
+    for (const mgr of managers) {
+      await createNotification({
+        userId: mgr.id,
+        type: 'ROOKIE_TRAINING_REQUEST',
+        title: params.title,
+        message: params.message,
+        metadata: {
+          actionUrl: '/manager/training',
+          ...((params.metadata as Record<string, unknown>) || {}),
+        },
+      });
+      emitToRoom(`manager:${mgr.id}`, 'notification:new', {
+        title: params.title,
+        message: params.message,
+        priority: 'HIGH',
+        actionUrl: '/manager/training',
+      });
+    }
+  } catch {
+    // Non-blocking notification helper
+  }
+}
 
 const ACTIVE_ENROLLMENT_STATUSES: TrainingEnrollmentStatus[] = [
   TrainingEnrollmentStatus.REQUESTED,
@@ -487,6 +541,14 @@ export async function requestRookieTraining(
     },
   });
 
+  await notifyCityManagersForRookie({
+    city: profile.city || profile.user.city,
+    centreId,
+    title: `New Rookie Training Request: ${skill.name}`,
+    message: `${profile.user.fullName} (${profile.workerCode}) requested ${skill.name} training (${enrollmentCode}). Review & assign a centre slot.`,
+    metadata: { enrollmentId: created.id, enrollmentCode, skillId: skill.id, workerProfileId: profile.id },
+  });
+
   return hydrateEnrollment(created.id);
 }
 
@@ -537,11 +599,37 @@ export async function recordRookieVideoOpen(userId: string, videoId: string) {
   return { view, youtubeUrl: video.youtubeUrl };
 }
 
-// ── Admin Operations ────────────────────────────────────────────────────────
+// ── Manager / Academy Operations ─────────────────────────────────────────────
 
-export async function getAdminTrainingOverview() {
+export interface TrainingOverviewScope {
+  city?: string;
+  centreId?: string | null;
+}
+
+export async function getAdminTrainingOverview(scope?: TrainingOverviewScope) {
+  const scopedCity = scope?.city?.trim() || undefined;
+  const scopedCentreId = scope?.centreId || undefined;
+  const cityFilter = scopedCity ? { equals: scopedCity, mode: 'insensitive' as const } : undefined;
+
+  const enrollmentWhere: Prisma.RookieTrainingEnrollmentWhereInput = scopedCity
+    ? scopedCentreId
+      ? {
+          OR: [
+            { centreId: scopedCentreId },
+            { centreId: null, workerProfile: { city: cityFilter } },
+          ],
+        }
+      : {
+          OR: [
+            { centre: { city: cityFilter } },
+            { centreId: null, workerProfile: { city: cityFilter } },
+          ],
+        }
+    : {};
+
   const [enrollmentsRaw, centres, skills, videos, candidateRookies] = await Promise.all([
     prisma.rookieTrainingEnrollment.findMany({
+      where: enrollmentWhere,
       include: {
         workerProfile: {
           include: {
@@ -560,7 +648,10 @@ export async function getAdminTrainingOverview() {
       orderBy: [{ createdAt: 'desc' }],
     }),
     prisma.assessmentCentre.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        ...(cityFilter ? { city: cityFilter } : {}),
+      },
       orderBy: { city: 'asc' },
     }),
     prisma.serviceSkill.findMany({
@@ -575,6 +666,7 @@ export async function getAdminTrainingOverview() {
     }),
     prisma.workerProfile.findMany({
       where: {
+        ...(cityFilter ? { city: cityFilter } : {}),
         approvedSkills: {
           none: {
             approvalStatus: SkillApprovalStatus.ACTIVE,
@@ -641,6 +733,8 @@ export async function getAdminTrainingOverview() {
 
   return { enrollments, unassignedRookies: candidateRookies, centres, skills, videos };
 }
+
+export const getManagerTrainingOverview = getAdminTrainingOverview;
 
 export async function updateEnrollmentSchedule(
   adminId: string,
@@ -729,6 +823,13 @@ export async function updateEnrollmentSchedule(
     );
   });
 
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `Training Schedule Updated: ${enrollment.skill.name}`,
+    message: `Updated batch schedule (${input.dailyStartTime} - ${input.dailyEndTime}), starting ${input.startDate}.`,
+    priority: 'NORMAL',
+  });
+
   return hydrateEnrollment(enrollment.id);
 }
 
@@ -772,7 +873,7 @@ export async function directScheduleRookie(
       skillId: skill.id,
       centreId: input.centreId,
       status: TrainingEnrollmentStatus.REQUESTED,
-      requestNotes: 'Enrolled & scheduled directly by Admin',
+      requestNotes: 'Enrolled & scheduled directly by Centre Manager',
       baseDays: skill.trainingDays,
       minAttendancePct: skill.minAttendancePct,
     },
@@ -929,6 +1030,13 @@ export async function approveTrainingEnrollment(
     );
   });
 
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `Training Approved: ${enrollment.skill.name}`,
+    message: `Report daily to ${centre.name} (${input.dailyStartTime} - ${input.dailyEndTime}) starting ${formatDateIso(startDate)}.`,
+    priority: 'HIGH',
+  });
+
   return hydrateEnrollment(enrollment.id);
 }
 
@@ -957,11 +1065,18 @@ export async function rejectTrainingEnrollment(adminId: string, enrollmentId: st
         userId: enrollment.workerProfile.userId,
         type: 'TRAINING_REJECTED',
         title: `Training Request Declined: ${enrollment.skill.name}`,
-        message: reason || 'Your training request was declined by Admin.',
+        message: reason || 'Your training request was declined by your Centre Manager.',
         metadata: { enrollmentId: enrollment.id },
       },
       tx
     );
+  });
+
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `Training Request Declined: ${enrollment.skill.name}`,
+    message: reason || 'Your training request was declined by your Centre Manager.',
+    priority: 'HIGH',
   });
 
   return hydrateEnrollment(enrollment.id);
@@ -1032,6 +1147,13 @@ export async function markTrainingAttendance(
         tx
       );
     }
+  });
+
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `Attendance Marked: ${input.status}`,
+    message: `Your attendance for ${input.attendanceDate} (${enrollment.skill.name}) was marked ${input.status}.`,
+    priority: 'NORMAL',
   });
 
   return hydrateEnrollment(enrollment.id);
@@ -1166,6 +1288,13 @@ export async function gradeTrainingTest(
     );
   });
 
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `${test.testType === TrainingTestType.FINAL_TEST ? 'Final Test' : `Week ${test.weekNumber} Test`} Result: ${input.result}`,
+    message: `Scored ${totalMarks}/100 in ${enrollment.skill.name}.`,
+    priority: 'HIGH',
+  });
+
   return hydrateEnrollment(enrollment.id);
 }
 
@@ -1211,6 +1340,13 @@ export async function markRookieDroppedOut(adminId: string, enrollmentId: string
       },
       tx
     );
+  });
+
+  invalidateWorkerAccessCache(enrollment.workerProfile.userId);
+  emitToRoom(`user:${enrollment.workerProfile.userId}`, 'notification:new', {
+    title: `Training Request Disabled: ${enrollment.skill.name}`,
+    message: `Your training enrollment (${enrollment.enrollmentCode}) was marked dropped out.`,
+    priority: 'HIGH',
   });
 
   return hydrateEnrollment(enrollment.id);
@@ -1352,6 +1488,13 @@ export async function promoteEnrollmentToJunior(adminId: string, enrollmentId: s
       },
       tx
     );
+  });
+
+  invalidateWorkerAccessCache(hydrated.workerProfile.userId);
+  emitToRoom(`user:${hydrated.workerProfile.userId}`, 'notification:new', {
+    title: `Promoted to Junior: ${hydrated.skill.name}!`,
+    message: 'You passed Final Test and are now a certified Junior Worker. Job Requests, Schedule & Earnings unlocked!',
+    priority: 'HIGH',
   });
 
   return hydrateEnrollment(hydrated.id);

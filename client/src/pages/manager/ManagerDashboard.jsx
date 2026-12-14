@@ -149,9 +149,10 @@ const ManagerDashboard = ({ section = 'overview' }) => {
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <Link to="/manager/training" className="btn btn-primary btn-sm">Rookie Training Academy</Link>
               <Link to="/manager/bookings" className="btn btn-outline btn-sm">Bookings</Link>
               <Link to="/manager/workers" className="btn btn-outline btn-sm">Workers</Link>
-              <Link to="/manager/centre" className="btn btn-outline btn-sm">Centre &amp; Rookies</Link>
+              <Link to="/manager/centre" className="btn btn-outline btn-sm">Centre &amp; Hubs</Link>
               <Link to="/manager/complaints" className="btn btn-outline btn-sm">Complaints</Link>
             </div>
           </div>

@@ -350,12 +350,24 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
         })
         .catch(() => {});
     } else if (panel === 'manager') {
-      fetch('/api/manager/bookings', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const recent = (data?.bookings || []).slice(0, 6).map((b) => ({
+      Promise.all([
+        fetch('/api/manager/notifications', {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/manager/bookings', {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((r) => (r.ok ? r.json() : null)),
+      ])
+        .then(([notifData, bkData]) => {
+          const notifItems = (notifData?.notifications || []).slice(0, 10).map((n) => ({
+            id: n.id,
+            title: n.title,
+            message: n.message,
+            type: n.type === 'ROOKIE_TRAINING_REQUEST' ? 'important' : 'info',
+            read: Boolean(n.isRead),
+            date: new Date(n.createdAt).toLocaleString('en-IN'),
+          }));
+          const bkItems = (bkData?.bookings || []).slice(0, 4).map((b) => ({
             id: `mgrbk-${b.id}`,
             title: `${b.bookingCode} · ${b.status}`,
             message: `${b.service?.name || 'Service'} (${b.city})`,
@@ -363,7 +375,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
             read: true,
             date: new Date(b.createdAt).toLocaleString('en-IN'),
           }));
-          setNotifications(recent);
+          setNotifications([...notifItems, ...bkItems].slice(0, 15));
         })
         .catch(() => {});
     }
@@ -537,6 +549,11 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
     const token = workerSession?.token || session?.token;
     if (panel === 'worker' && token) {
       markAllWorkerNotificationsRead(token).catch(() => {});
+    } else if (panel === 'manager' && token) {
+      fetch('/api/manager/notifications/read-all', {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
     }
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };

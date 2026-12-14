@@ -335,13 +335,13 @@ const WorkerDashboard = () => {
               </div>
               <h3 style={{ margin: '4px 0', fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
                 {activeTraining
-                  ? `${activeTraining.skill?.name} (${activeTraining.status === 'REQUESTED' ? 'Pending Admin Time Slot' : `${activeTraining.dailyStartTime} – ${activeTraining.dailyEndTime} Daily`})`
+                  ? `${activeTraining.skill?.name} (${activeTraining.status === 'REQUESTED' ? 'Pending Manager Time Slot' : `${activeTraining.dailyStartTime} – ${activeTraining.dailyEndTime} Daily`})`
                   : 'Select a Service & Start Your Rookie Training'}
               </h3>
               <div style={{ fontSize: '0.84rem', color: '#dbeafe', marginTop: '4px' }}>
                 {activeTraining ? (
                   activeTraining.status === 'REQUESTED' ? (
-                    'Admin will assign your Training Centre and daily time slot soon. Watch your YouTube modules now.'
+                    'Your City / Centre Manager will assign your Training Centre and daily time slot soon. Watch your YouTube modules now.'
                   ) : (
                     <>
                       Centre: <strong>{activeTraining.centre?.name}</strong> · Day <strong>{activeTraining.metrics?.currentDayNumber}/{activeTraining.metrics?.totalPlannedDays}</strong> · Attendance: <strong>{activeTraining.metrics?.attendancePct}%</strong> (Min {activeTraining.minAttendancePct}%)

@@ -88,15 +88,16 @@ import WorkerEvents from './pages/worker/WorkerEvents';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBookings from './pages/admin/AdminBookings';
 import WorkerVerification from './pages/admin/WorkerVerification';
-import AdminTraining from './pages/admin/AdminTraining';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminCoupons from './pages/admin/AdminCoupons';
 import AdminComplaints from './pages/admin/AdminComplaints';
 import AdminPartners from './pages/admin/AdminPartners';
 import AdminNotifications from './pages/admin/AdminNotifications';
+import AdminManagers from './pages/admin/AdminManagers';
 
 /* Manager */
 import ManagerDashboard from './pages/manager/ManagerDashboard';
+import ManagerTraining from './pages/manager/ManagerTraining';
 
 /* B2B (Admin - Multi-Client View) */
 import B2BDashboard from './pages/b2b/B2BDashboard';
@@ -216,7 +217,7 @@ function App() {
           <Route index element={<AdminDashboard />} />
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="workers" element={<WorkerVerification />} />
-          <Route path="training" element={<AdminTraining />} />
+          <Route path="managers" element={<AdminManagers />} />
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="complaints" element={<AdminComplaints />} />
@@ -234,6 +235,7 @@ function App() {
           <Route index element={<ManagerDashboard section="overview" />} />
           <Route path="bookings" element={<ManagerDashboard section="bookings" />} />
           <Route path="workers" element={<ManagerDashboard section="workers" />} />
+          <Route path="training" element={<ManagerTraining />} />
           <Route path="centre" element={<ManagerDashboard section="centre" />} />
           <Route path="complaints" element={<ManagerDashboard section="complaints" />} />
         </Route>
