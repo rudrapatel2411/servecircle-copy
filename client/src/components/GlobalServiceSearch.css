@@ -25,7 +25,7 @@
 /* Wrapper */
 .global-search-wrapper {
   position: relative;
-  z-index: 860;
+  z-index: 870;
   width: 100%;
   max-width: 680px;
   margin: 0 auto 28px auto;
@@ -104,10 +104,13 @@
   top: calc(100% + 10px);
   left: 0;
   right: 0;
-  background: #FFFFFF !important;
+  z-index: 880;
+  background: rgba(255, 255, 255, 0.98) !important;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
   border: 1px solid rgba(22, 70, 214, 0.14);
   border-radius: 26px;
-  box-shadow: 0 16px 48px rgba(11, 30, 79, 0.16), 0 4px 12px rgba(11, 30, 79, 0.06);
+  box-shadow: 0 18px 48px rgba(11, 30, 79, 0.2), 0 4px 12px rgba(11, 30, 79, 0.08);
   overflow: hidden;
   max-height: 380px;
   overflow-y: auto;

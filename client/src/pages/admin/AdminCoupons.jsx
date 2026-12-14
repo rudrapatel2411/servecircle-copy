@@ -9,7 +9,7 @@ import {
 } from 'react-icons/hi2';
 import { requestApi } from '../../utils/authSession';
 import Pagination from '../../components/Pagination';
-import { SkeletonCardGrid } from '../../components/ui';
+import { AlertBanner, ConfirmDialog, EmptyState, SkeletonCardGrid, Toggle } from '../../components/ui';
 import '../Dashboard.css';
 import './AdminPages.css';
 
@@ -33,6 +33,8 @@ const AdminCoupons = () => {
   const { t } = useTranslation();
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmDeleteCoupon, setConfirmDeleteCoupon] = useState(null);
+  const [deletingCoupon, setDeletingCoupon] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -139,15 +141,18 @@ const AdminCoupons = () => {
   };
 
   const deleteCoupon = async (c) => {
-    if (!window.confirm(`Delete coupon ${c.code}?`)) return;
+    setDeletingCoupon(true);
     setError('');
     setSuccess('');
     try {
       await requestApi(`/api/admin/coupons/${c.id}`, { method: 'DELETE' });
       setSuccess(`Deleted coupon ${c.code}.`);
+      setConfirmDeleteCoupon(null);
       await loadCoupons();
     } catch (err) {
       setError(err.message || 'Could not delete coupon');
+    } finally {
+      setDeletingCoupon(false);
     }
   };
 
@@ -160,25 +165,21 @@ const AdminCoupons = () => {
             {coupons.length} coupons · {coupons.filter((c) => c.isActive).length} active · <strong>Private to Admin</strong> (never listed on customer site; customers enter codes at payment)
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="button" className="btn btn-outline btn-sm" onClick={loadCoupons}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" className="sb gl sm sz-s" onClick={loadCoupons}>
             <HiOutlineArrowPath /> Refresh
           </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={openCreate}>
+          <button type="button" className="pb sz-s" onClick={openCreate}>
             <HiOutlinePlusCircle /> Create Coupon
           </button>
         </div>
       </div>
 
       {error && (
-        <div style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '12px 16px', borderRadius: '12px', marginBottom: '16px', fontSize: '0.88rem' }}>
-          {error}
-        </div>
+        <AlertBanner tone="er" message={error} style={{ marginBottom: '16px' }} />
       )}
       {success && (
-        <div style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '12px 16px', borderRadius: '12px', marginBottom: '16px', fontSize: '0.88rem' }}>
-          {success}
-        </div>
+        <AlertBanner tone="ok" message={success} style={{ marginBottom: '16px' }} />
       )}
 
       {showForm && (
@@ -243,10 +244,10 @@ const AdminCoupons = () => {
             </div>
           </div>
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="pb" disabled={submitting}>
               {submitting ? 'Saving...' : editingId ? 'Save Changes' : 'Create Coupon'}
             </button>
-            <button type="button" className="btn btn-outline" onClick={() => { setShowForm(false); setEditingId(null); }}>
+            <button type="button" className="sb gl sm" onClick={() => { setShowForm(false); setEditingId(null); }}>
               Cancel
             </button>
           </div>
@@ -256,13 +257,11 @@ const AdminCoupons = () => {
       {loading ? (
         <SkeletonCardGrid count={3} />
       ) : coupons.length === 0 ? (
-        <div className="card" style={{ padding: '32px', textAlign: 'center', color: '#64748b' }}>
-          <HiOutlineTicket size={36} style={{ marginBottom: '8px', color: '#94a3b8' }} />
-          <div style={{ fontWeight: 700, color: '#0f172a' }}>No promo coupons created yet</div>
-          <div style={{ fontSize: '0.84rem', marginTop: '4px' }}>
-            Click "Create Coupon" to generate a code for Instagram, WhatsApp, or social campaigns.
-          </div>
-        </div>
+        <EmptyState
+          icon={HiOutlineTicket}
+          title="No promo coupons created yet"
+          description='Click "Create Coupon" to generate a code for Instagram, WhatsApp, or social campaigns.'
+        />
       ) : (
         <div className="coupons-grid">
           {coupons
@@ -273,10 +272,13 @@ const AdminCoupons = () => {
                 <div key={c.id} className={`coupon-card ${!c.isActive ? 'inactive' : ''}`}>
                   <div className="coupon-top">
                     <div className="coupon-code">{c.code}</div>
-                    <label className="toggle-switch" title="Toggle Active / Paused">
-                      <input type="checkbox" checked={c.isActive} onChange={() => toggleActive(c)} />
-                      <span className="toggle-slider" />
-                    </label>
+                    <Toggle
+                      small
+                      checked={Boolean(c.isActive)}
+                      onChange={() => toggleActive(c)}
+                      title="Toggle Active / Paused"
+                      aria-label={`Toggle coupon ${c.code}`}
+                    />
                   </div>
                   <p className="coupon-desc">{c.description}</p>
                   <div className="coupon-value">
@@ -288,8 +290,8 @@ const AdminCoupons = () => {
                     <span>Limit: {c.perUserLimit}/user</span>
                   </div>
                   <div className="coupon-usage">
-                    <div className="usage-bar-wrap">
-                      <div className="usage-bar" style={{ width: `${pctUsed}%` }} />
+                    <div className="pg sk" style={{ flex: 1 }}>
+                      <div className="f" style={{ width: `${pctUsed}%` }} />
                     </div>
                     <span className="usage-text">{c.usedCount}/{c.usageLimit} used</span>
                   </div>
@@ -297,10 +299,10 @@ const AdminCoupons = () => {
                     <span>{c.validFromIso} → {c.validUntilIso}</span>
                   </div>
                   <div className="coupon-actions">
-                    <button type="button" className="review-action-btn" onClick={() => openEdit(c)}>
+                    <button type="button" className="sb gl sm sz-s" onClick={() => openEdit(c)}>
                       <HiOutlinePencilSquare /> Edit
                     </button>
-                    <button type="button" className="review-action-btn delete" onClick={() => deleteCoupon(c)}>
+                    <button type="button" className="pb rd sz-s" onClick={() => setConfirmDeleteCoupon(c)}>
                       <HiOutlineTrash /> Delete
                     </button>
                   </div>
@@ -309,6 +311,16 @@ const AdminCoupons = () => {
             })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteCoupon)}
+        title={`Delete coupon ${confirmDeleteCoupon?.code || ''}?`}
+        message="This removes the promo code immediately and customers will no longer be able to apply it at checkout."
+        confirmLabel="Delete Coupon"
+        busy={deletingCoupon}
+        onConfirm={() => confirmDeleteCoupon && deleteCoupon(confirmDeleteCoupon)}
+        onCancel={() => !deletingCoupon && setConfirmDeleteCoupon(null)}
+      />
 
       {coupons.length > 0 && (
         <Pagination

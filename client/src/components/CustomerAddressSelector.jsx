@@ -445,7 +445,10 @@ export default function CustomerAddressSelector({
       </div>
 
       {searchResults.length > 0 && (
-        <div style={{ border: '1px solid #cbd5e1', borderRadius: '10px', maxHeight: '165px', overflowY: 'auto', background: '#fff' }}>
+        <div
+          className="gl gl-static sc-search-popover"
+          style={{ borderRadius: '14px', maxHeight: '175px', overflowY: 'auto', padding: '4px' }}
+        >
           {searchResults.map((m, idx) => (
             <button
               key={idx}
@@ -456,11 +459,12 @@ export default function CustomerAddressSelector({
                 width: '100%',
                 textAlign: 'left',
                 padding: '9px 12px',
-                background: '#fff',
+                background: 'transparent',
                 border: 'none',
-                borderBottom: '1px solid #f1f5f9',
+                borderBottom: '1px solid rgba(22, 70, 214, 0.08)',
+                borderRadius: '10px',
                 fontSize: '0.8rem',
-                color: '#0f172a',
+                color: 'var(--ink, #0B1E4F)',
                 cursor: 'pointer',
               }}
             >

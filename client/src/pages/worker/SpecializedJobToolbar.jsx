@@ -68,16 +68,7 @@ const SpecializedJobToolbar = ({
             <HiOutlineCheckBadge /> Live Order · {job.backendStatus || 'ACTIVE'}
           </span>
         ) : (
-          <span
-            style={{
-              padding: '4px 10px',
-              borderRadius: '999px',
-              background: '#eff6ff',
-              color: '#1e40af',
-              fontSize: '0.72rem',
-              fontWeight: 800,
-            }}
-          >
+          <span className="pl pill s-in">
             Interactive Saved Roster
           </span>
         )}
@@ -85,35 +76,29 @@ const SpecializedJobToolbar = ({
         {isArrivedLive && onVerifyOtp && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <HiOutlineKey style={{ color: accentColor }} />
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="Start OTP"
-              value={otpInput}
-              onChange={(e) => setOtpInput(e.target.value)}
-              style={{
-                width: '102px',
-                padding: '5px 8px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-              }}
-            />
+            <div className="fw sk" style={{ width: '108px', padding: '0 8px' }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Start OTP"
+                className="fld"
+                value={otpInput}
+                onChange={(e) => setOtpInput(e.target.value)}
+                style={{
+                  padding: '6px 2px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                }}
+              />
+            </div>
             <button
               type="button"
               disabled={busy || otpInput.trim().length < 4}
               onClick={() => onVerifyOtp(job.id, otpInput)}
+              className="pb sz-s"
               style={{
-                padding: '6px 12px',
-                borderRadius: '8px',
-                border: 'none',
                 background: accentColor,
-                color: '#fff',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                cursor: 'pointer',
                 opacity: busy || otpInput.trim().length < 4 ? 0.6 : 1,
               }}
             >
@@ -125,19 +110,8 @@ const SpecializedJobToolbar = ({
         {(isArrivedLive || isInProgressLive) && onUploadProof && (
           <>
             <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '5px 10px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: '#fff',
-                color: '#0f172a',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              className="sb gl sm sz-s"
+              style={{ cursor: 'pointer' }}
             >
               <HiOutlineCamera style={{ color: accentColor }} />
               <span>Before Photo</span>
@@ -149,21 +123,10 @@ const SpecializedJobToolbar = ({
               />
             </label>
             <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '5px 10px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: '#fff',
-                color: '#0f172a',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              className="sb gl sm sz-s"
+              style={{ cursor: 'pointer' }}
             >
-              <HiOutlineCamera style={{ color: '#16a34a' }} />
+              <HiOutlineCamera style={{ color: 'var(--ok)' }} />
               <span>After Photo</span>
               <input
                 type="file"

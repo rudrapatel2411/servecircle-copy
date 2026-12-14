@@ -16,6 +16,7 @@ import {
   settleWalletDue,
   topupMyWallet,
 } from '../../utils/bookingApi';
+import { AlertBanner, ProgressRing, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -149,55 +150,50 @@ const CustomerWallet = () => {
       </div>
 
       {toast && (
-        <div className="sc-card" style={{ padding: '12px 16px', marginBottom: '20px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', fontWeight: 600 }}>
-          {toast}
+        <div className="tc" style={{ top: '24px' }}>
+          <div className="gl ts show" role="status">
+            <span className="dt inf" />
+            <span>{toast}</span>
+          </div>
         </div>
       )}
 
       {pendingDue > 0 && (
-        <div className="sc-card" style={{ padding: '18px 20px', marginBottom: '24px', background: '#fef2f2', border: '2px solid #dc2626', borderRadius: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <strong style={{ color: '#991b1b', fontSize: '1rem' }}>
-              Unpaid Platform Visiting Fee Due: ₹{pendingDue}
-            </strong>
-            <div style={{ fontSize: '0.84rem', color: '#7f1d1d', marginTop: '4px' }}>
-              Required from declined quotation. Settle now via UPI or Card to unlock new bookings.
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" disabled={busy} onClick={() => handleSettleDue('UPI_DEMO')} className="btn btn-primary btn-sm">
-              Pay ₹{pendingDue} via UPI
-            </button>
-            <button type="button" disabled={busy} onClick={() => handleSettleDue('CARD_DEMO')} className="btn btn-outline btn-sm">
-              Pay via Card
-            </button>
-          </div>
+        <div style={{ marginBottom: '24px' }}>
+          <AlertBanner
+            tone="er"
+            title={`Unpaid Platform Visiting Fee Due: ₹${pendingDue}`}
+            message="Required from declined quotation. Settle now via UPI or Card to unlock new bookings."
+            action={
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" disabled={busy} onClick={() => handleSettleDue('UPI_DEMO')} className="pb sz-s">
+                  Pay ₹{pendingDue} via UPI
+                </button>
+                <button type="button" disabled={busy} onClick={() => handleSettleDue('CARD_DEMO')} className="sb gl sm sz-s">
+                  Pay via Card
+                </button>
+              </div>
+            }
+          />
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '24px', marginBottom: '32px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(310px, 100%), 1fr))', gap: '20px', marginBottom: '28px' }}>
         {/* Wallet Balance Card */}
         <div className="wallet-hero" style={{ height: '100%', margin: 0 }}>
           <div className="wallet-balance-card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div className="wallet-balance-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="wallet-balance-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <HiOutlineWallet className="wallet-icon" />
                 <span className="wallet-label">Available Balance</span>
               </div>
-              <span style={{
-                fontSize: '0.68rem',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                fontWeight: 700,
-                background: isLiveSource ? 'rgba(34,197,94,0.15)' : 'rgba(234,179,8,0.15)',
-                color: isLiveSource ? 'var(--status-success-text)' : 'var(--status-warning-text)',
-                border: `1px solid ${isLiveSource ? 'var(--status-success-ring)' : 'var(--status-warning-tint)'}`,
-              }}>
-                {loading ? 'Syncing...' : isLiveSource ? '● Live Balance' : '○ Offline'}
-              </span>
+              <StatusPill
+                tone={isLiveSource ? 'ok' : 'wn'}
+                label={loading ? 'Syncing...' : isLiveSource ? 'Live Balance' : 'Offline'}
+              />
             </div>
-            <div className="wallet-amount" style={{ fontSize: '2.5rem' }}>₹{walletBalance.toLocaleString()}</div>
-            <div className="wallet-stats-row" style={{ margin: '16px 0' }}>
+            <div className="wallet-amount">₹{walletBalance.toLocaleString()}</div>
+            <div className="wallet-stats-row" style={{ margin: '14px 0' }}>
               <div className="wallet-stat">
                 <span className="wallet-stat-label">Total Added</span>
                 <span className="wallet-stat-value plus">+₹{totalEarned.toLocaleString()}</span>
@@ -207,128 +203,97 @@ const CustomerWallet = () => {
                 <span className="wallet-stat-value minus">-₹{totalSpent.toLocaleString()}</span>
               </div>
             </div>
-            <button className="btn btn-primary wallet-topup-btn" style={{ width: '100%' }} onClick={() => setShowTopup(!showTopup)}>
+            <button type="button" className="pb wallet-topup-btn" style={{ width: '100%' }} onClick={() => setShowTopup(!showTopup)}>
               <HiOutlinePlusCircle /> Add Money
             </button>
           </div>
         </div>
 
-        {/* ServePoints Loyalty Ledger */}
-        <div style={{
-          background: 'var(--navy-900)',
-          border: '1px solid var(--navy-800)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '24px',
-          color: 'white',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}>
+        {/* ServePoints Loyalty Ledger (.gl + <ProgressRing>) */}
+        <div
+          className="gl gl-static"
+          style={{
+            borderRadius: '30px',
+            padding: '26px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '16px',
+          }}
+        >
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: 'rgba(255, 255, 255, 0.85)', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <HiOutlineSparkles style={{ color: 'var(--status-warning-text)' }} /> Loyalty Rewards
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <HiOutlineSparkles style={{ color: 'var(--primary, #1646D6)' }} /> Loyalty Rewards
               </span>
-              <span style={{
-                background: tier.bg,
-                color: tier.color,
-                border: `1px solid ${tier.color}33`,
-                padding: '4px 12px',
-                borderRadius: '50px',
-                fontSize: '0.72rem',
-                fontWeight: 900,
-                textTransform: 'uppercase',
-              }}>
-                {tier.name}
-              </span>
+              <StatusPill tone="wn" label={tier.name} />
             </div>
 
-            <div style={{ display: 'flex', gap: '14px', alignItems: 'baseline', marginBottom: '6px' }}>
-              <span style={{ fontSize: '3rem', fontWeight: 950, color: 'var(--bg-page)', lineHeight: 1 }}>{servePoints}</span>
-              <span style={{ fontSize: '0.85rem', color: 'var(--ink-3)', fontWeight: 700 }}>ServePoints</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginBottom: '14px', flexWrap: 'wrap' }}>
+              <ProgressRing
+                percent={Math.min(100, Math.round((servePoints / 1000) * 100))}
+                size={88}
+                value={`${servePoints}`}
+                label="pts"
+              />
+              <div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--navy, #0B1E4F)', lineHeight: 1.1 }}>
+                  {servePoints} ServePoints
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--ink-2, #4E5F85)', marginTop: '4px', fontWeight: 600 }}>
+                  {tier.nextTier}
+                </div>
+              </div>
             </div>
 
-            <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)', display: 'block', marginBottom: '16px' }}>
-              {tier.nextTier}
-            </span>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid rgba(255,255,255,0.05)',
-              borderRadius: '12px',
-              padding: '12px 14px',
-              fontSize: '0.75rem',
-              color: 'var(--glass-edge)',
-              lineHeight: 1.4,
-              marginBottom: '20px',
-            }}>
+            <div className="sk" style={{ borderRadius: '16px', padding: '12px 14px', fontSize: '0.8rem', color: 'var(--navy, #0B1E4F)', lineHeight: 1.4 }}>
               <strong>1 Point = ₹1</strong> directly into your Wallet balance.
             </div>
           </div>
 
-          <div>
-            <button
-              onClick={() => handleRedeemPoints(100)}
-              disabled={busy || servePoints < 100}
-              className="btn"
-              style={{
-                width: '100%',
-                background: servePoints >= 100 ? 'linear-gradient(90deg, var(--status-warning-text), var(--status-warning-text))' : 'rgba(255,255,255,0.05)',
-                color: servePoints >= 100 ? 'var(--ink)' : 'rgba(255, 255, 255, 0.4)',
-                border: 'none',
-                fontWeight: 900,
-                borderRadius: '12px',
-                padding: '10px 12px',
-                fontSize: '0.78rem',
-                whiteSpace: 'nowrap',
-                cursor: servePoints >= 100 ? 'pointer' : 'not-allowed',
-              }}
-            >
-              Redeem 100 Points for ₹100 Cashback
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleRedeemPoints(100)}
+            disabled={busy || servePoints < 100}
+            className="pb am"
+            style={{ width: '100%' }}
+          >
+            Redeem 100 Points for ₹100 Cashback
+          </button>
         </div>
       </div>
 
       {/* Top-up Section */}
       {showTopup && (
-        <form onSubmit={handleTopup} className="dash-section topup-section animate-fade-in-up" style={{ background: 'var(--glass)', border: '1px solid var(--glass-edge)', borderRadius: '26px', boxShadow: 'var(--sh-card)', padding: '24px', marginBottom: '32px' }}>
-          <h3 className="dash-section-title" style={{ fontSize: '1.15rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '16px' }}>Add Money to Wallet</h3>
-          <div className="quick-amounts" style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <form onSubmit={handleTopup} className="dash-section gl gl-static" style={{ borderRadius: '26px', padding: '24px', marginBottom: '28px' }}>
+          <h3 className="dash-section-title" style={{ fontSize: '1.15rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '16px' }}>Add Money to Wallet</h3>
+          <div className="quick-amounts" style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
             {quickAmounts.map((amt) => (
               <button
                 key={amt}
                 type="button"
-                className={`quick-amount-btn ${topupAmount === String(amt) ? 'selected' : ''}`}
+                className={`chip gl sm ${topupAmount === String(amt) ? 'active' : ''}`}
                 onClick={() => setTopupAmount(String(amt))}
-                style={{
-                  flex: 1,
-                  padding: '10px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--glass-edge)',
-                  background: topupAmount === String(amt) ? 'var(--primary-600)' : 'white',
-                  color: topupAmount === String(amt) ? 'white' : 'var(--gray-700)',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                style={{ flex: '1 1 80px', justifyContent: 'center' }}
               >
                 ₹{amt}
               </button>
             ))}
           </div>
-          <div className="topup-input-row" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <span className="rupee-prefix" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--navy-800)' }}>₹</span>
-            <input
-              type="number"
-              min={10}
-              max={100000}
-              className="input-field topup-input"
-              placeholder="Enter amount (min ₹10)"
-              value={topupAmount}
-              onChange={(e) => setTopupAmount(e.target.value)}
-              style={{ flex: 1, padding: '12px', border: '1px solid var(--glass-edge)', borderRadius: '10px' }}
-            />
-            <button type="submit" className="btn btn-primary" disabled={busy || !topupAmount || parseInt(topupAmount, 10) < 10} style={{ padding: '12px 24px', fontWeight: 700 }}>
+          <div className="topup-input-row" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="fw sk" style={{ flex: '1 1 200px' }}>
+              <span className="ti" style={{ fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>₹</span>
+              <input
+                type="number"
+                min={10}
+                max={100000}
+                className="fld"
+                placeholder="Enter amount (min ₹10)"
+                value={topupAmount}
+                onChange={(e) => setTopupAmount(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="pb" disabled={busy || !topupAmount || parseInt(topupAmount, 10) < 10}>
               Add ₹{topupAmount || '0'}
             </button>
           </div>
@@ -336,40 +301,40 @@ const CustomerWallet = () => {
       )}
 
       {/* Transaction History */}
-      <div className="dash-section" style={{ background: 'var(--glass)', border: '1px solid var(--glass-edge)', borderRadius: '26px', padding: '24px' }}>
-        <h3 className="dash-section-title" style={{ fontSize: '1.15rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '20px' }}>
+      <div className="dash-section gl gl-static" style={{ borderRadius: '26px', padding: '24px' }}>
+        <h3 className="dash-section-title" style={{ fontSize: '1.15rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '16px' }}>
           Transaction History ({transactions.length})
         </h3>
-        <div className="transactions-list" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {transactions.length === 0 ? (
-            <div style={{ color: '#64748b', fontSize: '0.9rem' }}>No wallet transactions yet.</div>
+            <div style={{ color: 'var(--ink-2, #4E5F85)', fontSize: '0.9rem', padding: '8px 0' }}>No wallet transactions yet.</div>
           ) : (
             transactions.map((txn) => {
-              const config = typeConfig[txn.type] || { icon: <HiOutlineGift />, color: 'var(--accent-violet-text)', label: txn.type };
+              const config = typeConfig[txn.type] || { icon: <HiOutlineGift />, color: '#6D28D9', label: txn.type };
               return (
-                <div key={txn.id} className="transaction-item" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', border: '1px solid var(--gray-100)', borderRadius: '12px', background: '#fff' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <div className="txn-icon" style={{ width: '44px', height: '44px', borderRadius: '10px', background: `${config.color}15`, color: config.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.35rem' }}>
+                <div key={txn.id} className="rw" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 6px', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                    <div className="txn-icon" style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(22, 70, 214, 0.08)', color: config.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>
                       {config.icon}
                     </div>
-                    <div className="txn-info" style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span className="txn-desc" style={{ fontSize: '0.9rem', fontWeight: 750, color: 'var(--navy-800)' }}>{txn.description}</span>
-                      <span className="txn-date" style={{ fontSize: '0.72rem', color: 'var(--gray-400)', marginTop: '2px' }}>
+                    <div className="txn-info" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <span className="txn-desc" style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--navy, #0B1E4F)' }}>{txn.description}</span>
+                      <span className="txn-date" style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', marginTop: '2px' }}>
                         {new Date(txn.createdAt).toLocaleString('en-IN')} · {txn.method}
                       </span>
                     </div>
                   </div>
-                  <div className="txn-amount-col" style={{ textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
+                  <div className="txn-amount-col" style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
                     {txn.type === 'CASHBACK_EARNED' ? (
-                      <span className="txn-amount plus" style={{ fontSize: '1rem', fontWeight: 900, color: '#16a34a' }}>
+                      <span className="txn-amount plus" style={{ fontSize: '1rem', fontWeight: 900, color: '#1F6A4A' }}>
                         +{txn.pointsDelta || 0} pts
                       </span>
                     ) : (
-                      <span className={`txn-amount ${txn.amount >= 0 ? 'plus' : 'minus'}`} style={{ fontSize: '1rem', fontWeight: 900, color: txn.amount >= 0 ? 'var(--blue)' : 'var(--status-danger-text)' }}>
+                      <span className={`txn-amount ${txn.amount >= 0 ? 'plus' : 'minus'}`} style={{ fontSize: '1rem', fontWeight: 900, color: txn.amount >= 0 ? 'var(--primary, #1646D6)' : '#C2423D' }}>
                         {txn.amount >= 0 ? '+' : '-'}₹{Math.abs(txn.amount)}
                       </span>
                     )}
-                    <span className="txn-balance" style={{ fontSize: '0.72rem', color: 'var(--gray-400)', marginTop: '2px' }}>Bal: ₹{txn.balanceAfter}</span>
+                    <span className="txn-balance" style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', marginTop: '2px' }}>Bal: ₹{txn.balanceAfter}</span>
                   </div>
                 </div>
               );

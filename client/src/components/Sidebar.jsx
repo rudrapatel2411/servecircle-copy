@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -27,12 +27,7 @@ import {
   HiOutlineSparkles,
   HiOutlineArrowLeft,
   HiOutlineTruck,
-  HiOutlineClock,
-  HiOutlineWallet,
-  HiOutlineStar,
-  HiOutlineShieldCheck,
   HiOutlineXMark,
-  HiOutlineVideoCamera,
 } from 'react-icons/hi2';
 import { generalServicesData } from '../data/generalServicesData';
 import { getWorkerCategory } from '../utils/workerCategoryHelper';
@@ -74,14 +69,6 @@ const sidebarConfig = {
     { path: '/worker/training', menuKey: 'training', icon: <HiOutlineAcademicCap />, labelKey: 'worker.training', fallbackLabel: 'Training' },
     { path: '/worker/profile', menuKey: 'profile', icon: <HiOutlineUserCircle />, labelKey: 'worker.profile', fallbackLabel: 'Profile & Skills' },
   ],
-  manager: [
-    { path: '/manager', icon: <HiOutlineHome />, labelKey: 'manager.overview', fallbackLabel: 'City & Hub Overview', end: true },
-    { path: '/manager/bookings', icon: <HiOutlineClipboardDocumentList />, labelKey: 'manager.bookings', fallbackLabel: 'City Bookings' },
-    { path: '/manager/workers', icon: <HiOutlineUsers />, labelKey: 'manager.workers', fallbackLabel: 'City Workers' },
-    { path: '/manager/training', icon: <HiOutlineAcademicCap />, labelKey: 'manager.training', fallbackLabel: 'Rookie Training' },
-    { path: '/manager/centre', icon: <HiOutlineBuildingOffice2 />, labelKey: 'manager.centre', fallbackLabel: 'Centre & Hubs' },
-    { path: '/manager/complaints', icon: <HiOutlineExclamationTriangle />, labelKey: 'manager.complaints', fallbackLabel: 'Complaints' },
-  ],
   admin: [
     { path: '/admin', icon: <HiOutlineHome />, labelKey: 'admin.dashboard', end: true },
     { path: '/admin/bookings', icon: <HiOutlineClipboardDocumentList />, labelKey: 'admin.bookings' },
@@ -109,12 +96,20 @@ const sidebarConfig = {
     { path: '/b2b/history', icon: <HiOutlineCalendarDays />, labelKey: 'b2b.serviceHistory' },
     { path: '/b2b/support', icon: <HiOutlineChatBubbleLeftRight />, labelKey: 'b2b.support' },
   ],
+  manager: [
+    { path: '/manager', icon: <HiOutlineHome />, labelKey: 'manager.dashboard', fallbackLabel: 'Manager Hub', end: true },
+    { path: '/manager/bookings', icon: <HiOutlineClipboardDocumentList />, labelKey: 'manager.bookings', fallbackLabel: 'City Bookings' },
+    { path: '/manager/workers', icon: <HiOutlineUsers />, labelKey: 'manager.workers', fallbackLabel: 'City Workers' },
+    { path: '/manager/training', icon: <HiOutlineAcademicCap />, labelKey: 'manager.training', fallbackLabel: 'Rookie Training' },
+    { path: '/manager/centre', icon: <HiOutlineMapPin />, labelKey: 'manager.centre', fallbackLabel: 'Centre Overview' },
+    { path: '/manager/complaints', icon: <HiOutlineExclamationTriangle />, labelKey: 'manager.complaints', fallbackLabel: 'Complaints' },
+  ],
 };
 
 const panelLabels = {
   worker: { icon: 'WK', label: 'Worker Panel' },
-  manager: { icon: 'MG', label: 'Manager Panel' },
   admin: { icon: 'AD', label: 'Admin Panel' },
+  manager: { icon: 'MG', label: 'Manager Panel' },
   b2b: { icon: 'B2', label: 'B2B Client Portal' },
 };
 
@@ -177,34 +172,7 @@ function useDrawerAccessibility({ isOpen, onClose, drawerRef, closeBtnRef, retur
 }
 
 /* =====================================================
-   CUSTOMER QUICK MENU LINKS (Shown in Phone/Tablet Drawer)
-   ===================================================== */
-const customerDrawerAccountLinks = [
-  { path: '/customer', label: 'Dashboard', icon: <HiOutlineHome size={18} />, end: true },
-  { path: '/customer/services', label: 'Browse Services', icon: <HiOutlineMagnifyingGlass size={18} /> },
-  { path: '/customer/history', label: 'My Bookings', icon: <HiOutlineClipboardDocumentList size={18} /> },
-  { path: '/customer/wallet', label: 'Wallet & ServePoints', icon: <HiOutlineWallet size={18} /> },
-  { path: '/customer/subscriptions', label: 'Subscriptions', icon: <HiOutlineSparkles size={18} /> },
-  { path: '/customer/warranty', label: 'HomeFixr Warranty', icon: <HiOutlineShieldCheck size={18} /> },
-  { path: '/customer/video-consult', label: 'Video Consultation', icon: <HiOutlineVideoCamera size={18} /> },
-  { path: '/customer/group-booking', label: 'Group Booking', icon: <HiOutlineUserGroup size={18} /> },
-  { path: '/customer/reviews', label: 'My Reviews', icon: <HiOutlineStar size={18} /> },
-  { path: '/customer/trust-safety', label: 'Trust & Safety', icon: <HiOutlineShieldCheck size={18} /> },
-];
-
-const customerDrawerSpecialtyHubs = [
-  { path: '/customer/emergency', label: 'Emergency 24/7 SOS', icon: <HiOutlineExclamationTriangle size={18} /> },
-  { path: '/customer/events', label: 'Events Hub', icon: <HiOutlineSparkles size={18} /> },
-  { path: '/customer/relocation', label: 'Relocation & Moving', icon: <HiOutlineTruck size={18} /> },
-  { path: '/customer/food-kitchen', label: 'Food & Kitchen', icon: <HiOutlineSparkles size={18} /> },
-  { path: '/customer/travel', label: 'Travel & Commute', icon: <HiOutlineTruck size={18} /> },
-  { path: '/customer/pets', label: 'Pet Services', icon: <HiOutlineSparkles size={18} /> },
-  { path: '/customer/society', label: 'Society Management', icon: <HiOutlineBuildingOffice2 size={18} /> },
-  { path: '/customer/health', label: 'Health & Wellness', icon: <HiOutlineShieldCheck size={18} /> },
-];
-
-/* =====================================================
-   GENERAL SERVICES CATEGORY SIDEBAR + CUSTOMER DRAWER
+   GENERAL SERVICES CATEGORY SIDEBAR (Desktop & Mobile/Tablet Drawer)
    ===================================================== */
 const GeneralServicesSidebar = ({ drawerOnly = false, inlineDesktop = false, isDrawerOpen = false, onCloseDrawer, returnFocusRef }) => {
   const location = useLocation();
@@ -256,8 +224,8 @@ const GeneralServicesSidebar = ({ drawerOnly = false, inlineDesktop = false, isD
               <HiOutlineSquares2X2 size={20} />
             </span>
             <div>
-              <div className="category-sidebar-heading">{drawerOnly ? 'ServeCircle Menu' : 'General Services'}</div>
-              <div className="category-sidebar-sub">{drawerOnly ? 'All hubs & account pages' : 'Choose a category'}</div>
+              <div className="category-sidebar-heading">General Services</div>
+              <div className="category-sidebar-sub">Choose a category</div>
             </div>
           </div>
           {drawerOnly && (
@@ -274,46 +242,6 @@ const GeneralServicesSidebar = ({ drawerOnly = false, inlineDesktop = false, isD
         </div>
 
         <nav className="sidebar-nav">
-          {drawerOnly && (
-            <>
-              <div className="category-nav-label">Customer Account</div>
-              {customerDrawerAccountLinks.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={Boolean(item.end)}
-                  onClick={onCloseDrawer}
-                  className={({ isActive: navActive }) =>
-                    `category-sidebar-link${navActive ? ' category-sidebar-link--active' : ''}`
-                  }
-                >
-                  <span className="category-sidebar-link-icon" style={{ color: 'var(--blue)' }}>
-                    {item.icon}
-                  </span>
-                  <span className="category-sidebar-link-text">{item.label}</span>
-                </NavLink>
-              ))}
-
-              <div className="category-nav-label">Service Hubs</div>
-              {customerDrawerSpecialtyHubs.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end
-                  onClick={onCloseDrawer}
-                  className={({ isActive: navActive }) =>
-                    `category-sidebar-link${navActive ? ' category-sidebar-link--active' : ''}`
-                  }
-                >
-                  <span className="category-sidebar-link-icon" style={{ color: 'var(--indigo, #4f46e5)' }}>
-                    {item.icon}
-                  </span>
-                  <span className="category-sidebar-link-text">{item.label}</span>
-                </NavLink>
-              ))}
-            </>
-          )}
-
           <div className="category-nav-label">Smart Essentials</div>
           <NavLink
             to="/customer/my-home"
@@ -409,23 +337,10 @@ const GeneralServicesSidebar = ({ drawerOnly = false, inlineDesktop = false, isD
    ===================================================== */
 const Sidebar = ({ panel, drawerOnly = false, inlineDesktop = false, isDrawerOpen = false, onCloseDrawer, returnFocusRef }) => {
   const { t } = useTranslation();
-  const location = useLocation();
   const drawerRef = useRef(null);
   const closeBtnRef = useRef(null);
-  const [, setWorkerSyncTick] = useState(0);
   const rawLinks = sidebarConfig[panel] || [];
   const panelInfo = panelLabels[panel];
-
-  useEffect(() => {
-    if (panel !== 'worker') return undefined;
-    const bump = () => setWorkerSyncTick((v) => v + 1);
-    window.addEventListener('servecircle:worker-profile-refreshed', bump);
-    window.addEventListener('servecircle:duty-changed', bump);
-    return () => {
-      window.removeEventListener('servecircle:worker-profile-refreshed', bump);
-      window.removeEventListener('servecircle:duty-changed', bump);
-    };
-  }, [panel]);
 
   const swipeHandlers = useDrawerAccessibility({
     isOpen: panel !== 'customer' && isDrawerOpen,
@@ -461,44 +376,20 @@ const Sidebar = ({ panel, drawerOnly = false, inlineDesktop = false, isDrawerOpe
 
       links = links.filter((l) => !l.menuKey || allowedMenus.includes(l.menuKey));
 
-      const isSenior = Boolean(workerUser?.workerAccess?.canAccessIndependentJobs);
-      const isJuniorOnly = Boolean(workerUser?.workerAccess?.canAccessSupervisedJobs && !isSenior);
-
-      if (isJuniorOnly) {
-        links = links.map((l) =>
-          l.path === '/worker/jobs'
-            ? { ...l, path: '/worker/jobs?tab=supervised', fallbackLabel: 'Supervised Jobs' }
-            : l
-        );
-      } else if (isSenior && allowedMenus.includes('jobs')) {
-        const jobsIdx = links.findIndex((l) => l.path === '/worker/jobs');
-        if (jobsIdx !== -1) {
-          links.splice(jobsIdx + 1, 0, {
-            path: '/worker/jobs?tab=myJuniors',
-            menuKey: 'jobs',
-            icon: <HiOutlineUserGroup />,
-            labelKey: 'worker.myJuniorsTeam',
-            fallbackLabel: 'My Juniors Team',
-          });
-        }
-      }
-
       workerCat = approvedCategories[0] || getWorkerCategory(workerUser);
       const assignedSpecialized = approvedCategories.length > 0 ? SPECIALIZED_NAV_MAP[workerCat] || null : null;
       if (assignedSpecialized && allowedMenus.includes('jobs')) {
-        const jobsIdx = links.findIndex((l) => String(l.path).startsWith('/worker/jobs'));
-        const specItem = {
-          path: assignedSpecialized.path,
-          menuKey: 'jobs',
-          icon: assignedSpecialized.icon,
-          labelKey: `worker.${(assignedSpecialized.label || '').toLowerCase().replace(/[^a-z]/g, '')}`,
-          fallbackLabel: assignedSpecialized.label,
-        };
-        if (jobsIdx !== -1) {
-          links.splice(jobsIdx + 1, 0, specItem);
-        } else {
-          links.push(specItem);
-        }
+        links = links.map((l) =>
+          l.path === '/worker/jobs'
+            ? {
+                path: assignedSpecialized.path,
+                menuKey: 'jobs',
+                icon: assignedSpecialized.icon,
+                labelKey: `worker.${(assignedSpecialized.label || '').toLowerCase().replace(/[^a-z]/g, '')}`,
+                fallbackLabel: assignedSpecialized.label,
+              }
+            : l
+        );
       }
     } catch (_) {}
   }
@@ -548,15 +439,7 @@ const Sidebar = ({ panel, drawerOnly = false, inlineDesktop = false, isDrawerOpe
               to={link.path}
               end={link.end}
               onClick={onCloseDrawer}
-              className={({ isActive }) => {
-                let effectiveActive = isActive;
-                if (link.path.includes('?')) {
-                  effectiveActive = `${location.pathname}${location.search}` === link.path;
-                } else if (link.path === '/worker/jobs' && location.search === '?tab=myJuniors') {
-                  effectiveActive = false;
-                }
-                return `sidebar-link ${effectiveActive ? 'sidebar-link-active' : ''}`;
-              }}
+              className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`}
             >
               <span className="sidebar-link-icon">{link.icon}</span>
               <span className="sidebar-link-text">{t(link.labelKey, link.fallbackLabel || link.labelKey)}</span>

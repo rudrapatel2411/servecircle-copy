@@ -370,23 +370,11 @@ const FoodPremiumFlow = () => {
         {/* Top Back Navigation */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <button
+            type="button"
             onClick={handleBack}
-            className="btn"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: 'white',
-              border: '1px solid #e2e8f0',
-              padding: '10px 18px',
-              borderRadius: '12px',
-              fontWeight: 700,
-              color: 'var(--navy-800)',
-              cursor: 'pointer',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.04)'
-            }}
+            className="sb gl sm sz-s"
           >
-            <HiOutlineArrowLeft size={18} />
+            <HiOutlineArrowLeft size={16} />
             {step === 1 ? 'Back to Food & Kitchen Hub' : 'Previous Step'}
           </button>
         </div>
@@ -444,13 +432,10 @@ const FoodPremiumFlow = () => {
         </div>
 
         {/* 2-Step Progress Indicator */}
-        <div style={{
-          background: 'white',
-          border: '1px solid #e2e8f0',
-          borderRadius: '20px',
+        <div className="gl gl-static" style={{
+          borderRadius: '22px',
           padding: '16px 24px',
-          marginBottom: '28px',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
+          marginBottom: '26px',
         }}>
           <div className="sc-responsive-2col" style={{ position: 'relative' }}>
             {[
@@ -1199,65 +1184,33 @@ const FoodPremiumFlow = () => {
           </div>
         )}
 
-        {/* BOTTOM FLOATING ACTION BAR */}
-        <div style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          background: 'white',
-          borderTop: '1px solid #e2e8f0',
-          padding: '16px 24px',
-          display: 'flex',
-          justifyContent: 'center',
-          boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
-          zIndex: 100
-        }}>
-          <div style={{ width: '100%', maxWidth: '920px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* BOTTOM FLOATING GLASS ACTION BAR */}
+        <div className="sc-flow-footer">
+          <div style={{ width: '100%', maxWidth: '920px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Total (Incl. Taxes)</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: theme.color }}>₹{currentTotal()}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--ink-2, #4E5F85)', fontWeight: 700 }}>Total (Incl. Taxes)</div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--navy, #0B1E4F)' }}>₹{currentTotal()}</div>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px' }}>
+            <div style={{ display: 'flex', gap: '10px' }}>
               <button
+                type="button"
                 onClick={handleBack}
-                className="btn"
-                style={{
-                  background: '#f1f5f9',
-                  color: '#475569',
-                  padding: '12px 20px',
-                  borderRadius: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  border: 'none'
-                }}
+                className="sb gl sm sz-s"
               >
                 {step === 1 ? 'Cancel' : 'Back'}
               </button>
 
               <button
+                type="button"
                 onClick={handleNext}
                 disabled={loading}
-                className="btn"
-                style={{
-                  background: theme.gradient,
-                  color: 'white',
-                  padding: '12px 28px',
-                  borderRadius: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  border: 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: `0 4px 14px ${theme.color}44`
-                }}
+                className="pb sz-s"
               >
                 {loading ? 'Processing...' : step === 1 ? (
-                  <>Continue to Schedule <HiOutlineArrowRight size={18} /></>
+                  <>Continue to Schedule <HiOutlineArrowRight size={16} /></>
                 ) : (
-                  <>Confirm & Book <HiOutlineCheckCircle size={18} /></>
+                  <>Confirm &amp; Book <HiOutlineCheckCircle size={16} /></>
                 )}
               </button>
             </div>

@@ -6,6 +6,7 @@ import {
  HiOutlineShieldCheck, HiOutlineCheckCircle, HiOutlineInbox,
  HiOutlineGlobeAmericas, HiOutlineBuildingOffice
 } from 'react-icons/hi2';
+import { AlertBanner, IconTile } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -59,29 +60,29 @@ const GroupBooking = () => {
  if (isSubmitted) {
  return (
  <div className="page-content">
- <div className="booking-success" style={{ maxWidth: '600px', margin: '40px auto' }}>
- <div className="success-icon-wrap">
- <HiOutlineCheckCircle className="success-icon" style={{ fontSize: '4.5rem' }} />
+ <div className="gl gl-static booking-success" style={{ maxWidth: '620px', margin: '36px auto', padding: '32px 24px', borderRadius: '28px' }}>
+ <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+ <IconTile icon={HiOutlineCheckCircle} tone="ok" size="lg" />
  </div>
- <h2>Society Group Booking Requested! </h2>
- <p>We have received your coordinated request for <strong>{societyName}</strong>.</p>
+ <h2 style={{ color: 'var(--navy, #0B1E4F)' }}>Society Group Booking Requested!</h2>
+ <p style={{ color: 'var(--ink-2, #4E5F85)' }}>We have received your coordinated request for <strong>{societyName}</strong>.</p>
  
- <div className="success-details" style={{ width: '100%' }}>
+ <div className="sk success-details" style={{ width: '100%', borderRadius: '20px', padding: '16px' }}>
  <div className="success-row"><HiOutlineBuildingOffice /> <span>Society: {societyName}</span></div>
  <div className="success-row"><HiOutlineUserGroup /> <span>Participating Flats: {flatCount} Homes</span></div>
  <div className="success-row"><HiOutlineSparkles /> <span>Service: {selectedService.name}</span></div>
  <div className="success-row"><HiOutlineCurrencyRupee /> <span>Coordinated Price: ₹{pricePerFlat}/flat (Total: ₹{totalAmount})</span></div>
- <div className="success-row" style={{ color: 'var(--success)', fontWeight: 700 }}><HiOutlineCheckCircle /> <span>Group Savings: ₹{totalSavings} ({discountPercent}% off!)</span></div>
- <div className="success-row" style={{ color: 'var(--blue)' }}><HiOutlineGlobeAmericas /> <span>Eco-Impact: Saves ~{travelKmSaved}km of worker commuting!</span></div>
+ <div className="success-row" style={{ color: '#1F6A4A', fontWeight: 700 }}><HiOutlineCheckCircle /> <span>Group Savings: ₹{totalSavings} ({discountPercent}% off!)</span></div>
+ <div className="success-row" style={{ color: 'var(--primary, #1646D6)' }}><HiOutlineGlobeAmericas /> <span>Eco-Impact: Saves ~{travelKmSaved}km of worker commuting!</span></div>
  </div>
 
  <p className="success-note">Group Request ID: <strong>#SC-GRP-{Math.floor(1000 + Math.random() * 9000)}</strong></p>
- <p style={{ fontSize: '0.85rem', color: 'var(--gray-500)', marginBottom: '24px' }}>
+ <p style={{ fontSize: '0.85rem', color: 'var(--ink-2, #4E5F85)', marginBottom: '20px' }}>
  Our B2B Operations Manager will contact you and your society coordinator within 2 hours to confirm the scheduling slots.
  </p>
 
  <div className="success-actions">
- <button className="btn btn-primary" onClick={() => setIsSubmitted(false)}>Submit Another Request</button>
+ <button type="button" className="pb" onClick={() => setIsSubmitted(false)}>Submit Another Request</button>
  </div>
  </div>
  </div>
@@ -103,8 +104,8 @@ const GroupBooking = () => {
  <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
  
  {/* Discount Calculator Card */}
- <div className="card" style={{ padding: '28px', border: '1px solid var(--glass-edge)' }}>
- <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '20px' }}>Interactive Coordinated Group Calculator</h3>
+ <div className="gl gl-static" style={{ padding: '26px', borderRadius: '26px' }}>
+ <h3 style={{ fontSize: '1.2rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '20px' }}>Interactive Coordinated Group Calculator</h3>
  
  <div className="dashboard-grid sc-responsive-2col" style={{ marginBottom: '24px' }}>
  <div className="input-group" style={{ marginBottom: 0 }}>
@@ -173,42 +174,24 @@ const GroupBooking = () => {
 
  {/* Eco impact badge */}
  {flatCount > 1 && (
- <div style={{
- marginTop: '20px',
- display: 'flex',
- alignItems: 'center',
- gap: '12px',
- padding: '12px 16px',
- background: 'rgba(16,185,129,0.06)',
- border: '1px solid rgba(16,185,129,0.15)',
- borderRadius: 'var(--radius-md)',
- color: 'var(--blue-deep)',
- fontSize: '0.8rem'
- }}>
- <HiOutlineGlobeAmericas style={{ fontSize: '1.6rem', flexShrink: 0 }} />
- <span>
- <strong>Green Move!</strong> Booking {flatCount} flat services together saves approximately <strong>{travelKmSaved}km</strong> of worker travel distance, reducing carbon emissions in your local community!
- </span>
+ <div style={{ marginTop: '18px' }}>
+ <AlertBanner
+ tone="ok"
+ icon={HiOutlineGlobeAmericas}
+ title="Green Move!"
+ message={`Booking ${flatCount} flat services together saves approximately ${travelKmSaved}km of worker travel distance, reducing carbon emissions in your local community!`}
+ />
  </div>
  )}
  </div>
 
  {/* Group booking request form */}
- <div className="card" style={{ padding: '28px', border: '1px solid var(--glass-edge)' }}>
- <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '20px' }}>Request a Group Booking Slots</h3>
+ <div className="gl gl-static" style={{ padding: '26px', borderRadius: '26px' }}>
+ <h3 style={{ fontSize: '1.2rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '20px' }}>Request Group Booking Slots</h3>
 
  {errorMessage && (
- <div style={{
- padding: '10px 14px',
- background: 'rgba(239, 68, 68, 0.1)',
- border: '1px solid var(--danger)',
- borderRadius: 'var(--radius-md)',
- color: 'var(--danger)',
- fontSize: '0.85rem',
- fontWeight: 600,
- marginBottom: '16px'
- }}>
- {errorMessage}
+ <div style={{ marginBottom: '16px' }}>
+ <AlertBanner tone="er" message={errorMessage} />
  </div>
  )}
  
@@ -267,7 +250,7 @@ const GroupBooking = () => {
  />
  </div>
 
- <button type="submit" className="btn btn-primary" style={{ padding: '14px', width: '100%', fontSize: '1rem' }}>
+ <button type="submit" className="pb" style={{ width: '100%' }}>
  Submit Coordinated Request
  </button>
  </form>
@@ -276,33 +259,33 @@ const GroupBooking = () => {
  </div>
 
  {/* Right Side: Informational blocks */}
- <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+ <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
  
- <div className="card" style={{ padding: '24px', border: '1px solid var(--glass-edge)' }}>
- <h3 style={{ fontSize: '1.05rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '16px' }}>Progressive Discounts</h3>
- <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
- <div style={{ display: 'flex', justifySpace: 'between', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.45)', border: '1px solid rgba(22, 70, 214, 0.08)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem' }}>
+ <div className="gl gl-static" style={{ padding: '24px', borderRadius: '26px' }}>
+ <h3 style={{ fontSize: '1.08rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '14px' }}>Progressive Discounts</h3>
+ <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+ <div className="sk" style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '14px', fontSize: '0.85rem' }}>
  <span>1 Flat (Solo Booking)</span>
- <span style={{ fontWeight: 700, color: 'var(--gray-500)' }}>Standard pricing</span>
+ <span style={{ fontWeight: 700, color: 'var(--ink-2, #4E5F85)' }}>Standard pricing</span>
  </div>
- <div style={{ display: 'flex', justifySpace: 'between', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.12)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600 }}>
+ <div className="gl gl-static al ok" style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '14px', fontSize: '0.85rem', fontWeight: 700 }}>
  <span>2 - 5 Flats Block</span>
- <span style={{ color: 'var(--success)' }}>10% discount</span>
+ <span style={{ color: '#1F6A4A' }}>10% discount</span>
  </div>
- <div style={{ display: 'flex', justifySpace: 'between', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.12)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600 }}>
+ <div className="gl gl-static al ok" style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '14px', fontSize: '0.85rem', fontWeight: 700 }}>
  <span>6 - 10 Flats Block</span>
- <span style={{ color: 'var(--success)' }}>15% discount</span>
+ <span style={{ color: '#1F6A4A' }}>15% discount</span>
  </div>
- <div style={{ display: 'flex', justifySpace: 'between', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.12)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600 }}>
+ <div className="gl gl-static al ok" style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '14px', fontSize: '0.85rem', fontWeight: 700 }}>
  <span>11+ Flats Block</span>
- <span style={{ color: 'var(--success)' }}>20% discount</span>
+ <span style={{ color: '#1F6A4A' }}>20% discount</span>
  </div>
  </div>
  </div>
 
- <div className="card" style={{ padding: '24px', border: '1px solid var(--glass-edge)', background: 'var(--gray-50)' }}>
- <h3 style={{ fontSize: '1.05rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '12px' }}>How does it work?</h3>
- <ol style={{ paddingLeft: '20px', fontSize: '0.8rem', color: 'var(--gray-600)', display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.5 }}>
+ <div className="gl gl-static" style={{ padding: '24px', borderRadius: '26px' }}>
+ <h3 style={{ fontSize: '1.08rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '12px' }}>How does it work?</h3>
+ <ol style={{ paddingLeft: '20px', fontSize: '0.84rem', color: 'var(--ink-2, #4E5F85)', display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.5 }}>
  <li><strong>Gather Interest</strong>: Discuss with neighbors in your WhatsApp group or society meet.</li>
  <li><strong>Calculate Savings</strong>: Enter the flat count here to see the discounted rate per flat.</li>
  <li><strong>Submit Request</strong>: The society coordinator submits this request form.</li>

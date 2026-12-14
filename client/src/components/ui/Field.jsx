@@ -1,21 +1,43 @@
 import React from 'react';
+import { HiOutlineCheck, HiOutlineExclamationTriangle, HiOutlineXMark } from 'react-icons/hi2';
 
-export function Field({ label, error, children, className = '', style = {}, ...rest }) {
+export function Field({
+  label,
+  error,
+  helper,
+  success,
+  disabled = false,
+  icon = null,
+  trailing = null,
+  onClear = null,
+  className = '',
+  wrapperClassName = '',
+  style = {},
+  children,
+  ...rest
+}) {
+  const stateCls = disabled ? 'dis' : error ? 'er' : success ? 'ok' : '';
+  const helperTone = error ? 'er' : success ? 'ok' : '';
+  const helperMsg = error || (typeof success === 'string' ? success : '') || helper;
+
   return (
-    <div className={`field-wrapper ${className}`} style={{ display: 'flex', flexDirection: 'column', gap: '6px', ...style }} {...rest}>
-      {label ? (
-        <label style={{ fontSize: '13px', fontWeight: 500, color: 'var(--ink2)' }}>
-          {label}
-        </label>
-      ) : null}
-      <div className="sunken" style={{ display: 'flex', alignItems: 'center', width: '100%', overflow: 'hidden' }}>
+    <div className={className} style={style} {...rest}>
+      {label ? <span className="lb">{label}</span> : null}
+      <div className={`fw ${stateCls} ${wrapperClassName}`.trim()}>
+        {icon}
         {children}
+        {onClear && (
+          <button type="button" className="xb" onClick={onClear} aria-label="Clear">
+            <HiOutlineXMark className="ti" />
+          </button>
+        )}
+        {trailing || (error ? (
+          <span className="tr"><HiOutlineExclamationTriangle className="ti" /></span>
+        ) : success ? (
+          <span className="tr"><HiOutlineCheck className="ti" /></span>
+        ) : null)}
       </div>
-      {error ? (
-        <span style={{ fontSize: '12px', color: 'var(--ink)', opacity: 0.8 }}>
-          {error}
-        </span>
-      ) : null}
+      {helperMsg ? <div className={`hp ${helperTone}`}>{helperMsg}</div> : null}
     </div>
   );
 }

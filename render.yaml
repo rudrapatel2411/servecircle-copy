@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: servecircle-api
+    runtime: node
+    plan: free
+    rootDir: server
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false

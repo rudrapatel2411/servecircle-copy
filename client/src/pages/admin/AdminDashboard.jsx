@@ -10,7 +10,7 @@ import {
 } from 'react-icons/hi2';
 import { fetchAdminAnalytics, fetchAdminBookings } from '../../utils/bookingApi';
 import { playAlertSound, subscribeRealtimeEvent, triggerAlertVibration } from '../../utils/realtimeClient';
-import { SkeletonTable } from '../../components/ui';
+import { AlertBanner, SkeletonTable } from '../../components/ui';
 import '../Dashboard.css';
 
 const AdminDashboard = () => {
@@ -96,27 +96,27 @@ const AdminDashboard = () => {
           <p className="page-subtitle">Platform operations overview, live worker presence, and booking dispatch.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Link to="/admin/bookings" className="btn btn-primary btn-sm">
-            Operations & Matching Hub →
+          <Link to="/admin/bookings" className="pb sz-s" style={{ textDecoration: 'none' }}>
+            Operations &amp; Matching Hub →
           </Link>
         </div>
       </div>
 
       {pendingEmergencies.length > 0 && (
         <div
-          className="card"
+          className="gl gl-static"
           style={{
             padding: '18px 20px',
-            background: '#fef2f2',
-            border: '1.5px solid #fca5a5',
-            borderRadius: '18px',
+            background: 'linear-gradient(155deg, rgba(254, 242, 242, 0.85), rgba(255, 255, 255, 0.72))',
+            borderColor: 'rgba(224, 53, 43, 0.3)',
+            borderRadius: '22px',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-            <strong style={{ color: '#991b1b', fontSize: '1rem' }}>
+            <strong style={{ color: 'var(--emg)', fontSize: '1rem' }}>
               🚨 Incoming Emergency Orders ({pendingEmergencies.length} Waiting for Admin Dispatch)
             </strong>
-            <Link to="/admin/bookings" className="btn btn-primary btn-sm" style={{ background: '#dc2626', borderColor: '#dc2626' }}>
+            <Link to="/admin/bookings" className="pb sos sz-s" style={{ textDecoration: 'none' }}>
               Open Emergency Console →
             </Link>
           </div>
@@ -124,10 +124,10 @@ const AdminDashboard = () => {
             {pendingEmergencies.map((em) => (
               <div
                 key={em.id}
+                className="sk"
                 style={{
-                  background: '#ffffff',
-                  border: '1px solid #fecaca',
-                  borderRadius: '12px',
+                  border: '1px solid rgba(224, 53, 43, 0.22)',
+                  borderRadius: '14px',
                   padding: '12px 14px',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -136,20 +136,20 @@ const AdminDashboard = () => {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, color: '#b91c1c', fontSize: '0.86rem' }}>
+                  <div style={{ fontWeight: 800, color: 'var(--emg)', fontSize: '0.86rem' }}>
                     {em.bookingCode} · {em.emergencyScenario || em.service?.name}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#334155', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink)', marginTop: '2px' }}>
                     <strong>{em.customer?.fullName}</strong> {em.customer?.phone ? `· ${em.customer.phone}` : ''}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {em.address}
                   </div>
                 </div>
                 <Link
                   to={`/admin/bookings?bookingId=${encodeURIComponent(em.id)}`}
-                  className="btn btn-primary btn-sm"
-                  style={{ background: '#dc2626', borderColor: '#dc2626', whiteSpace: 'nowrap', textDecoration: 'none' }}
+                  className="pb sos sz-s"
+                  style={{ whiteSpace: 'nowrap', textDecoration: 'none' }}
                 >
                   View Workers &amp; Send →
                 </Link>
@@ -197,7 +197,7 @@ const AdminDashboard = () => {
           <SkeletonTable rows={5} columns={5} />
         ) : (
           <div className="sc-table-scroll">
-            <table className="data-table">
+            <table className="data-table sc-table-cards">
             <thead>
               <tr>
                 <th>Code</th>
@@ -211,12 +211,12 @@ const AdminDashboard = () => {
             <tbody>
               {recentBookings.map((b) => (
                 <tr key={b.id}>
-                  <td><strong>{b.bookingCode}</strong></td>
-                  <td>{b.bookingMode}</td>
-                  <td>{b.service?.name}</td>
-                  <td>{b.customer?.fullName}</td>
-                  <td>{b.assignedWorker?.user?.fullName || 'Matching'}</td>
-                  <td><span className="badge badge-primary">{b.status}</span></td>
+                  <td data-label="Code"><strong>{b.bookingCode}</strong></td>
+                  <td data-label="Mode">{b.bookingMode}</td>
+                  <td data-label="Service">{b.service?.name}</td>
+                  <td data-label="Customer">{b.customer?.fullName}</td>
+                  <td data-label="Worker">{b.assignedWorker?.user?.fullName || 'Matching'}</td>
+                  <td data-label="Status"><span className="pl pill s-in">{b.status}</span></td>
                 </tr>
               ))}
               {recentBookings.length === 0 && (

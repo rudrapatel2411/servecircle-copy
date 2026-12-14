@@ -28,11 +28,16 @@
 }
 
 .lp-kicker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  background: rgba(22, 70, 214, 0.1);
+  border: 1px solid rgba(22, 70, 214, 0.18);
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: #1646D6;
   margin-bottom: 14px;
 }
@@ -40,7 +45,7 @@
 .lp-h1 {
   font-family: Outfit, Inter, sans-serif;
   font-size: clamp(2.25rem, 4vw, 3.35rem);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.08;
   letter-spacing: -0.03em;
   color: #0B1E4F;
@@ -58,60 +63,80 @@
 .lp-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .lp-btn-primary {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 13px 26px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #4C86FF, #1646D6);
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 26px;
+  border-radius: 9999px;
+  background: linear-gradient(155deg, #2758E8, #1646D6);
   color: #ffffff;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   text-decoration: none;
-  box-shadow: 0 12px 24px -8px rgba(22, 70, 214, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.35),
+    0 16px 28px -12px rgba(22, 70, 214, 0.45);
+  transition: transform 0.28s cubic-bezier(.22, .68, .36, 1.3), box-shadow 0.25s ease, filter 0.2s ease;
 }
 
-.lp-btn-primary:hover {
-  transform: scale(1.04);
+@media (hover: hover) {
+  .lp-btn-primary:hover {
+    transform: translateY(-1px) scale(1.03);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+      0 20px 36px -12px rgba(22, 70, 214, 0.55);
+  }
 }
 
 .lp-btn-ghost {
   display: inline-flex;
   align-items: center;
-  padding: 12px 24px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 9999px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1.25px solid rgba(255, 255, 255, 0.88);
   color: #0B1E4F;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   text-decoration: none;
-  box-shadow: 0 8px 20px -10px rgba(22, 70, 214, 0.22);
-  transition: transform 0.28s, background 0.25s, color 0.25s;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    0 12px 26px -14px rgba(11, 30, 79, 0.14);
+  transition: transform 0.28s cubic-bezier(.22, .68, .36, 1.3), background 0.25s, color 0.25s;
 }
 
-.lp-btn-ghost:hover {
-  transform: scale(1.04);
-  background: #ffffff;
-  color: #1646D6;
+@media (hover: hover) {
+  .lp-btn-ghost:hover {
+    transform: scale(1.03);
+    color: #1646D6;
+  }
 }
 
 /* ── Light Relationship Diagram Graphic ───────────────────────────────────── */
 .lp-diagram-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+  backdrop-filter: blur(36px) saturate(165%);
+  -webkit-backdrop-filter: blur(36px) saturate(165%);
+  border: 1.25px solid rgba(255, 255, 255, 0.88);
   border-radius: 30px;
   padding: 24px;
-  box-shadow: 0 22px 48px -18px rgba(22, 70, 214, 0.24), inset 0 1px 0 #ffffff;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(11, 30, 79, 0.04),
+    0 24px 52px -22px rgba(11, 30, 79, 0.16);
   min-height: 390px;
   display: flex;
   flex-direction: column;
@@ -310,12 +335,15 @@
 }
 
 .lp-flow-step {
-  background: rgba(255, 255, 255, 0.64);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  border: 1.25px solid rgba(255, 255, 255, 0.88);
+  border-radius: 26px;
   padding: 22px;
-  box-shadow: 0 12px 28px -14px rgba(22, 70, 214, 0.22);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    0 18px 36px -20px rgba(11, 30, 79, 0.14);
 }
 
 .lp-step-num {
@@ -363,18 +391,25 @@
   align-items: center;
   gap: 14px;
   padding: 18px 20px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.64);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 12px 26px -14px rgba(22, 70, 214, 0.22);
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  border: 1.25px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    0 14px 30px -16px rgba(11, 30, 79, 0.13);
   text-decoration: none;
-  transition: transform 0.25s, background 0.25s;
+  transition: transform 0.25s cubic-bezier(.22, .68, .36, 1.3), box-shadow 0.25s ease;
 }
 
-.lp-hub-tile:hover {
-  transform: scale(1.025);
-  background: rgba(255, 255, 255, 0.88);
+@media (hover: hover) {
+  .lp-hub-tile:hover {
+    transform: scale(1.024);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+      0 20px 38px -16px rgba(22, 70, 214, 0.22);
+  }
 }
 
 .lp-hub-ico {
@@ -478,14 +513,25 @@
   }
   .lp-btn-primary,
   .lp-btn-ghost {
-    padding: 10px 18px;
-    font-size: 0.84rem;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 0.85rem;
     white-space: nowrap;
   }
   .lp-diagram-card {
     padding: 14px;
-    border-radius: 20px;
-    min-height: 340px;
+    border-radius: 22px;
+    min-height: 315px;
+  }
+  .lp-flow-svg {
+    top: 12px;
+    height: 235px;
+  }
+  .lp-center-sc {
+    top: 90px;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
   }
   .lp-node {
     padding: 6px 10px 6px 8px;
@@ -499,18 +545,45 @@
     border-radius: 9px;
   }
   .lp-node-text strong {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
   .lp-node-text small {
-    font-size: 0.64rem;
+    font-size: 0.63rem;
   }
+  .lp-node-homes { top: 18px; left: 10px; }
+  .lp-node-workers { top: 18px; right: 10px; }
+  .lp-node-societies { top: 178px; }
+  .lp-diagram-caption {
+    margin-top: 222px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+  .lp-hubs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lp-hub-tile {
+    padding: 14px 12px;
+    border-radius: 18px;
+    gap: 10px;
+  }
+  .lp-hub-ico {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+    border-radius: 11px;
+  }
+  .lp-hub-tile strong {
+    font-size: 0.84rem;
+  }
+  .lp-hub-tile span {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 350px) {
   .lp-hubs-grid {
     grid-template-columns: 1fr;
   }
-  .lp-hub-tile {
-    padding: 14px;
-    border-radius: 16px;
-  }
-  .lp-node-homes { left: 10px; }
-  .lp-node-workers { right: 10px; }
 }

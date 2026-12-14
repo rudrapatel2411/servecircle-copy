@@ -910,65 +910,49 @@ const TravelCommuteHub = () => {
       </div>
 
       {/* ── 4. Ride Safety Shield & Emergency Desk ── */}
-      <div className="glass" style={{
-        background: 'linear-gradient(135deg, var(--ink) 0%, var(--ink) 100%)',
-        color: '#ffffff', padding: '30px',
-        borderRadius: '26px',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4)',
-        marginBottom: '40px'
+      <div className="gl gl-static" style={{
+        padding: '28px',
+        borderRadius: '28px',
+        marginBottom: '36px',
+        borderLeft: '4px solid #E0352B',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '10px', color: '#ffffff' }}>
-              <span style={{ background: 'var(--blue)', color: 'white', padding: '6px', borderRadius: '50%', display: 'flex' }}>
-                <HiOutlineShieldCheck size={24} />
+          <div style={{ flex: '1 1 280px' }}>
+            <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--navy, #0B1E4F)' }}>
+              <span style={{ background: 'rgba(22, 70, 214, 0.12)', color: 'var(--primary, #1646D6)', padding: '8px', borderRadius: '50%', display: 'flex' }}>
+                <HiOutlineShieldCheck size={22} />
               </span>
-              <span style={{ color: '#ffffff', letterSpacing: '-0.01em' }}>
+              <span style={{ letterSpacing: '-0.01em' }}>
                 {t('travelCommuteExt.safetyShield', 'ServeCircle Safety Shield™')}
               </span>
             </h3>
-            <p style={{ margin: '8px 0 0 0', fontSize: '0.9rem', color: 'var(--glass-edge)' }}>
+            <p style={{ margin: '8px 0 0 0', fontSize: '0.9rem', color: 'var(--ink-2, #4E5F85)' }}>
               {t('travelCommuteExt.safetyDesc', '24/7 Rapid Response emergency desk, police SOS bridge, encrypted location sharing, and background-verified chauffeurs.')}
             </p>
           </div>
           <button
             type="button"
-            className="btn"
-            style={{
-              background: 'var(--status-danger-text)',
-              color: '#ffffff',
-              fontWeight: 900,
-              border: 'none',
-              padding: '12px 24px',
-              borderRadius: '30px',
-              fontSize: '0.92rem',
-              boxShadow: '0 4px 14px rgba(239, 68, 68, 0.45)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'transform 0.15s ease'
-            }}
+            className="pb sos"
             onClick={handleTriggerSos}
           >
-             {t('travelCommuteExt.sosAlert', 'SOS Alert')}
+            {t('travelCommuteExt.sosAlert', 'SOS Alert')}
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '20px' }}>
-          <div style={{ flex: 1, minWidth: '200px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '12px', padding: '16px' }}>
-            <h4 style={{ margin: '0 0 8px 0', fontSize: '0.9rem', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}>
-              <HiOutlineMapPin /> {t('travelCommuteExt.liveGps', 'Live GPS Monitored')}
+        <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '20px' }}>
+          <div className="sk" style={{ flex: 1, minWidth: '210px', borderRadius: '18px', padding: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '0.92rem', color: 'var(--navy, #0B1E4F)', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}>
+              <HiOutlineMapPin style={{ color: 'var(--primary, #1646D6)' }} /> {t('travelCommuteExt.liveGps', 'Live GPS Monitored')}
             </h4>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--glass-edge)', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-2, #4E5F85)', lineHeight: 1.5 }}>
               Every trip is actively monitored from our central control room to ensure you stay on route.
             </p>
           </div>
-          <div style={{ flex: 1, minWidth: '200px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '12px', padding: '16px' }}>
-            <h4 style={{ margin: '0 0 8px 0', fontSize: '0.9rem', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}>
-              <HiOutlinePaperAirplane /> {t('travelCommuteExt.shareTrip', 'Share Live Trip')}
+          <div className="sk" style={{ flex: 1, minWidth: '210px', borderRadius: '18px', padding: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '0.92rem', color: 'var(--navy, #0B1E4F)', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}>
+              <HiOutlinePaperAirplane style={{ color: 'var(--primary, #1646D6)' }} /> {t('travelCommuteExt.shareTrip', 'Share Live Trip')}
             </h4>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--glass-edge)', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-2, #4E5F85)', lineHeight: 1.5 }}>
               Share a live tracking link with your family via WhatsApp so they know exactly where you are.
             </p>
           </div>
@@ -977,29 +961,15 @@ const TravelCommuteHub = () => {
 
       {/* ── 5. Rapid Response Emergency Assistance Modal ── */}
       {showSosModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          background: 'rgba(15, 23, 42, 0.8)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '16px'
-        }}>
-          <div style={{
-            background: '#FFFFFF',
-            borderRadius: '26px',
+        <div className="ov" style={{ zIndex: 9999, padding: '16px' }}>
+          <div className="gl gl-modal" style={{
+            borderRadius: '28px',
             maxWidth: '500px',
             width: '100%',
-            padding: '28px',
-            border: '1px solid rgba(22, 70, 214, 0.1)',
-            boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35)',
-            borderTop: '6px solid var(--status-danger-text)'
+            padding: '26px',
+            borderTop: '4px solid #E0352B',
+            maxHeight: '90dvh',
+            overflowY: 'auto',
           }}>
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
@@ -1088,66 +1058,31 @@ const TravelCommuteHub = () => {
               {/* 1. Call Police (112) */}
               <a 
                 href="tel:112"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  background: 'var(--status-danger-text)',
-                  color: 'white',
-                  textDecoration: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 900,
-                  fontSize: '0.92rem',
-                  boxShadow: '0 4px 10px rgba(239, 68, 68, 0.3)'
-                }}
+                className="pb sos"
+                style={{ width: '100%', textDecoration: 'none' }}
               >
-                <HiOutlinePhone size={20} /> Call Police &amp; National Emergency (112)
+                <HiOutlinePhone size={18} /> Call Police &amp; National Emergency (112)
               </a>
 
               {/* 2. Call ServeCircle 24/7 Desk */}
               <a 
                 href="tel:1800233911"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  background: 'var(--accent-teal-text)',
-                  color: 'white',
-                  textDecoration: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 900,
-                  fontSize: '0.92rem'
-                }}
+                className="pb"
+                style={{ width: '100%', textDecoration: 'none' }}
               >
-                <HiOutlinePhone size={20} /> Call ServeCircle 24/7 Safety Desk (1800-233-911)
+                <HiOutlinePhone size={18} /> Call ServeCircle 24/7 Safety Desk (1800-233-911)
               </a>
 
               {/* 3. Send WhatsApp SOS to Family */}
               <button
                 type="button"
+                className="pb gn"
+                style={{ width: '100%' }}
                 onClick={() => {
                   const msg = encodeURIComponent(
                     ` EMERGENCY ALERT! I have triggered an emergency SOS from ServeCircle Ride Safety Shield.\n\nMy live location: https://maps.google.com/?q=${realCoords.lat},${realCoords.lng}\nSecurity Status: Rapid Response Alert Active. Please track and assist immediately!`
                   );
                   window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener,noreferrer');
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  background: 'var(--status-success-text)',
-                  color: 'white',
-                  border: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 800,
-                  fontSize: '0.88rem',
-                  cursor: 'pointer'
                 }}
               >
                 <HiOutlinePaperAirplane size={18} /> Send Instant WhatsApp SOS to Family / Contacts

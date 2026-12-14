@@ -18,15 +18,15 @@ import '../Dashboard.css';
 import './CustomerPages.css';
 
 const categoryMeta = {
-  'home-repairs': { nameKey: 'categories.homeRepairs', descKey: 'categories.homeRepairsDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80' },
-  'vehicle-services': { nameKey: 'categories.vehicleServices', descKey: 'categories.vehicleServicesDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=400&q=80' },
-  'cleaning': { nameKey: 'categories.cleaning', descKey: 'categories.cleaningDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80' },
-  'home-it': { nameKey: 'categories.homeIT', descKey: 'categories.homeITDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=400&q=80' },
-  'care-family': { nameKey: 'categories.careFamily', descKey: 'categories.careFamilyDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=400&q=80' },
-  'utility-daily': { nameKey: 'categories.utilityDaily', descKey: 'categories.utilityDailyDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=400&q=80' },
-  'learning-support': { nameKey: 'categories.learningSupport', descKey: 'categories.learningSupportDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=400&q=80' },
-  'property-services': { nameKey: 'categories.propertyServices', descKey: 'categories.propertyServicesDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=400&q=80' },
-  'festive-seasonal': { nameKey: 'categories.festiveSeasonal', descKey: 'categories.festiveSeasonalDesc', color: 'var(--blue)', image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=400&q=80' }
+  'home-repairs': { nameKey: 'categories.homeRepairs', descKey: 'categories.homeRepairsDesc', color: 'var(--blue)', image: '/ac-repair-uploaded.png' },
+  'vehicle-services': { nameKey: 'categories.vehicleServices', descKey: 'categories.vehicleServicesDesc', color: 'var(--blue)', image: '/car-wash-uploaded.png' },
+  'cleaning': { nameKey: 'categories.cleaning', descKey: 'categories.cleaningDesc', color: 'var(--blue)', image: '/sofa-cleaning-uploaded.jpg' },
+  'home-it': { nameKey: 'categories.homeIT', descKey: 'categories.homeITDesc', color: 'var(--blue)', image: '/wifi-setup-uploaded.jpg' },
+  'care-family': { nameKey: 'categories.careFamily', descKey: 'categories.careFamilyDesc', color: 'var(--blue)', image: '/elder-care-uploaded.jpg' },
+  'utility-daily': { nameKey: 'categories.utilityDaily', descKey: 'categories.utilityDailyDesc', color: 'var(--blue)', image: '/ironing-help-uploaded.jpg' },
+  'learning-support': { nameKey: 'categories.learningSupport', descKey: 'categories.learningSupportDesc', color: 'var(--blue)', image: '/home-tuition-uploaded.jpg' },
+  'property-services': { nameKey: 'categories.propertyServices', descKey: 'categories.propertyServicesDesc', color: 'var(--blue)', image: '/tenant-ready-uploaded.jpg' },
+  'festive-seasonal': { nameKey: 'categories.festiveSeasonal', descKey: 'categories.festiveSeasonalDesc', color: 'var(--blue)', image: '/diwali-prep-uploaded.png' }
 };
 
 const CategoryHub = () => {

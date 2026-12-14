@@ -9,11 +9,14 @@ import {
   HiOutlineShieldCheck, HiOutlineSparkles
 } from 'react-icons/hi2';
 import {
+  AlertBanner,
+  BookingTimeline,
   GlassCard,
-  PrimaryButton,
-  StatusPill,
   IconTile,
-  GlassButton
+  PrimaryButton,
+  RatingStars,
+  SegmentedTabs,
+  StatusPill,
 } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
@@ -75,191 +78,138 @@ const ServiceDetail = () => {
       
       {/* Custom Toast Notification */}
       {toastMessage && (
-        <div style={{
-          position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)', zIndex: 100000,
-          background: 'rgba(255, 255, 255, 0.92)', border: '1px solid rgba(255, 255, 255, 0.95)',
-          borderLeft: '4px solid #B64D47',
-          padding: '14px 24px', borderRadius: '20px', boxShadow: '0 20px 48px -12px rgba(22, 70, 214, 0.28)',
-          backdropFilter: 'blur(18px) saturate(150%)',
-          display: 'flex', alignItems: 'center', gap: '12px',
-        }}>
-          <span className="pill s-bad" style={{ fontWeight: 800 }}>!</span>
-          <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--ink)' }}>{toastMessage}</span>
+        <div className="tc" style={{ top: '24px' }}>
+          <div className="gl ts show" role="status">
+            <span className="dt er" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
-      
+
       {/* Back Button */}
-      <Link to={`/customer/services/${category}`} className="glass-sm" style={{
-        display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 22px', borderRadius: '999px',
-        color: 'var(--ink)', fontWeight: 600, fontSize: '0.85rem',
-        textDecoration: 'none', marginBottom: '22px', width: 'fit-content'
-      }}>
+      <Link to={`/customer/services/${category}`} className="sb gl sm sz-s" style={{ marginBottom: '20px', textDecoration: 'none' }}>
         <HiOutlineArrowLeft /> {t('serviceDetail.backTo')} {categoryName.toUpperCase()}
       </Link>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
         
-        {/* TOP SECTION: Grid for Cards 1, 2 (Left) and Card 3 (Right) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '28px', alignItems: 'start' }}>
-          
-          {/* LEFT COLUMN: Card 1 (Info) & Card 2 (Process) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-            
-            {/* CARD 1: Main Info */}
-            <GlassCard style={{ 
-              padding: '28px', borderRadius: '26px',
-              background: `linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.95)), url("${getServiceImage(service.id)}")`,
-              backgroundSize: 'cover', backgroundPosition: 'center'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
-                <div>
-                  <StatusPill status="in progress">
-                    {categoryName}
-                  </StatusPill>
-                  <h1 style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', marginTop: '10px', margin: '10px 0 0 0' }}>
-                    {t(service.nameKey)}
-                  </h1>
-                </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <StatusPill status="confirmed">
-                    {service.rating} Rating ({service.jobsDone}+ Done)
-                  </StatusPill>
-                </div>
+        {/* TOP SECTION: Asymmetric 2-Col Split on Laptop, Service -> Checkout CTA -> Details on Phone */}
+        <div className="sc-detail-layout">
+
+          {/* CARD 1: Main Info */}
+          <GlassCard className="sc-detail-main" style={{
+            padding: '24px', borderRadius: '26px',
+            background: `linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.95)), url("${getServiceImage(service.id)}")`,
+            backgroundSize: 'cover', backgroundPosition: 'center'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <StatusPill status="in progress">
+                  {categoryName}
+                </StatusPill>
+                <h1 style={{ fontSize: 'clamp(1.4rem, 3vw, 1.85rem)', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: '10px 0 0 0' }}>
+                  {t(service.nameKey)}
+                </h1>
               </div>
-              
-              <p style={{ fontSize: '0.9rem', color: 'var(--ink2)', marginTop: '14px', lineHeight: 1.6 }}>
-                {t(service.descKey)}
-              </p>
-              
-              <div style={{ marginTop: '24px' }}>
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', marginBottom: '14px' }}>
-                  {t('serviceDetail.whatIsIncluded')}
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px' }}>
-                  {t(service.featuresKey, { returnObjects: true }).map((f, i) => (
-                    <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.85rem', color: 'var(--ink2)' }}>
-                      <HiOutlineCheckCircle style={{ color: 'var(--blue)', fontSize: '1.2rem', flexShrink: 0 }} />
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <StatusPill status="confirmed">
+                  {service.rating} Rating ({service.jobsDone}+ Done)
+                </StatusPill>
               </div>
-            </GlassCard>
-            
-            {/* Card 2: Trust & Safety / How It Works */}
-            <GlassCard style={{ padding: '28px', borderRadius: '26px' }}>
-              <h3 style={{ fontSize: '1.15rem', color: 'var(--ink)', fontWeight: 700, fontFamily: 'Outfit, sans-serif', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <HiOutlineShieldCheck style={{ color: 'var(--blue)', fontSize: '1.4rem' }} /> ServeCircle Promise & Process
+            </div>
+
+            <p style={{ fontSize: '0.9rem', color: 'var(--ink2)', marginTop: '12px', lineHeight: 1.6 }}>
+              {t(service.descKey)}
+            </p>
+
+            <div style={{ marginTop: '20px' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', marginBottom: '12px' }}>
+                {t('serviceDetail.whatIsIncluded')}
               </h3>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '28px' }}>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <IconTile icon={HiOutlineShieldCheck} tone="info" />
-                  <div>
-                    <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>Verified Professionals</h5>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>100% background checked and skilled experts only.</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '10px' }}>
+                {t(service.featuresKey, { returnObjects: true }).map((f, i) => (
+                  <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.85rem', color: 'var(--ink2)' }}>
+                    <HiOutlineCheckCircle style={{ color: 'var(--blue)', fontSize: '1.2rem', flexShrink: 0 }} />
+                    <span>{f}</span>
                   </div>
-                </div>
-                
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <IconTile icon={HiOutlineClock} tone="teal" />
-                  <div>
-                    <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>On-Time Arrival</h5>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>Strict adherence to your selected time slot.</p>
-                  </div>
-                </div>
+                ))}
+              </div>
+            </div>
+          </GlassCard>
 
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                  <IconTile icon={HiOutlineSparkles} tone="ok" />
-                  <div>
-                    <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>Transparent Pricing</h5>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>No hidden charges. You pay what you see.</p>
-                  </div>
+          {/* CARD 2: Trust & Safety / How It Works */}
+          <GlassCard className="sc-detail-process" style={{ padding: '24px', borderRadius: '26px' }}>
+            <h3 style={{ fontSize: '1.15rem', color: 'var(--ink)', fontWeight: 700, fontFamily: 'Outfit, sans-serif', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <HiOutlineShieldCheck style={{ color: 'var(--blue)', fontSize: '1.4rem' }} /> ServeCircle Promise &amp; Process
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '18px', marginBottom: '24px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <IconTile icon={HiOutlineShieldCheck} tone="info" />
+                <div>
+                  <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>Verified Professionals</h5>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>100% background checked and skilled experts only.</p>
                 </div>
               </div>
 
-              {/* Simple Timeline */}
-              <div style={{ background: 'rgba(255, 255, 255, 0.45)', padding: '20px', borderRadius: '18px', border: '1px solid rgba(22, 70, 214, 0.08)' }}>
-                <h5 style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink2)', textTransform: 'uppercase', marginBottom: '16px', letterSpacing: '0.04em' }}>How it works</h5>
-                <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative' }}>
-                  <div style={{ position: 'absolute', top: '14px', left: '10%', right: '10%', height: '2px', background: 'rgba(22, 70, 214, 0.15)', zIndex: 1 }}></div>
-                  
-                  {['Book', 'Assign', 'Service', 'Relax'].map((step, idx) => (
-                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2, gap: '8px', background: 'transparent', padding: '0 10px' }}>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'linear-gradient(135deg, #4C86FF, #1646D6)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700 }}>
-                        {idx + 1}
-                      </div>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink)' }}>{step}</span>
-                    </div>
-                  ))}
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <IconTile icon={HiOutlineClock} tone="teal" />
+                <div>
+                  <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>On-Time Arrival</h5>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>Strict adherence to your selected time slot.</p>
                 </div>
               </div>
-            </GlassCard>
 
-          </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <IconTile icon={HiOutlineSparkles} tone="ok" />
+                <div>
+                  <h5 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>Transparent Pricing</h5>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--ink2)', lineHeight: 1.4, margin: 0 }}>No hidden charges. You pay what you see.</p>
+                </div>
+              </div>
+            </div>
 
-          {/* RIGHT COLUMN: Card 3 (Tier Pricing & Time Slot Scheduling) */}
-          <div>
+            {/* Template Stepper Timeline */}
+            <div className="sk" style={{ padding: '18px 16px', borderRadius: '20px' }}>
+              <h5 style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--ink-2, #4E5F85)', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.04em' }}>How it works</h5>
+              <BookingTimeline steps={['Book', 'Assign', 'Service', 'Relax']} currentIndex={0} />
+            </div>
+          </GlassCard>
+
+          {/* CARD 3: Tier Pricing & Time Slot Scheduling (Sticky right on laptop, 2nd on phone) */}
+          <div className="sc-detail-cta">
             <GlassCard style={{ padding: '28px', borderRadius: '26px' }}>
               <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, fontFamily: 'Outfit, sans-serif', marginBottom: '16px' }}>
                 {t('serviceDetail.choosePackage')}
               </h3>
               
-              {/* Tiers selectors */}
-              <div className="sunken" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '20px', padding: '6px', borderRadius: '999px' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveTier('standard')}
-                  style={{
-                    padding: '10px 14px',
-                    border: 'none',
-                    borderRadius: '999px',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    background: activeTier === 'standard' ? 'linear-gradient(135deg, #4C86FF, #1646D6)' : 'transparent',
-                    color: activeTier === 'standard' ? '#ffffff' : 'var(--ink2)',
-                    boxShadow: activeTier === 'standard' ? '0 8px 18px -4px rgba(22, 70, 214, 0.45)' : 'none',
-                    transition: 'all 0.25s'
-                  }}
-                >
-                  {t('serviceDetail.standard')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTier('premium')}
-                  style={{
-                    padding: '10px 14px',
-                    border: 'none',
-                    borderRadius: '999px',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    background: activeTier === 'premium' ? 'linear-gradient(135deg, #4C86FF, #1646D6)' : 'transparent',
-                    color: activeTier === 'premium' ? '#ffffff' : 'var(--ink2)',
-                    boxShadow: activeTier === 'premium' ? '0 8px 18px -4px rgba(22, 70, 214, 0.45)' : 'none',
-                    transition: 'all 0.25s'
-                  }}
-                >
-                  {t('serviceDetail.premiumPro')}
-                </button>
+              {/* Tiers selectors (.seg.sk) */}
+              <div style={{ marginBottom: '20px' }}>
+                <SegmentedTabs
+                  tabs={[
+                    { id: 'standard', label: t('serviceDetail.standard') },
+                    { id: 'premium', label: t('serviceDetail.premiumPro') },
+                  ]}
+                  value={activeTier}
+                  onChange={setActiveTier}
+                />
               </div>
 
               {/* Pricing details */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '1px solid rgba(22, 70, 214, 0.08)', paddingBottom: '16px' }}>
-                <div>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink3)', textTransform: 'uppercase' }}>{t('serviceDetail.tierPrice')}</span>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif' }}>
-                    ₹{price}
+              <div style={{ marginBottom: '20px', borderBottom: '1px solid rgba(22, 70, 214, 0.08)', paddingBottom: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                  <div>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink3)', textTransform: 'uppercase' }}>{t('serviceDetail.tierPrice')}</span>
+                    <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.1 }}>
+                      ₹{price}
+                    </div>
                   </div>
+                  <StatusPill status={activeTier === 'premium' ? 'in progress' : 'confirmed'}>
+                    {activeTier === 'premium' ? t('serviceDetail.includesWarranty90') : t('serviceDetail.includesWarranty30')}
+                  </StatusPill>
                 </div>
-                <div style={{ textAlign: 'right', fontSize: '0.78rem', color: 'var(--ink2)' }}>
-                  {activeTier === 'premium' ? (
-                    <span style={{ color: 'var(--blue)', fontWeight: 700, display: 'block' }}>{t('serviceDetail.includesWarranty90')}</span>
-                  ) : (
-                    <span>{t('serviceDetail.includesWarranty30')}</span>
-                  )}
-                  <span>{t('serviceDetail.noHiddenFees')}</span>
+                <div style={{ marginTop: '6px', fontSize: '0.78rem', color: 'var(--ink2)' }}>
+                  {t('serviceDetail.noHiddenFees')}
                 </div>
               </div>
 
@@ -287,18 +237,20 @@ const ServiceDetail = () => {
               </div>
 
               {backendEligibility?.customerEligibility && (
-                <div style={{ marginBottom: '14px', padding: '10px 14px', borderRadius: '12px', background: 'rgba(22, 70, 214, 0.06)', fontSize: '0.8rem' }}>
-                  <strong>Plan Eligibility ({backendEligibility.customerEligibility.plan?.name}):</strong>{' '}
-                  {backendEligibility.customerEligibility.entitlement?.allowFast ? 'FAST Eligible' : 'FAST Locked'} ·{' '}
-                  {backendEligibility.customerEligibility.entitlement?.allowAdvance ? 'ADVANCE Eligible' : 'ADVANCE Locked'}
+                <div style={{ marginBottom: '16px' }}>
+                  <AlertBanner
+                    tone="inf"
+                    title={`Plan Eligibility (${backendEligibility.customerEligibility.plan?.name})`}
+                    message={`${backendEligibility.customerEligibility.entitlement?.allowFast ? 'FAST Eligible' : 'FAST Locked'} · ${backendEligibility.customerEligibility.entitlement?.allowAdvance ? 'ADVANCE Eligible' : 'ADVANCE Locked'}`}
+                  />
                 </div>
               )}
 
               {/* Checkout navigates to live PostgreSQL Booking Engine */}
               <form onSubmit={handleBookNow}>
-                <button type="submit" className="btn-primary" style={{ width: '100%', padding: '14px', fontSize: '0.95rem' }}>
+                <PrimaryButton type="submit" size="l" style={{ width: '100%' }}>
                   {t('serviceDetail.proceedToCheckout')}
-                </button>
+                </PrimaryButton>
               </form>
             </GlassCard>
           </div>
@@ -312,15 +264,13 @@ const ServiceDetail = () => {
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '20px' }}>
             {mockReviews.map((r, i) => (
-              <div key={i} style={{ border: '1px solid rgba(22, 70, 214, 0.08)', padding: '20px', borderRadius: '18px', background: 'rgba(255, 255, 255, 0.45)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h5 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>{r.name}</h5>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--ink3)' }}>{r.date}</span>
+              <div key={i} className="sk" style={{ padding: '18px 20px', borderRadius: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <h5 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--navy, #0B1E4F)', margin: 0 }}>{r.name}</h5>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--ink-2, #4E5F85)' }}>{r.date}</span>
                 </div>
-                <div style={{ display: 'flex', gap: '2px', color: '#98691F', fontSize: '0.8rem', marginTop: '4px' }}>
-                  {Array.from({ length: r.rating }).map((_, idx) => <HiOutlineStar key={idx} />)}
-                </div>
-                <p style={{ fontSize: '0.84rem', color: 'var(--ink2)', marginTop: '8px', lineHeight: 1.5, margin: '8px 0 0 0' }}>
+                <RatingStars rating={r.rating} />
+                <p style={{ fontSize: '0.84rem', color: 'var(--ink-2, #4E5F85)', lineHeight: 1.5, margin: '8px 0 0 0' }}>
                   {r.text}
                 </p>
               </div>

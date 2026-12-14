@@ -1,47 +1,51 @@
 /**
  * ServeCircle Single-Source-of-Truth Status Map
- * Maps raw backend / mock status strings to pure design system status classes:
- * s-ok (green), s-warn (amber), s-bad (coral), s-info (blue), s-teal (teal),
- * s-violet (violet), s-slate (neutral fallback).
- *
- * NOTE: Keys on RAW status values (lowercased, normalized), NEVER on display text.
+ * Maps raw status strings to ServeCircle Glass UI template semantic classes:
+ * ok (green), wn (amber), er (coral), inf (blue), tl (teal), vi (violet), rs (rose), sl (slate)
+ * plus compatibility s-* aliases.
  */
-export function statusToClass(rawStatus) {
-  if (!rawStatus) return 's-slate';
+export function statusToTone(rawStatus) {
+  if (!rawStatus) return 'sl';
   const s = String(rawStatus).toLowerCase().trim().replace(/_/g, '-').replace(/\s+/g, '-');
 
-  // Completed / Success / Paid / Approved / Active
-  if (['completed', 'complete', 'paid', 'verified', 'approved', 'success', 'resolved', 'active', 'analyzed', 'healthy'].includes(s)) {
-    return 's-ok';
+  if (['completed', 'complete', 'paid', 'verified', 'approved', 'success', 'resolved', 'active', 'analyzed', 'healthy', 'closed'].includes(s)) {
+    return 'ok';
   }
-
-  // Warning / Awaiting / Pending
-  if (['pending', 'awaiting', 'queued', 'due', 'warning', 'analyzing', 'processing', 'paused', 'cant-resolve', 'open'].includes(s)) {
-    return 's-warn';
+  if (['pending', 'awaiting', 'awaiting-payment', 'pending-worker-acceptance', 'queued', 'due', 'warning', 'analyzing', 'processing', 'paused', 'cant-resolve', 'open', 'requested', 'searching'].includes(s)) {
+    return 'wn';
   }
-
-  // Cancelled / Failed / Rejected / Error
-  if (['cancelled', 'canceled', 'failed', 'rejected', 'refunded', 'danger', 'emergency', 'error', 'not-found', 'offline'].includes(s)) {
-    return 's-bad';
+  if (['cancelled', 'canceled', 'failed', 'rejected', 'refunded', 'danger', 'emergency', 'error', 'not-found', 'offline', 'no-worker-found', 'worker-rejected', 'dropped-out'].includes(s)) {
+    return 'er';
   }
-
-  // Assigned / Info / Scheduled / Telemetry
   if (['assigned', 'allocated', 'dispatched', 'info', 'scheduled', 'readytojoin', 'uploaded', 'online'].includes(s)) {
-    return 's-info';
+    return 'inf';
   }
-
-  // Confirmed / Booked / Accepted
   if (['confirmed', 'accepted', 'booked'].includes(s)) {
-    return 's-teal';
+    return 'tl';
   }
-
-  // In Progress / Active Transit / Live Execution
-  if (['in-progress', 'ongoing', 'working', 'started', 'en-route', 'arrived'].includes(s)) {
-    return 's-violet';
+  if (['in-progress', 'ongoing', 'working', 'started', 'en-route', 'arrived', 'otp-verified', 'in-training'].includes(s)) {
+    return 'vi';
   }
+  if (['offer', 'promo', 'featured'].includes(s)) {
+    return 'rs';
+  }
+  return 'sl';
+}
 
-  // Idle / Draft / Fallback
-  return 's-slate';
+const TONE_TO_LEGACY = {
+  ok: 's-ok',
+  wn: 's-warn',
+  er: 's-bad',
+  inf: 's-info',
+  tl: 's-teal',
+  vi: 's-violet',
+  rs: 's-rose',
+  sl: 's-slate',
+};
+
+export function statusToClass(rawStatus) {
+  const tone = statusToTone(rawStatus);
+  return `${tone} ${TONE_TO_LEGACY[tone] || 's-slate'}`;
 }
 
 export default statusToClass;

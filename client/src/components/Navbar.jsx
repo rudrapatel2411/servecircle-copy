@@ -23,37 +23,13 @@ const Navbar = () => {
           <ServeCircleLogo size={36} showText={true} />
         </Link>
 
-        {/* Smart & Clean: No cluttering home/services links */}
-
         <div className="navbar-actions">
           <LanguageToggle />
-          <Link
-            to="/register"
-            className="btn btn-outline btn-sm navbar-create-btn"
-            style={{
-              borderRadius: '24px',
-              fontWeight: 700,
-              color: 'var(--sc-dark-accent, #1E40AF)',
-              borderColor: 'var(--sc-surface-secondary, #E2E8F0)',
-              background: 'transparent',
-              textDecoration: 'none',
-            }}
-          >
+          <Link to="/register" className="sb gl sm sz-s navbar-create-btn">
             <span className="sc-hide-phone">Create Account</span>
             <span className="sc-show-phone">Sign Up</span>
           </Link>
-          <Link
-            to="/login"
-            className="btn btn-primary btn-sm navbar-login-btn"
-            style={{
-              borderRadius: '24px',
-              fontWeight: 700,
-              background: 'var(--sc-primary-blue, #1E40AF)',
-              color: '#ffffff',
-              boxShadow: '0 2px 8px rgba(30, 64, 175, 0.25)',
-              textDecoration: 'none',
-            }}
-          >
+          <Link to="/login" className="pb sz-s navbar-login-btn">
             Login
           </Link>
         </div>

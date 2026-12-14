@@ -30,3 +30,17 @@ scratch/
 .pgdata/
 .cert/
 **/.cert/
+.vercel/
+**/.vercel/
+DEPLOYMENT_PRIVATE.md
+*PRIVATE*.md
+*.secret*
+*.pem
+*.key
+*.p12
+*.pfx
+/*.sql
+*.dump
+*.bak
+*.sqlite
+*.db

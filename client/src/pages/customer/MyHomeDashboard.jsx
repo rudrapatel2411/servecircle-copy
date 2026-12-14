@@ -17,6 +17,7 @@ import {
 } from 'react-icons/hi2';
 import '../Dashboard.css';
 import './CustomerPages.css';
+import { ConfirmDialog, ProgressRing, StatusPill } from '../../components/ui';
 
 const DEFAULT_TIMELINE = [];
 
@@ -734,45 +735,45 @@ Doorstep Claim Helpline: 1800-SERVE-CIRCLE
 
  {/* Active Live Booking Doorstep Banner */}
  {activeBooking && (
- <div className="card animate-fade-in-up" style={{
- background: 'linear-gradient(90deg, var(--ink) 0%, var(--ink) 100%)',
- border: '1px solid var(--ink)',
- borderRadius: '16px',
- padding: '20px 24px',
+ <div className="gl gl-static animate-fade-in-up" style={{
+ background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(235, 243, 255, 0.88))',
+ border: '1px solid rgba(22, 70, 214, 0.16)',
+ borderRadius: '22px',
+ padding: '18px 22px',
  marginBottom: '24px',
  display: 'flex',
  alignItems: 'center',
- gap: '20px',
+ gap: '16px',
  justifyContent: 'space-between',
  flexWrap: 'wrap',
- boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.25)'
+ boxShadow: '0 14px 30px -14px rgba(22, 70, 214, 0.24)'
  }}>
- <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
- <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--blue)', color: 'var(--blue-hi)', fontSize: '1.6rem' }}>
+ <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0, flex: '1 1 260px' }}>
+ <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(22, 70, 214, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid rgba(22, 70, 214, 0.25)', color: 'var(--blue)', fontSize: '1.45rem', flexShrink: 0 }}>
  <HiOutlineTruck />
  </div>
- <div>
- <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
- <span style={{ background: 'var(--blue)', color: 'white', fontSize: '0.65rem', padding: '2px 8px', borderRadius: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+ <div style={{ minWidth: 0 }}>
+ <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+ <span className="pl pill s-in">
  Live Doorstep Order
  </span>
- <span style={{ color: 'var(--ink-3)', fontSize: '0.8rem', fontWeight: 600 }}>{activeBooking.displayId || `#${activeBooking.id}`}</span>
- <span style={{ color: 'var(--status-success-text)', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
- <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--status-success-text)', display: 'inline-block' }} /> {activeBooking.status || 'In Progress'}
+ <span style={{ color: 'var(--ink-2)', fontSize: '0.8rem', fontWeight: 700 }}>{activeBooking.displayId || `#${activeBooking.id}`}</span>
+ <span className="pl pill s-ok">
+ {activeBooking.status || 'In Progress'}
  </span>
  </div>
- <h4 style={{ color: 'white', margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>{activeBooking.serviceName}</h4>
- <p style={{ color: 'var(--glass-edge)', margin: '4px 0 0 0', fontSize: '0.85rem' }}>
- Assigned Expert: <strong style={{ color: 'white' }}>{activeBooking.workerName || 'Rajesh Kumar'}</strong> • Doorstep Start OTP: <strong style={{ color: 'var(--blue-hi)', letterSpacing: '2px', fontSize: '1.15rem', fontWeight: 900, background: 'rgba(56, 189, 248, 0.15)', padding: '2px 8px', borderRadius: '6px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>{activeBooking.startOtp || '4821'}</strong>
+ <h4 style={{ color: 'var(--ink)', margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>{activeBooking.serviceName}</h4>
+ <p style={{ color: 'var(--ink-2)', margin: '4px 0 0 0', fontSize: '0.84rem' }}>
+ Assigned Expert: <strong style={{ color: 'var(--ink)' }}>{activeBooking.workerName || 'Rajesh Kumar'}</strong> · Doorstep Start OTP: <strong style={{ color: 'var(--blue)', letterSpacing: '2px', fontSize: '1.05rem', fontWeight: 900, background: 'rgba(22, 70, 214, 0.1)', padding: '2px 8px', borderRadius: '8px', border: '1px solid rgba(22, 70, 214, 0.2)' }}>{activeBooking.startOtp || '4821'}</strong>
  </p>
  </div>
  </div>
 
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <Link to="/customer/services" className="btn btn-primary" style={{ padding: '8px 18px', fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none' }}>
-                  Explore Services
-                </Link>
-              </div>
+ <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+ <Link to="/customer/services" className="pb sz-s" style={{ textDecoration: 'none' }}>
+ Explore Services
+ </Link>
+ </div>
  </div>
  )}
 
@@ -1524,29 +1525,22 @@ Doorstep Claim Helpline: 1800-SERVE-CIRCLE
  {/* MODAL 1: DETAILED HOME HEALTH AUDIT MODAL */}
  {/* ========================================================= */}
  {showHealthModal && (
- <div style={{
- position: 'fixed',
- top: 0, left: 0, width: '100vw', height: '100vh',
- background: 'rgba(11, 30, 79, 0.55)',
- display: 'flex', alignItems: 'center', justifyContent: 'center',
- zIndex: 99999, padding: '20px'
- }} onClick={() => setShowHealthModal(false)}>
- <div style={{
- background: '#FFFFFF',
- borderRadius: '24px',
+ <div className="ov" style={{ padding: '16px', zIndex: 99999 }} onClick={() => setShowHealthModal(false)}>
+ <div className="gl gl-modal" style={{
+ borderRadius: '28px',
  width: '100%', maxWidth: '620px',
- padding: '32px',
+ padding: '28px',
  position: 'relative',
  maxHeight: '90vh', overflowY: 'auto',
- boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35), 0 4px 12px rgba(11, 30, 79, 0.1)',
- border: '1px solid rgba(22, 70, 214, 0.1)'
  }} onClick={(e) => e.stopPropagation()}>
- 
  <button 
+ type="button"
  onClick={() => setShowHealthModal(false)}
- style={{ position: 'absolute', top: '20px', right: '20px', background: 'var(--bg-page)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+ className="sb gl sm"
+ style={{ position: 'absolute', top: '16px', right: '16px', width: '34px', height: '34px', minWidth: '34px', minHeight: '34px', padding: 0, borderRadius: '50%' }}
+ aria-label="Close"
  >
- 
+ <HiOutlineXMark size={16} />
  </button>
 
  <div style={{ textAlign: 'center', marginBottom: '24px' }}>
@@ -1656,28 +1650,21 @@ Doorstep Claim Helpline: 1800-SERVE-CIRCLE
  {/* MODAL 2: DIGITAL WARRANTY CARD & INVOICE VIEWER */}
  {/* ========================================================= */}
  {selectedWarrantyAppliance && (
- <div style={{
- position: 'fixed',
- top: 0, left: 0, width: '100vw', height: '100vh',
- background: 'rgba(11, 30, 79, 0.55)',
- display: 'flex', alignItems: 'center', justifyContent: 'center',
- zIndex: 99999, padding: '20px'
- }} onClick={() => setSelectedWarrantyAppliance(null)}>
- <div style={{
- background: '#FFFFFF',
- borderRadius: '20px',
+ <div className="ov" style={{ padding: '16px', zIndex: 99999 }} onClick={() => setSelectedWarrantyAppliance(null)}>
+ <div className="gl gl-modal" style={{
+ borderRadius: '28px',
  width: '100%', maxWidth: '540px',
  padding: '28px',
  position: 'relative',
- border: '1px solid rgba(22, 70, 214, 0.1)',
- boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35)'
  }} onClick={(e) => e.stopPropagation()}>
- 
  <button 
+ type="button"
  onClick={() => setSelectedWarrantyAppliance(null)}
- style={{ position: 'absolute', top: '18px', right: '18px', background: 'var(--bg-page)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+ className="sb gl sm"
+ style={{ position: 'absolute', top: '16px', right: '16px', width: '34px', height: '34px', minWidth: '34px', minHeight: '34px', padding: 0, borderRadius: '50%' }}
+ aria-label="Close"
  >
- <HiOutlineXMark />
+ <HiOutlineXMark size={16} />
  </button>
 
  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
@@ -1752,28 +1739,22 @@ Doorstep Claim Helpline: 1800-SERVE-CIRCLE
  {/* MODAL 3: PRIME AMC MEMBERSHIP MODAL */}
  {/* ========================================================= */}
  {showPrimeModal && (
- <div style={{
- position: 'fixed',
- top: 0, left: 0, width: '100vw', height: '100vh',
- background: 'rgba(11, 30, 79, 0.55)',
- display: 'flex', alignItems: 'center', justifyContent: 'center',
- zIndex: 99999, padding: '20px'
- }} onClick={() => setShowPrimeModal(false)}>
- <div style={{
- background: '#FFFFFF',
- borderRadius: '24px',
+ <div className="ov" style={{ padding: '16px', zIndex: 99999 }} onClick={() => setShowPrimeModal(false)}>
+ <div className="gl gl-modal" style={{
+ borderRadius: '28px',
  width: '100%', maxWidth: '580px',
- padding: '32px',
+ padding: '28px',
  position: 'relative',
- boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35), 0 4px 12px rgba(11, 30, 79, 0.1)',
- border: '1px solid rgba(22, 70, 214, 0.1)'
+ maxHeight: '90vh', overflowY: 'auto',
  }} onClick={(e) => e.stopPropagation()}>
- 
  <button 
+ type="button"
  onClick={() => setShowPrimeModal(false)}
- style={{ position: 'absolute', top: '18px', right: '18px', background: 'var(--bg-page)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+ className="sb gl sm"
+ style={{ position: 'absolute', top: '16px', right: '16px', width: '34px', height: '34px', minWidth: '34px', minHeight: '34px', padding: 0, borderRadius: '50%' }}
+ aria-label="Close"
  >
- <HiOutlineXMark />
+ <HiOutlineXMark size={16} />
  </button>
 
  <div style={{ textAlign: 'center', marginBottom: '20px' }}>
@@ -1996,86 +1977,30 @@ Doorstep Claim Helpline: 1800-SERVE-CIRCLE
  {/* ========================================================= */}
  {/* MODAL 6: DELETE APPLIANCE CONFIRMATION MODAL */}
  {/* ========================================================= */}
- {deleteCandidate && (
- <div style={{
- position: 'fixed',
- top: 0, left: 0, width: '100vw', height: '100vh',
- background: 'rgba(15, 23, 42, 0.6)',
- backdropFilter: 'blur(8px)',
- display: 'flex', alignItems: 'center', justifyContent: 'center',
- zIndex: 99999, padding: '20px'
- }} onClick={() => setDeleteCandidate(null)}>
- <div style={{
- background: '#FFFFFF',
- borderRadius: '20px',
- width: '100%', maxWidth: '420px',
- padding: '28px',
- textAlign: 'center',
- border: '1px solid rgba(22, 70, 214, 0.1)',
- boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35)'
- }} onClick={(e) => e.stopPropagation()}>
- <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'var(--status-danger-tint)', color: 'var(--status-danger-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', fontSize: '1.8rem' }}>
- <HiOutlineTrash />
- </div>
- <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', fontWeight: 900, color: 'var(--navy-900)' }}>
- Remove Appliance?
- </h3>
- <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--gray-600)', lineHeight: 1.5 }}>
- Are you sure you want to remove <strong>{deleteCandidate.name}</strong> from your Digital Warranty Vault? This will recalculate your Home Health score.
- </p>
- <div style={{ display: 'flex', gap: '10px' }}>
- <button className="btn btn-outline" style={{ flex: 1, padding: '10px' }} onClick={() => setDeleteCandidate(null)}>
- Cancel
- </button>
- <button className="btn btn-danger" style={{ flex: 1, padding: '10px', background: 'var(--status-danger-text)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 800 }} onClick={handleConfirmDelete}>
- Yes, Remove
- </button>
- </div>
- </div>
- </div>
- )}
+ <ConfirmDialog
+ open={Boolean(deleteCandidate)}
+ tone="rd"
+ title="Remove Appliance?"
+ message={deleteCandidate ? `Are you sure you want to remove "${deleteCandidate.name}" from your Digital Warranty Vault? This will recalculate your Home Health score.` : ''}
+ confirmLabel="Yes, Remove"
+ cancelLabel="Cancel"
+ onConfirm={handleConfirmDelete}
+ onCancel={() => setDeleteCandidate(null)}
+ />
 
  {/* ========================================================= */}
  {/* MODAL 7: RESET TIMELINE CONFIRMATION MODAL */}
  {/* ========================================================= */}
- {showResetConfirmModal && (
- <div style={{
- position: 'fixed',
- top: 0, left: 0, width: '100vw', height: '100vh',
- background: 'rgba(15, 23, 42, 0.6)',
- backdropFilter: 'blur(8px)',
- display: 'flex', alignItems: 'center', justifyContent: 'center',
- zIndex: 99999, padding: '20px'
- }} onClick={() => setShowResetConfirmModal(false)}>
- <div style={{
- background: '#FFFFFF',
- borderRadius: '20px',
- width: '100%', maxWidth: '420px',
- padding: '28px',
- textAlign: 'center',
- border: '1px solid rgba(22, 70, 214, 0.1)',
- boxShadow: '0 25px 60px -12px rgba(11, 30, 79, 0.35)'
- }} onClick={(e) => e.stopPropagation()}>
- <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'var(--status-warning-tint)', color: 'var(--status-warning-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', fontSize: '1.8rem' }}>
- <HiOutlineArrowPath />
- </div>
- <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', fontWeight: 900, color: 'var(--navy-900)' }}>
- Reset Maintenance Timeline?
- </h3>
- <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--gray-600)', lineHeight: 1.5 }}>
- This will restore all default maintenance schedules and compliance checklist tasks.
- </p>
- <div style={{ display: 'flex', gap: '10px' }}>
- <button className="btn btn-outline" style={{ flex: 1, padding: '10px' }} onClick={() => setShowResetConfirmModal(false)}>
- Cancel
- </button>
- <button className="btn btn-primary" style={{ flex: 1, padding: '10px', fontWeight: 800 }} onClick={handleResetTimeline}>
- Confirm Reset
- </button>
- </div>
- </div>
- </div>
- )}
+ <ConfirmDialog
+ open={showResetConfirmModal}
+ tone="am"
+ title="Reset Maintenance Timeline?"
+ message="This will restore all default maintenance schedules and compliance checklist tasks."
+ confirmLabel="Confirm Reset"
+ cancelLabel="Cancel"
+ onConfirm={handleResetTimeline}
+ onCancel={() => setShowResetConfirmModal(false)}
+ />
 
  </div>
  );

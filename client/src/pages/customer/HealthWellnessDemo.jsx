@@ -321,20 +321,22 @@ const HealthWellnessDemo = () => {
             <div
               key={drip.id}
               onClick={() => setIvDripId(drip.id)}
+              className={isSelected ? 'gl' : 'sk'}
               style={{
-                padding: '16px', borderRadius: '14px',
-                border: `2px solid ${isSelected ? theme.color : '#e2e8f0'}`,
-                background: isSelected ? theme.bgSoft : 'white',
-                cursor: 'pointer', transition: 'all 0.2s'
+                padding: '16px',
+                borderRadius: '18px',
+                border: isSelected ? `2px solid ${theme.color}` : undefined,
+                cursor: 'pointer',
+                transition: 'all 0.2s',
               }}
             >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, background: isSelected ? theme.color : '#f1f5f9', color: isSelected ? 'white' : '#475569', padding: '2px 8px', borderRadius: '6px' }}>
+              <span className="pl pill" style={{ background: isSelected ? theme.color : 'rgba(255,255,255,0.7)', color: isSelected ? 'white' : 'var(--sub)' }}>
                 {drip.badge}
               </span>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', color: isSelected ? theme.color : 'var(--navy-900)', marginTop: '8px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: isSelected ? theme.color : 'var(--ink)', marginTop: '8px' }}>
                 {drip.title}
               </div>
-              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '4px 0 8px 0' }}>{drip.desc}</p>
+              <p style={{ fontSize: '0.75rem', color: 'var(--sub)', margin: '4px 0 8px 0' }}>{drip.desc}</p>
               <span style={{ fontWeight: 800, fontSize: '1rem', color: theme.color }}>₹{drip.price}</span>
             </div>
           );
@@ -342,32 +344,32 @@ const HealthWellnessDemo = () => {
       </div>
 
       {/* Patient Basic Info */}
-      <div style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
-        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', fontWeight: 800, color: 'var(--navy-900)' }}>Patient Medical Details</h4>
+      <div className="sk" style={{ padding: '16px 18px', borderRadius: '18px', marginBottom: '18px' }}>
+        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)' }}>Patient Medical Details</h4>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Patient Full Name</label>
-            <input type="text" value={ivPatientName} onChange={(e) => setIvPatientName(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+            <label className="lb">Patient Full Name</label>
+            <div className="fw sk"><input className="fld" type="text" value={ivPatientName} onChange={(e) => setIvPatientName(e.target.value)} /></div>
           </div>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Patient Age</label>
-            <input type="number" value={ivPatientAge} onChange={(e) => setIvPatientAge(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+            <label className="lb">Patient Age</label>
+            <div className="fw sk"><input className="fld" type="number" value={ivPatientAge} onChange={(e) => setIvPatientAge(e.target.value)} /></div>
           </div>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Known Allergies / Medicines</label>
-            <input type="text" value={ivAllergies} onChange={(e) => setIvAllergies(e.target.value)} placeholder="e.g. None or Penicillin" style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+            <label className="lb">Known Allergies / Medicines</label>
+            <div className="fw sk"><input className="fld" type="text" value={ivAllergies} onChange={(e) => setIvAllergies(e.target.value)} placeholder="e.g. None or Penicillin" /></div>
           </div>
         </div>
       </div>
 
       {/* Add-on Boosters */}
-      <div style={{ background: '#f8fafc', padding: '14px 18px', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
-        <h4 style={{ margin: '0 0 8px 0', fontSize: '0.88rem', fontWeight: 800, color: 'var(--navy-900)' }}>Optional Clinical Boosters</h4>
+      <div className="sk" style={{ padding: '14px 18px', borderRadius: '18px' }}>
+        <h4 style={{ margin: '0 0 8px 0', fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>Optional Clinical Boosters</h4>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px' }}>
           {IV_ADDONS.map(addon => {
             const isChecked = ivAddons.includes(addon.id);
             return (
-              <label key={addon.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy-900)', cursor: 'pointer' }}>
+              <label key={addon.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={isChecked}
@@ -388,53 +390,53 @@ const HealthWellnessDemo = () => {
 
   const renderIVStep2 = () => (
     <div className="animate-fade-in-up">
-      <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-900)', fontWeight: 800, marginBottom: '6px' }}>
-        2. Infusion Schedule, Address & Confirm
+      <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, marginBottom: '6px' }}>
+        2. Infusion Schedule, Address &amp; Confirm
       </h3>
-      <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '18px' }}>
+      <p style={{ fontSize: '0.85rem', color: 'var(--sub)', marginBottom: '18px' }}>
         Select your preferred time slot and review medical team assignment.
       </p>
 
       {/* Schedule & Address */}
-      <div style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
+      <div className="sk" style={{ padding: '16px 18px', borderRadius: '18px', marginBottom: '18px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '12px' }}>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Preferred Infusion Date</label>
-            <input type="date" value={ivScheduleDate} onChange={(e) => setIvScheduleDate(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+            <label className="lb">Preferred Infusion Date</label>
+            <div className="fw sk"><input className="fld" type="date" value={ivScheduleDate} onChange={(e) => setIvScheduleDate(e.target.value)} /></div>
           </div>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Preferred Time Slot</label>
-            <select value={ivSlot} onChange={(e) => setIvSlot(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }}>
+            <label className="lb">Preferred Time Slot</label>
+            <div className="fw sk"><select className="fld" value={ivSlot} onChange={(e) => setIvSlot(e.target.value)}>
               <option value="Morning Energy Slot (09:00 AM - 11:00 AM)">Morning Energy Slot (09:00 AM - 11:00 AM)</option>
               <option value="Afternoon Revive (01:00 PM - 03:00 PM)">Afternoon Revive (01:00 PM - 03:00 PM)</option>
               <option value="Evening Recharge (05:00 PM - 07:00 PM)">Evening Recharge (05:00 PM - 07:00 PM)</option>
-            </select>
+            </select></div>
           </div>
         </div>
         <div>
-          <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Home Doorstep Address</label>
-          <input type="text" value={ivAddress} onChange={(e) => setIvAddress(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+          <label className="lb">Home Doorstep Address</label>
+          <div className="fw sk"><input className="fld" type="text" value={ivAddress} onChange={(e) => setIvAddress(e.target.value)} /></div>
         </div>
       </div>
 
       {/* Clinical Specialist Card */}
-      <div style={{ background: 'white', borderRadius: '14px', padding: '16px 18px', border: '1px solid #e2e8f0', display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '18px' }}>
-        <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: theme.gradient, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem' }}>
+      <div className="gl gl-static" style={{ borderRadius: '18px', padding: '16px 18px', display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '18px' }}>
+        <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: theme.gradient, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>
           🩺
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: 'var(--navy-900)' }}>Sister Ananya Roy, BSc Nursing</h4>
-            <span style={{ background: '#f0f9ff', color: theme.color, fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: '6px' }}>Certified ICU Nurse</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink)' }}>Sister Ananya Roy, BSc Nursing</h4>
+            <span className="pl pill s-in">Certified ICU Nurse</span>
           </div>
-          <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+          <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--sub)' }}>
             Doctor Tele-Signoff by Dr. Meera Iyer (MD) • Hospital-grade sterile single-use disposable venflon
           </p>
         </div>
       </div>
 
       {/* Price Summary */}
-      <div style={{ background: '#f8fafc', borderRadius: '14px', padding: '16px 18px', border: '1px solid #e2e8f0' }}>
+      <div className="sk" style={{ borderRadius: '18px', padding: '16px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#475569', marginBottom: '6px' }}>
           <span>{calculation.label}</span>
           <span>₹{calculation.base}</span>
@@ -477,20 +479,22 @@ const HealthWellnessDemo = () => {
             <div
               key={mod.id}
               onClick={() => setSportsModalityId(mod.id)}
+              className={isSelected ? 'gl' : 'sk'}
               style={{
-                padding: '16px', borderRadius: '14px',
-                border: `2px solid ${isSelected ? theme.color : '#e2e8f0'}`,
-                background: isSelected ? theme.bgSoft : 'white',
-                cursor: 'pointer', transition: 'all 0.2s'
+                padding: '16px',
+                borderRadius: '18px',
+                border: isSelected ? `2px solid ${theme.color}` : undefined,
+                cursor: 'pointer',
+                transition: 'all 0.2s',
               }}
             >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, background: isSelected ? theme.color : '#f1f5f9', color: isSelected ? 'white' : '#475569', padding: '2px 8px', borderRadius: '6px' }}>
+              <span className="pl pill" style={{ background: isSelected ? theme.color : 'rgba(255,255,255,0.7)', color: isSelected ? 'white' : 'var(--sub)' }}>
                 {mod.badge}
               </span>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', color: isSelected ? theme.color : 'var(--navy-900)', marginTop: '8px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: isSelected ? theme.color : 'var(--ink)', marginTop: '8px' }}>
                 {mod.title}
               </div>
-              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '4px 0 8px 0' }}>{mod.desc}</p>
+              <p style={{ fontSize: '0.75rem', color: 'var(--sub)', margin: '4px 0 8px 0' }}>{mod.desc}</p>
               <span style={{ fontWeight: 800, fontSize: '1rem', color: theme.color }}>₹{mod.price}</span>
             </div>
           );
@@ -498,25 +502,25 @@ const HealthWellnessDemo = () => {
       </div>
 
       {/* Focus Area */}
-      <div style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
-        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', fontWeight: 800, color: 'var(--navy-900)' }}>Target Muscle / Pain Area</h4>
-        <select value={sportsTargetArea} onChange={(e) => setSportsTargetArea(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }}>
+      <div className="sk" style={{ padding: '16px 18px', borderRadius: '18px', marginBottom: '18px' }}>
+        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)' }}>Target Muscle / Pain Area</h4>
+        <div className="fw sk"><select className="fld" value={sportsTargetArea} onChange={(e) => setSportsTargetArea(e.target.value)}>
           <option value="Lower Back & Glutes / Sciatica">Lower Back & Glutes / Sciatica</option>
           <option value="Knees, Quads & IT Band">Knees, Quads & IT Band</option>
           <option value="Shoulders, Rotator Cuff & Upper Back">Shoulders, Rotator Cuff & Upper Back</option>
           <option value="Neck & Postural Cervical Stress">Neck & Postural Cervical Stress</option>
           <option value="Full Body Athletic Overhaul">Full Body Athletic Overhaul</option>
-        </select>
+        </select></div>
       </div>
 
       {/* Add-ons */}
-      <div style={{ background: '#f8fafc', padding: '14px 18px', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
-        <h4 style={{ margin: '0 0 8px 0', fontSize: '0.88rem', fontWeight: 800, color: 'var(--navy-900)' }}>Recovery Add-ons</h4>
+      <div className="sk" style={{ padding: '14px 18px', borderRadius: '18px' }}>
+        <h4 style={{ margin: '0 0 8px 0', fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>Recovery Add-ons</h4>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px' }}>
           {SPORTS_ADDONS.map(addon => {
             const isChecked = sportsAddons.includes(addon.id);
             return (
-              <label key={addon.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy-900)', cursor: 'pointer' }}>
+              <label key={addon.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={isChecked}
@@ -537,46 +541,46 @@ const HealthWellnessDemo = () => {
 
   const renderSportsStep2 = () => (
     <div className="animate-fade-in-up">
-      <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-900)', fontWeight: 800, marginBottom: '6px' }}>
-        2. Session Timing, Address & Confirm
+      <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, marginBottom: '6px' }}>
+        2. Session Timing, Address &amp; Confirm
       </h3>
-      <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '18px' }}>
+      <p style={{ fontSize: '0.85rem', color: 'var(--sub)', marginBottom: '18px' }}>
         Physiotherapist brings sanitized orthopedic massage table & equipment to your home.
       </p>
 
       {/* Schedule & Address */}
-      <div style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
+      <div className="sk" style={{ padding: '16px 18px', borderRadius: '18px', marginBottom: '18px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '12px' }}>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Session Date</label>
-            <input type="date" value={sportsDate} onChange={(e) => setSportsDate(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+            <label className="lb">Session Date</label>
+            <div className="fw sk"><input className="fld" type="date" value={sportsDate} onChange={(e) => setSportsDate(e.target.value)} /></div>
           </div>
           <div>
-            <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Time Slot</label>
-            <select value={sportsSlot} onChange={(e) => setSportsSlot(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }}>
+            <label className="lb">Time Slot</label>
+            <div className="fw sk"><select className="fld" value={sportsSlot} onChange={(e) => setSportsSlot(e.target.value)}>
               <option value="Morning Active (07:30 AM - 09:00 AM)">Morning Active (07:30 AM - 09:00 AM)</option>
               <option value="Afternoon Rest (02:00 PM - 03:30 PM)">Afternoon Rest (02:00 PM - 03:30 PM)</option>
               <option value="Evening Post-Workout (05:30 PM - 07:00 PM)">Evening Post-Workout (05:30 PM - 07:00 PM)</option>
-            </select>
+            </select></div>
           </div>
         </div>
         <div>
-          <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>Home Doorstep Address</label>
-          <input type="text" value={sportsAddress} onChange={(e) => setSportsAddress(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }} />
+          <label className="lb">Home Doorstep Address</label>
+          <div className="fw sk"><input className="fld" type="text" value={sportsAddress} onChange={(e) => setSportsAddress(e.target.value)} /></div>
         </div>
       </div>
 
       {/* Specialist Card */}
-      <div style={{ background: 'white', borderRadius: '14px', padding: '16px 18px', border: '1px solid #e2e8f0', display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '18px' }}>
-        <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: theme.gradient, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem' }}>
+      <div className="gl gl-static" style={{ borderRadius: '18px', padding: '16px 18px', display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '18px' }}>
+        <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: theme.gradient, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>
           ⚡
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: 'var(--navy-900)' }}>Dr. Kunal Sengupta, BPT, MPT</h4>
-            <span style={{ background: '#fff7ed', color: theme.color, fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: '6px' }}>Sports Medicine Specialist</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink)' }}>Dr. Kunal Sengupta, BPT, MPT</h4>
+            <span className="pl pill s-wn">Sports Medicine Specialist</span>
           </div>
-          <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+          <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--sub)' }}>
             Theragun Certified • Clinical myofascial decompression & deep tissue trigger release
           </p>
         </div>

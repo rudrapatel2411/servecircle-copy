@@ -159,33 +159,31 @@ const B2BClientDashboard = () => {
                   return (
                     <div
                       key={wo.id}
-                      className="sc-smooth-zoom"
+                      className="sk"
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         gap: '12px',
                         padding: '12px 14px',
-                        borderRadius: '14px',
-                        border: '1px solid #e2e8f0',
-                        background: '#ffffff',
+                        borderRadius: '16px',
                         cursor: 'pointer',
                       }}
                       onClick={() => navigate('/b2b/history')}
                     >
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.92rem' }}>{wo.serviceName}</div>
-                        <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '3px' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: '0.92rem' }}>{wo.serviceName}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--sub)', marginTop: '3px' }}>
                           <HiOutlineMapPin style={{ verticalAlign: 'middle' }} /> {wo.locationLabel} · {wo.workersRequired} workers
                         </div>
                         {wo.assignments?.length > 0 && (
-                          <div style={{ fontSize: '0.75rem', color: '#1e40af', marginTop: '3px', fontWeight: 600 }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--blue)', marginTop: '3px', fontWeight: 600 }}>
                             Assigned: {wo.assignments.map((a) => a.workerProfile?.user?.fullName).filter(Boolean).join(', ')}
                           </div>
                         )}
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>{wo.executionDate}</div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink2)' }}>{wo.executionDate}</div>
                         <span style={{ display: 'inline-block', marginTop: '4px', padding: '3px 9px', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 700, background: st.bg, color: st.text }}>
                           {st.label}
                         </span>
@@ -197,9 +195,9 @@ const B2BClientDashboard = () => {
             </section>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <section className="b2b-card" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', cursor: 'pointer' }} onClick={() => navigate('/b2b/locations')}>
+              <section className="b2b-card" style={{ background: 'linear-gradient(155deg, rgba(235, 244, 255, 0.85) 0%, rgba(255, 255, 255, 0.72) 100%)', cursor: 'pointer' }} onClick={() => navigate('/b2b/locations')}>
                 <h3 style={{ marginBottom: '12px' }}>Organization Profile</h3>
-                <div style={{ display: 'grid', gap: '8px', fontSize: '0.88rem', color: '#1e293b' }}>
+                <div style={{ display: 'grid', gap: '8px', fontSize: '0.88rem', color: 'var(--ink2)' }}>
                   <div><strong>Name:</strong> {org?.name || 'Green Valley Society'}</div>
                   <div><strong>Type:</strong> {org?.orgType || 'Residential Society'} {org?.gstin ? `· GSTIN: ${org.gstin}` : ''}</div>
                   <div><strong>Address:</strong> {org?.address || 'Ahmedabad'} {org?.pincode ? `- ${org.pincode}` : ''}</div>
@@ -208,7 +206,7 @@ const B2BClientDashboard = () => {
                     <strong><HiOutlinePhone style={{ verticalAlign: 'middle' }} /> Phone:</strong> {org?.contactPhone || '9876543210'}
                   </div>
                 </div>
-                <div style={{ marginTop: '12px', fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 700 }}>Manage Towers & Sites →</div>
+                <div style={{ marginTop: '12px', fontSize: '0.8rem', color: 'var(--blue)', fontWeight: 700 }}>Manage Towers &amp; Sites →</div>
               </section>
 
               <section className="b2b-card">

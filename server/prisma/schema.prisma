@@ -1702,3 +1702,20 @@ model CouponRedemption {
   @@index([couponId, customerId])
   @@map("coupon_redemptions")
 }
+
+// ── Customer AI Assistant Persistent Daily Quota Tracking ──────────────────
+
+model AiUsageLog {
+  id            String   @id @default(uuid())
+  userId        String
+  dateKey       String
+  requestCount  Int      @default(0)
+  photoCount    Int      @default(0)
+  lastRequestAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, dateKey])
+  @@index([dateKey])
+  @@map("ai_usage_logs")
+}

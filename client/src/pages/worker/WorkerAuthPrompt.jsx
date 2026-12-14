@@ -101,27 +101,25 @@ const WorkerAuthPrompt = ({ onSignIn, loading, error, currentUser, workerStatus 
     return (
       <div className="page-content">
         <div style={{ maxWidth: '560px', margin: '0 auto' }}>
-          <div style={{
-            background: screen.bg,
-            border: `1px solid ${screen.border}`,
-            borderRadius: 'var(--radius-lg)',
+          <div className="gl gl-static" style={{
+            borderRadius: '26px',
             padding: '36px 32px',
             textAlign: 'center',
           }}>
             <div style={{ color: screen.color, display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
               {screen.icon}
             </div>
-            <h2 style={{ fontWeight: 800, fontSize: '1.4rem', color: 'var(--navy-900)', marginBottom: '10px' }}>
+            <h2 style={{ fontWeight: 700, fontSize: '1.4rem', color: 'var(--ink)', marginBottom: '10px' }}>
               {screen.title}
             </h2>
-            <p style={{ fontSize: '0.9rem', color: 'var(--navy-600)', lineHeight: 1.6, marginBottom: '24px' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--sub)', lineHeight: 1.6, marginBottom: '24px' }}>
               {screen.message}
             </p>
 
             {screen.steps && (
-              <div style={{ background: '#ffffff', border: '1px solid var(--navy-200)', borderRadius: 'var(--radius-md)', padding: '16px 20px', textAlign: 'left', marginBottom: '24px' }}>
+              <div className="sk" style={{ borderRadius: '16px', padding: '16px 20px', textAlign: 'left', marginBottom: '24px' }}>
                 {screen.steps.map((step, i) => (
-                  <div key={i} style={{ fontSize: '0.85rem', color: 'var(--navy-800)', padding: '5px 0', fontWeight: 500 }}>
+                  <div key={i} style={{ fontSize: '0.85rem', color: 'var(--ink)', padding: '5px 0', fontWeight: 500 }}>
                     {step}
                   </div>
                 ))}
@@ -129,17 +127,16 @@ const WorkerAuthPrompt = ({ onSignIn, loading, error, currentUser, workerStatus 
             )}
 
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <a href="tel:1800123456" className="btn btn-primary" style={{ fontSize: '0.875rem' }}>
-                <HiOutlinePhone style={{ marginRight: '6px' }} /> Call ServeCircle Support
+              <a href="tel:1800123456" className="pb sz-s" style={{ textDecoration: 'none' }}>
+                <HiOutlinePhone /> Call ServeCircle Support
               </a>
               <button
-                className="btn btn-outline"
+                className="sb gl sm sz-s"
                 onClick={() => {
                   localStorage.removeItem('servecircle_worker_session');
                   localStorage.removeItem('servecircle_session');
                   window.location.href = '/login';
                 }}
-                style={{ fontSize: '0.875rem' }}
               >
                 Logout
               </button>
@@ -181,62 +178,66 @@ const WorkerAuthPrompt = ({ onSignIn, loading, error, currentUser, workerStatus 
           </div>
         </div>
 
-        <div className="card" style={{ padding: '32px' }}>
-          <h3 style={{ marginBottom: '6px', fontWeight: 700 }}>Worker Sign In</h3>
-          <p style={{ color: 'var(--navy-500)', marginBottom: '20px', fontSize: '0.875rem' }}>
+        <div className="gl gl-static" style={{ padding: '32px', borderRadius: '26px' }}>
+          <h3 style={{ marginBottom: '6px', fontWeight: 700, color: 'var(--ink)' }}>Worker Sign In</h3>
+          <p style={{ color: 'var(--sub)', marginBottom: '20px', fontSize: '0.875rem' }}>
             Enter your registered service professional credentials.
           </p>
 
           <form onSubmit={handleSubmit}>
-            <div className="input-group">
-              <label htmlFor="worker-email">Email Address</label>
-              <input
-                id="worker-email"
-                className="input-field"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="username"
-              />
+            <div style={{ marginBottom: '14px' }}>
+              <label className="lb" htmlFor="worker-email">Email Address</label>
+              <div className="fw sk">
+                <input
+                  id="worker-email"
+                  className="fld"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="username"
+                />
+              </div>
             </div>
 
-            <div className="input-group">
-              <label htmlFor="worker-password">Password</label>
-              <input
-                id="worker-password"
-                className="input-field"
-                type="password"
-                placeholder="Enter password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-              />
+            <div style={{ marginBottom: '16px' }}>
+              <label className="lb" htmlFor="worker-password">Password</label>
+              <div className="fw sk">
+                <input
+                  id="worker-password"
+                  className="fld"
+                  type="password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
             </div>
 
             {(formError || error) && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius-md)', padding: '10px 14px', marginBottom: '14px', fontSize: '0.85rem', color: '#dc2626' }}>
+              <div className="gl gl-static al" style={{ padding: '10px 14px', borderRadius: '14px', marginBottom: '14px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                 {formError || error}
               </div>
             )}
 
-            <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%', marginBottom: '14px' }}>
-              {loading ? 'Signing in...' : 'Sign In as Worker'} {!loading && <HiOutlineArrowRight style={{ marginLeft: '6px' }} />}
+            <button className="pb sz-l" type="submit" disabled={loading} style={{ width: '100%', marginBottom: '14px' }}>
+              {loading ? 'Signing in...' : 'Sign In as Worker'} {!loading && <HiOutlineArrowRight />}
             </button>
           </form>
 
-          <div style={{ borderTop: '1px solid var(--navy-200)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <Link to="/worker-register" className="btn btn-outline" style={{ width: '100%', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+          <div style={{ borderTop: '1px solid var(--gb2)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Link to="/worker-register" className="sb gl sm" style={{ width: '100%', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: '8px', textDecoration: 'none' }}>
               <HiOutlineUserPlus /> New Worker? Apply to Join
             </Link>
           </div>
         </div>
 
         {/* Verification info note */}
-        <div style={{ marginTop: '16px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 'var(--radius-md)', padding: '12px 16px', fontSize: '0.8125rem', color: '#1e40af', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-          <HiOutlineShieldCheck style={{ fontSize: '1.25rem', flexShrink: 0, marginTop: '1px' }} />
+        <div className="gl gl-static al" style={{ marginTop: '16px', borderRadius: '18px', padding: '14px 16px', fontSize: '0.8125rem', color: 'var(--sub)', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+          <HiOutlineShieldCheck style={{ fontSize: '1.25rem', flexShrink: 0, marginTop: '1px', color: 'var(--blue)' }} />
           <div>
-            <strong>Verification Policy:</strong> Only registered professionals who have completed the in-person skill interview and been approved by ServeCircle Administration can access active job dispatches.
+            <strong style={{ color: 'var(--ink)' }}>Verification Policy:</strong> Only registered professionals who have completed the in-person skill interview and been approved by ServeCircle Administration can access active job dispatches.
           </div>
         </div>
       </div>

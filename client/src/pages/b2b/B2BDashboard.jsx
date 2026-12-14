@@ -197,21 +197,21 @@ const B2BDashboard = () => {
                 {filteredOrders.map((wo) => {
                   const st = STATUS_STYLE[wo.status] || STATUS_STYLE.REQUESTED;
                   return (
-                    <div key={wo.id} style={{ border: '1px solid #cbd5e1', borderRadius: '16px', padding: '16px', background: '#f8fafc', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                    <div key={wo.id} className="sk" style={{ borderRadius: '18px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                          <strong style={{ color: '#1d4ed8', fontSize: '0.82rem' }}>{wo.orderCode} · {wo.urgency}</strong>
+                          <strong style={{ color: 'var(--blue)', fontSize: '0.82rem' }}>{wo.orderCode} · {wo.urgency}</strong>
                           <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, background: st.bg, color: st.color }}>
                             {st.label}
                           </span>
                         </div>
-                        <h4 style={{ margin: '0 0 6px', fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{wo.serviceName}</h4>
-                        <div style={{ fontSize: '0.84rem', color: '#334155', display: 'grid', gap: '5px' }}>
+                        <h4 style={{ margin: '0 0 6px', fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)' }}>{wo.serviceName}</h4>
+                        <div style={{ fontSize: '0.84rem', color: 'var(--ink2)', display: 'grid', gap: '5px' }}>
                           <div><strong>Organization:</strong> {wo.orgNameSnapshot} {wo.gstinSnapshot ? `(GST: ${wo.gstinSnapshot})` : ''}</div>
                           <div>
-                            <HiOutlinePhone style={{ verticalAlign: 'middle', color: '#16a34a' }} />{' '}
+                            <HiOutlinePhone style={{ verticalAlign: 'middle', color: 'var(--ok)' }} />{' '}
                             <strong>Client POC:</strong> {wo.contactName} —{' '}
-                            <a href={`tel:${wo.contactPhone}`} style={{ color: '#1d4ed8', fontWeight: 800 }}>
+                            <a href={`tel:${wo.contactPhone}`} style={{ color: 'var(--blue)', fontWeight: 700 }}>
                               {wo.contactPhone}
                             </a>
                             {wo.alternatePhone ? ` (Alt: ${wo.alternatePhone})` : ''}
@@ -220,38 +220,38 @@ const B2BDashboard = () => {
                           <div><HiOutlineClock style={{ verticalAlign: 'middle' }} /> {wo.executionDate} · {wo.timeSlot}</div>
                           <div><HiOutlineUserGroup style={{ verticalAlign: 'middle' }} /> Required Crew: <strong>{wo.workersRequired} workers</strong> · Billing: {wo.engagementType}</div>
                           {wo.accessInstructions && (
-                            <div style={{ background: '#ffffff', padding: '8px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.8rem' }}>
+                            <div className="gl gl-static" style={{ padding: '8px 10px', borderRadius: '10px', fontSize: '0.8rem' }}>
                               <strong>Gate / Scope Notes:</strong> {wo.accessInstructions}
                             </div>
                           )}
                         </div>
 
                         {wo.assignments?.length > 0 && (
-                          <div style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.8rem' }}>
+                          <div className="gl gl-static" style={{ marginTop: '10px', padding: '8px 10px', borderRadius: '12px', fontSize: '0.8rem' }}>
                             <strong>Dispatched Crew ({wo.assignments.length}):</strong>{' '}
                             {wo.assignments.map((a) => `${a.workerProfile?.user?.fullName} (${a.status})`).join(', ')}
                           </div>
                         )}
                       </div>
 
-                      <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                        <strong className="sc-tnum" style={{ fontSize: '1.05rem', color: '#0f172a' }}>
-                          ₹{(wo.totalAmountInr || 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500 }}>(incl. GST)</span>
+                      <div style={{ borderTop: '1px solid var(--gb2)', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <strong className="sc-tnum" style={{ fontSize: '1.05rem', color: 'var(--ink)' }}>
+                          ₹{(wo.totalAmountInr || 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.72rem', color: 'var(--sub)', fontWeight: 500 }}>(incl. GST)</span>
                         </strong>
                         <div className="sc-actions-wrap">
                           {wo.status !== 'COMPLETED' && wo.status !== 'CANCELLED' && (
-                            <button type="button" className="btn btn-primary btn-sm" onClick={() => openAssignModal(wo)}>
+                            <button type="button" className="pb sz-s" onClick={() => openAssignModal(wo)}>
                               Assign Workers
                             </button>
                           )}
                           {wo.status === 'ASSIGNED' && (
-                            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => handleStatusChange(wo.id, 'IN_PROGRESS')}>
+                            <button type="button" className="sb gl sm sz-s" disabled={busy} onClick={() => handleStatusChange(wo.id, 'IN_PROGRESS')}>
                               Start
                             </button>
                           )}
                           {(wo.status === 'ASSIGNED' || wo.status === 'IN_PROGRESS') && (
-                            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => handleStatusChange(wo.id, 'COMPLETED')}>
-                              <HiOutlineCheckCircle /> Complete & Invoice
+                            <button type="button" className="sb gl sm sz-s" disabled={busy} onClick={() => handleStatusChange(wo.id, 'COMPLETED')}>
+                              <HiOutlineCheckCircle /> Complete &amp; Invoice
                             </button>
                           )}
                         </div>
@@ -336,30 +336,30 @@ const B2BDashboard = () => {
                   return (
                     <label
                       key={w.id}
+                      className={checked ? 'gl gl-static' : 'sk'}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '10px',
                         padding: '10px 12px',
-                        borderRadius: '12px',
-                        border: checked ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                        background: checked ? '#eff6ff' : '#ffffff',
+                        borderRadius: '14px',
+                        border: checked ? '1.5px solid var(--blue)' : undefined,
                         cursor: 'pointer',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                         <input type="checkbox" checked={checked} onChange={() => toggleWorker(w.id)} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--ink)' }}>
                             {w.fullName} ({w.workerCode})
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--sub)' }}>
                             {w.categories.slice(0, 2).join(', ') || 'General'} · {w.phone}
                           </div>
                         </div>
                       </div>
-                      <span className={`badge ${w.dutyStatus === 'online' ? 'badge-success' : 'badge-neutral'}`}>
+                      <span className={`pl pill ${w.dutyStatus === 'online' ? 's-ok' : 's-def'}`}>
                         {w.dutyStatus}
                       </span>
                     </label>

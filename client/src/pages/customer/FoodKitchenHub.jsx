@@ -86,12 +86,9 @@ const FoodKitchenHub = () => {
  }}>
  
  {/* Tiffin Meal Plan Builder */}
- <div style={{
- background: 'white',
- border: '1px solid var(--gray-200)',
+ <div className="gl gl-static" style={{
  borderRadius: '26px',
- padding: '28px',
- boxShadow: 'var(--sh-card)',
+ padding: '26px',
  display: 'flex',
  flexDirection: 'column',
  justifyContent: 'space-between'
@@ -167,19 +164,15 @@ const FoodKitchenHub = () => {
  <div
  key={day}
  onClick={() => toggleDay(day)}
+ className={`chip gl sm ${activeDays[day] ? 'active' : ''}`}
  style={{
  flex: 1,
- textAlign: 'center',
+ justifyContent: 'center',
  padding: '8px 0',
- borderRadius: '8px',
- background: activeDays[day] ? '#ea580c' : '#f1f5f9',
- color: activeDays[day] ? 'white' : 'var(--gray-500)',
- fontSize: '0.7rem',
- fontWeight: 800,
+ fontSize: '0.72rem',
+ fontWeight: 700,
  cursor: 'pointer',
  textTransform: 'uppercase',
- border: '1px solid',
- borderColor: activeDays[day] ? '#ea580c' : 'var(--gray-300)'
  }}
  >
  {day.substring(0, 1)}
@@ -189,49 +182,47 @@ const FoodKitchenHub = () => {
  </div>
 
  {/* Subscription Switch */}
- <div style={{
- background: '#f8fafc',
- borderRadius: '10px',
+ <div className="sk" style={{
+ borderRadius: '14px',
  padding: '12px 16px',
  display: 'flex',
  justifyContent: 'space-between',
  alignItems: 'center',
  fontSize: '0.8rem',
  marginBottom: '20px',
- border: '1px solid var(--gray-200)'
  }}>
  <div>
- <strong style={{ color: 'var(--navy-800)' }}>{t('foodKitchen.pauseSub')}</strong>
- <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--gray-500)' }}>{t('foodKitchen.pauseSubDesc')}</span>
+ <strong style={{ color: 'var(--ink)' }}>{t('foodKitchen.pauseSub')}</strong>
+ <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--sub)' }}>{t('foodKitchen.pauseSubDesc')}</span>
  </div>
  <input
  type="checkbox"
  checked={isPaused}
  onChange={() => setIsPaused(!isPaused)}
- style={{ width: '18px', height: '18px', accentColor: '#ea580c', cursor: 'pointer' }}
+ style={{ width: '18px', height: '18px', accentColor: 'var(--blue)', cursor: 'pointer' }}
  />
  </div>
  </div>
 
- <div style={{
- background: 'rgba(234, 88, 12, 0.03)',
- border: '1px solid rgba(234, 88, 12, 0.1)',
- borderRadius: '12px',
+ <div className="sk" style={{
+ borderRadius: '16px',
  padding: '16px',
  display: 'flex',
  justifyContent: 'space-between',
- alignItems: 'center'
+ alignItems: 'center',
+ gap: '12px',
+ flexWrap: 'wrap',
  }}>
  <div>
- <span style={{ fontSize: '0.72rem', color: 'var(--gray-400)', display: 'block' }}>{t('foodKitchen.subTotal')}</span>
- <span style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--navy-800)' }}>
+ <span style={{ fontSize: '0.72rem', color: 'var(--sub)', display: 'block' }}>{t('foodKitchen.subTotal')}</span>
+ <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)' }}>
  ₹{calculateTiffinPrice().toLocaleString()}
  </span>
  </div>
  <Link
  to={`/customer/book?service=${encodeURIComponent('Daily Tiffin Meal Plan Subscription')}&serviceId=tiffin-subscription&category=food-kitchen&price=${calculateTiffinPrice()}&dietType=${dietType}&duration=${duration}&activeDaysCount=${activeDaysCount}&deliveryDays=${encodeURIComponent(activeDaysList.join(','))}`}
- className="btn-primary"
- style={{ padding: '8px 16px', background: '#ea580c', borderColor: '#ea580c' }}
+ className="pb sz-s"
+ style={{ textDecoration: 'none' }}
  >
  {t('foodKitchen.subscribePlan')}
  </Link>
@@ -239,44 +230,41 @@ const FoodKitchenHub = () => {
  </div>
 
  {/* Gourmet Home Chef Booking */}
- <div style={{
- background: 'white',
- border: '1px solid var(--gray-200)',
+ <div className="gl gl-static" style={{
  borderRadius: '26px',
  padding: '28px',
- boxShadow: 'var(--sh-card)',
  display: 'flex',
  flexDirection: 'column',
  justifyContent: 'space-between'
  }}>
  <div>
- <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+ <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
  {t('foodKitchen.chefTitle')}
  </h3>
- <p style={{ fontSize: '0.78rem', color: 'var(--gray-500)', marginBottom: '12px' }}>
+ <p style={{ fontSize: '0.78rem', color: 'var(--sub)', marginBottom: '12px' }}>
  {t('foodKitchen.chefDesc')}
  </p>
 
  {/* FSSAI & Hygiene Badge */}
  <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
- <span style={{ fontSize: '0.65rem', background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '4px 8px', borderRadius: '4px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px' }}>
+ <span className="pl pill s-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
  <HiOutlineShieldCheck size={14}/> 100% FSSAI Certified
  </span>
- <span style={{ fontSize: '0.65rem', background: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe', padding: '4px 8px', borderRadius: '4px', fontWeight: 800 }}>
+ <span className="pl pill s-in">
  ⭐ 4.9 Hygiene Rating
  </span>
  </div>
 
  {/* Guest Count Counter */}
- <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--gray-200)' }}>
+ <div className="sk" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', padding: '10px 14px', borderRadius: '14px' }}>
  <div>
- <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--navy-800)', display: 'block' }}>Expected Guests</span>
- <span style={{ fontSize: '0.68rem', color: 'var(--gray-500)' }}>Base 4 guests • ₹99/extra guest</span>
+ <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink)', display: 'block' }}>Expected Guests</span>
+ <span style={{ fontSize: '0.68rem', color: 'var(--sub)' }}>Base 4 guests • ₹99/extra guest</span>
  </div>
- <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
- <button type="button" onClick={() => setChefGuests(prev => Math.max(2, prev - 1))} style={{ width: '28px', height: '28px', borderRadius: '6px', border: '1px solid var(--gray-300)', background: 'white', fontWeight: 800, cursor: 'pointer' }}>-</button>
- <span style={{ fontWeight: 800, fontSize: '0.9rem', minWidth: '32px', textAlign: 'center' }}>{chefGuests}</span>
- <button type="button" onClick={() => setChefGuests(prev => Math.min(30, prev + 1))} style={{ width: '28px', height: '28px', borderRadius: '6px', border: '1px solid var(--gray-300)', background: 'white', fontWeight: 800, cursor: 'pointer' }}>+</button>
+ <div className="qty sk">
+ <button type="button" onClick={() => setChefGuests(prev => Math.max(2, prev - 1))}>−</button>
+ <span>{chefGuests}</span>
+ <button type="button" onClick={() => setChefGuests(prev => Math.min(30, prev + 1))}>+</button>
  </div>
  </div>
 
@@ -363,59 +351,48 @@ const FoodKitchenHub = () => {
  </div>
 
  {/* Custom Cake Designer Scheduler */}
- <div style={{
- background: 'white',
- border: '1px solid var(--gray-200)',
+ <div className="gl gl-static" style={{
  borderRadius: '26px',
  padding: '28px',
- boxShadow: 'var(--sh-card)',
  display: 'flex',
  flexDirection: 'column',
  justifyContent: 'space-between'
  }}>
  <div>
- <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+ <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
  {t('foodKitchen.cakeTitle')}
  </h3>
- <p style={{ fontSize: '0.78rem', color: 'var(--gray-500)', marginBottom: '16px' }}>
+ <p style={{ fontSize: '0.78rem', color: 'var(--sub)', marginBottom: '16px' }}>
  {t('foodKitchen.cakeDesc')}
  </p>
 
  {/* Cake Style Selection */}
  <div style={{ marginBottom: '14px' }}>
- <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '6px' }}>{t('foodKitchen.decoratorStyle')}</label>
+ <label className="lb">{t('foodKitchen.decoratorStyle')}</label>
+ <div className="fw sk">
  <select
+ className="fld"
  value={cakeStyle}
  onChange={(e) => setCakeStyle(e.target.value)}
- style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--gray-300)', fontSize: '0.82rem', background: 'white' }}
  >
  <option value="minimalist">{t('foodKitchen.minimalistCake')}</option>
  <option value="fruit">{t('foodKitchen.fruitCake')}</option>
  <option value="fondant">{t('foodKitchen.fondantCake')}</option>
  </select>
  </div>
+ </div>
 
  {/* Cake Weight Selector */}
  <div style={{ marginBottom: '14px' }}>
- <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '6px' }}>Cake Weight (Kg)</label>
+ <label className="lb">Cake Weight (Kg)</label>
  <div style={{ display: 'flex', gap: '6px' }}>
  {[0.5, 1, 1.5, 2, 3].map(w => (
  <button
  key={w}
  type="button"
  onClick={() => setCakeWeight(w)}
- style={{
- flex: 1,
- padding: '6px 0',
- borderRadius: '6px',
- border: '1px solid',
- borderColor: cakeWeight === w ? '#ea580c' : 'var(--gray-300)',
- background: cakeWeight === w ? '#ea580c' : 'white',
- color: cakeWeight === w ? 'white' : 'var(--gray-700)',
- fontWeight: 700,
- fontSize: '0.75rem',
- cursor: 'pointer'
- }}
+ className={`chip gl sm ${cakeWeight === w ? 'active' : ''}`}
+ style={{ flex: 1, justifyContent: 'center' }}
  >
  {w} Kg
  </button>
@@ -426,11 +403,12 @@ const FoodKitchenHub = () => {
  {/* Flavor & Inscription Message */}
  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
  <div>
- <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>Flavor</label>
+ <label className="lb">Flavor</label>
+ <div className="fw sk">
  <select
+ className="fld"
  value={cakeFlavor}
  onChange={(e) => setCakeFlavor(e.target.value)}
- style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--gray-300)', fontSize: '0.8rem', background: 'white' }}
  >
  <option value="Belgian Chocolate">Belgian Chocolate (+₹150)</option>
  <option value="Red Velvet">Red Velvet (+₹150)</option>
@@ -438,6 +416,7 @@ const FoodKitchenHub = () => {
  <option value="Vanilla Buttercream">Vanilla Buttercream</option>
  <option value="Black Forest">Black Forest</option>
  </select>
+ </div>
  </div>
  <div>
  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>Message on Cake</label>

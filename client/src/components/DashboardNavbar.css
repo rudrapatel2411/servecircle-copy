@@ -29,10 +29,38 @@
 }
 
 .dash-hamburger-btn,
-.dash-icon-btn.dash-hamburger-btn,
-.dash-search-trigger,
-.dash-icon-btn.dash-search-trigger {
+.dash-icon-btn.dash-hamburger-btn {
   display: none;
+}
+
+.dash-icon-btn.dash-ai-btn {
+  position: relative;
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(22, 70, 214, 0.22);
+  color: var(--blue, #1646D6);
+  box-shadow: var(--sh-small);
+}
+
+.dash-icon-btn.dash-ai-btn:hover {
+  background: linear-gradient(135deg, var(--blue-hi, #4C86FF), var(--blue, #1646D6));
+  border-color: transparent;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.dash-ai-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #36A07A;
+  border: 1.5px solid #ffffff;
+}
+
+.dash-icon-btn.dash-ai-btn:hover .dash-ai-dot {
+  border-color: var(--blue, #1646D6);
 }
 
 .customer-top-nav-label-short {
@@ -313,22 +341,33 @@
   background: rgba(255, 255, 255, 0.7);
 }
 
-.notif-dot {
+/* Notification Badge (.bd template coral) */
+.notif-badge,
+.dash-notif-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger, #dc2626);
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #D9706A;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #fff;
+  line-height: 1;
 }
 
 .dash-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4C86FF, #1646D6);
-  box-shadow: 0 5px 14px rgba(22, 70, 214, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #A196E3, #6455C6);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.5), 0 6px 14px -6px rgba(100, 85, 198, 0.55);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -336,13 +375,11 @@
   font-weight: 700;
   font-size: 0.88rem;
   cursor: pointer;
-  transition: transform 0.45s var(--ease);
-  box-shadow: 0 4px 12px rgba(22, 70, 214, 0.3);
-  transition: transform 0.3s var(--ease);
+  transition: transform 0.35s var(--ease);
 }
 
 .dash-avatar:hover {
-  transform: scale(1.08);
+  transform: scale(1.07);
 }
 
 /* Profile Dropdown */
@@ -432,21 +469,25 @@
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
-  width: 270px;
-  background: #FFFFFF !important;
+  width: 282px;
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97) !important;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
   border: 1px solid rgba(22, 70, 214, 0.14) !important;
-  border-radius: 24px;
-  box-shadow: 0 16px 48px rgba(11, 30, 79, 0.16), 0 2px 8px rgba(11, 30, 79, 0.06);
-  padding: 16px;
+  border-radius: 26px;
+  box-shadow: 0 22px 48px -14px rgba(11, 30, 79, 0.24), 0 3px 10px rgba(11, 30, 79, 0.08), inset 0 1px 0 #fff;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   z-index: 1000;
   max-width: calc(100vw - 24px);
   animation: up 0.35s var(--ease) forwards;
 }
 
-/* Notification Dropdown Solid Elevated */
+/* Notification Dropdown Glass Elevated */
 .notif-dropdown {
   position: absolute !important;
   top: calc(100% + 12px) !important;
@@ -454,9 +495,11 @@
   width: 360px !important;
   max-height: 480px !important;
   overflow-y: auto !important;
-  background: #FFFFFF !important;
-  border-radius: 24px !important;
-  box-shadow: 0 16px 48px rgba(11, 30, 79, 0.16), 0 2px 8px rgba(11, 30, 79, 0.06) !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 22px 48px -14px rgba(11, 30, 79, 0.26), 0 3px 10px rgba(11, 30, 79, 0.08), inset 0 1px 0 #fff !important;
   border: 1px solid rgba(22, 70, 214, 0.14) !important;
   z-index: 9998 !important;
   animation: up 0.35s var(--ease) forwards !important;
@@ -507,47 +550,6 @@
   font-weight: 700;
   color: var(--ink);
   font-family: Outfit, sans-serif;
-}
-
-.user-email {
-  font-size: 0.78rem;
-  color: var(--ink2);
-}
-
-.user-badge {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--blue);
-}
-
-.dropdown-divider {
-  height: 1px;
-  background: rgba(22, 70, 214, 0.08);
-  margin: 6px 0;
-}
-
-.dropdown-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 500;
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: transform 0.3s var(--ease), background 0.3s var(--ease), color 0.2s ease;
-  width: 100%;
-}
-
-.dropdown-link:hover {
-  background: rgba(22, 70, 214, 0.08);
-  color: var(--blue);
-  transform: scale(1.02);
 }
 
 .user-email {
@@ -679,9 +681,7 @@
 /* ===== TABLET (640px - 1023px): Top nav stays on top, NO bottom nav, Hamburger drawer ===== */
 @media (max-width: 1023px) {
   .dash-hamburger-btn,
-  .dash-icon-btn.dash-hamburger-btn,
-  .dash-search-trigger,
-  .dash-icon-btn.dash-search-trigger {
+  .dash-icon-btn.dash-hamburger-btn {
     display: inline-flex;
   }
 
@@ -901,42 +901,43 @@
     display: none;
   }
 
-  /* Fixed Bottom Navigation Bar (direct child of DashboardLayout -> anchors to real viewport bottom) */
+  /* Floating Template Bottom Bar (.bb.gl) on Phone */
   .sc-bottom-nav {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px));
-    min-height: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px));
-    width: 100%;
-    background: rgba(255, 255, 255, 0.96);
+    bottom: calc(8px + var(--safe-bottom, 0px));
+    left: 10px;
+    right: 10px;
+    height: 64px;
+    min-height: 64px;
+    background: rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: 0 -6px 24px -4px rgba(11, 30, 79, 0.14);
-    border-top: 1px solid rgba(22, 70, 214, 0.14);
+    box-shadow: 0 16px 36px -12px rgba(22, 70, 214, 0.38), 0 3px 10px rgba(11, 30, 79, 0.08), inset 0 1px 0 #fff;
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    border-radius: 28px;
     display: flex;
     justify-content: space-around;
-    align-items: stretch;
-    padding: 4px 6px calc(4px + var(--safe-bottom, 0px));
-    gap: 2px;
+    align-items: center;
+    padding: 6px 8px;
+    gap: 4px;
     z-index: var(--z-bottom-nav, 950);
   }
 
   .sc-bottom-nav-link {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     flex: 1;
     min-width: 0;
-    min-height: 48px;
+    height: 50px;
     padding: 4px 2px;
-    gap: 3px;
-    border-radius: 14px;
+    gap: 2px;
+    border-radius: 20px;
     text-decoration: none;
-    color: var(--ink2, #4E5F85);
-    transition: background-color 0.18s ease, color 0.18s ease;
+    color: var(--sub, #4E5F85);
+    transition: all 0.35s var(--ez, cubic-bezier(0.22, 1, 0.36, 1));
   }
 
   .sc-bottom-nav-btn {
@@ -947,12 +948,12 @@
   }
 
   .sc-bottom-nav-icon {
-    font-size: 1.25rem;
+    font-size: 1.22rem;
     line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--blue, #1646D6);
+    color: inherit;
   }
 
   .sc-bottom-nav-label {
@@ -967,8 +968,9 @@
   }
 
   .sc-bottom-nav-link--active {
-    background: rgba(22, 70, 214, 0.12);
+    background: rgba(255, 255, 255, 0.96);
     color: #1646D6;
+    box-shadow: 0 10px 20px -10px rgba(22, 70, 214, 0.45), inset 0 1px 0 #fff;
   }
 
   .sc-bottom-nav-link--active .sc-bottom-nav-label {
@@ -977,17 +979,17 @@
 
   .sc-bottom-nav-link--emergency,
   .sc-bottom-nav-link--emergency .sc-bottom-nav-icon {
-    color: #B91C1C;
+    color: #B64D47;
   }
 
   .sc-bottom-nav-link--emergency.sc-bottom-nav-link--active {
-    background: #FEE2E2;
-    color: #991B1B;
-    border: 1px solid #FCA5A5;
+    background: rgba(214, 94, 88, 0.14);
+    color: #E0352B;
+    box-shadow: 0 8px 18px -8px rgba(224, 53, 43, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   .sc-bottom-nav-link--emergency.sc-bottom-nav-link--active .sc-bottom-nav-icon {
-    color: #991B1B;
+    color: #E0352B;
   }
 
   /* Notifications as Bottom Sheet on Phone; Profile as Compact Popover Below Avatar */
@@ -1014,7 +1016,7 @@
   }
 
   .dashboard-layout--customer .notif-dropdown {
-    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 8px) !important;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 20px) !important;
   }
 
   .dash-profile-dropdown {
@@ -1023,39 +1025,43 @@
     right: 0 !important;
     left: auto !important;
     bottom: auto !important;
-    width: 248px !important;
+    width: 264px !important;
     max-width: calc(100vw - 20px) !important;
-    max-height: 72dvh !important;
+    max-height: 78dvh !important;
     overflow-y: auto !important;
-    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.98) !important;
+    border: 1px solid rgba(22, 70, 214, 0.16) !important;
+    border-radius: 18px !important;
     padding: 8px !important;
+    gap: 2px !important;
     z-index: var(--z-dropdown, 1100) !important;
-    box-shadow: 0 16px 38px rgba(11, 30, 79, 0.18) !important;
+    box-shadow: 0 18px 42px rgba(11, 30, 79, 0.22) !important;
   }
 
   .dash-profile-dropdown .dropdown-user-info {
-    padding: 8px 10px;
-    gap: 10px;
+    padding: 5px 8px;
+    gap: 8px;
   }
 
   .dash-profile-dropdown .dropdown-avatar {
-    width: 34px;
-    height: 34px;
-    font-size: 0.8rem;
+    width: 32px;
+    height: 32px;
+    font-size: 0.78rem;
   }
 
   .dash-profile-dropdown .user-name {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
   }
 
   .dash-profile-dropdown .user-email {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
   }
 
   .dash-profile-dropdown .dropdown-link {
-    padding: 8px 10px;
-    font-size: 0.8rem;
-    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    min-height: 31px;
+    gap: 8px;
   }
 
   .admin-filter-pill {

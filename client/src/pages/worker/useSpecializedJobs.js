@@ -10,18 +10,24 @@ import {
 } from './workerApi';
 import { subscribeRealtimeEvent } from '../../utils/realtimeClient';
 
-function toSpecUiStatus(prismaStatus) {
+function isSpecPaidAndDone(prismaStatus, paymentStatus) {
+  const s = String(prismaStatus || '').toUpperCase();
+  const p = String(paymentStatus || '').toUpperCase();
+  return s === 'CLOSED' || ['PAID', 'CASH_COLLECTED'].includes(p);
+}
+
+function toSpecUiStatus(prismaStatus, paymentStatus) {
   const s = String(prismaStatus || '').toUpperCase();
   if (['PENDING', 'MATCHING', 'ASSIGNED', 'BROADCAST', 'REQUESTED'].includes(s)) return 'pending';
-  if (['COMPLETED', 'PAID'].includes(s)) return 'completed';
+  if (isSpecPaidAndDone(s, paymentStatus)) return 'completed';
   if (['CANCELLED', 'REJECTED', 'DECLINED', 'EXPIRED'].includes(s)) return 'rejected';
-  if (['IN_PROGRESS', 'OTP_VERIFIED', 'ARRIVED', 'EN_ROUTE'].includes(s)) return 'in-progress';
+  if (['IN_PROGRESS', 'OTP_VERIFIED', 'ARRIVED', 'EN_ROUTE', 'COMPLETED'].includes(s)) return 'in-progress';
   return 'accepted';
 }
 
 function defaultStageFromBackend(prismaStatus) {
   const s = String(prismaStatus || '').toUpperCase();
-  if (s === 'COMPLETED' || s === 'PAID') return 3;
+  if (s === 'CLOSED' || s === 'COMPLETED' || s === 'PAID') return 3;
   if (s === 'IN_PROGRESS' || s === 'OTP_VERIFIED') return 3;
   if (s === 'EN_ROUTE' || s === 'ARRIVED') return 2;
   return 1;
@@ -173,7 +179,8 @@ export function useSpecializedJobs({
             id: b.id,
             bookingCode: b.bookingCode,
             backendStatus: b.status,
-            status: toSpecUiStatus(b.status),
+            paymentStatus: b.paymentStatus,
+            status: toSpecUiStatus(b.status, b.paymentStatus),
             currentStage: wfSpec.currentStage || defaultStageFromBackend(b.status),
             isLiveBackend: true,
             isPendingRequest: false,
@@ -232,6 +239,7 @@ export function useSpecializedJobs({
       'booking:advance_request',
       'booking:request_removed',
       'booking:status_updated',
+      'booking:payment_updated',
     ].map((evt) => subscribeRealtimeEvent(evt, refresh));
     return () => {
       window.removeEventListener('servecircle:worker-job-updated', refresh);
@@ -286,8 +294,12 @@ export function useSpecializedJobs({
             showToast('Request declined.');
           }
         } else if (newStatus === 'completed') {
-          await updateWorkerJobStatus(token, cleanId, 'COMPLETED', {});
-          showToast('Service completed!');
+          const res = await updateWorkerJobStatus(token, cleanId, 'COMPLETED', {});
+          showToast(
+            res?.booking?.status === 'CLOSED'
+              ? 'Payment Done! Service completed.'
+              : 'Work finished! Waiting for customer payment.'
+          );
         } else if (newStatus === 'accepted') {
           mutateJob(cleanId, { status: 'accepted', currentStage: 1 }, 'Job resumed.');
         }
@@ -349,10 +361,20 @@ export function useSpecializedJobs({
             setBusyJobId(null);
             return;
           }
-          await updateWorkerJobStatus(token, cleanId, 'COMPLETED', {
+          if (bStatus === 'COMPLETED') {
+            showToast('Work finished — waiting for customer to complete payment.');
+            setBusyJobId(null);
+            return;
+          }
+          const res = await updateWorkerJobStatus(token, cleanId, 'COMPLETED', {
             completionNotes: `Completed via ${category} Operations Cockpit`,
           });
-          mutateJob(cleanId, { currentStage: 3, status: 'completed' }, 'Live job completed & settled!');
+          const isClosed = res?.booking?.status === 'CLOSED';
+          mutateJob(
+            cleanId,
+            { currentStage: 3, status: isClosed ? 'completed' : 'in-progress' },
+            isClosed ? 'Payment Done! Service completed.' : 'Work finished! Waiting for customer payment.'
+          );
         }
         await syncJobs();
       } catch (err) {

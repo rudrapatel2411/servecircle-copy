@@ -14,7 +14,7 @@ import {
   fetchMySubscription,
   switchMySubscription,
 } from '../../utils/bookingApi';
-import { SkeletonCardGrid } from '../../components/ui';
+import { IconTile, SkeletonCardGrid, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -113,26 +113,26 @@ const CustomerSubscriptions = () => {
       </div>
 
       {/* Current Plan Banner */}
-      <div className="current-plan-banner" style={{ borderRadius: '16px', padding: '18px 24px', flexWrap: 'wrap', gap: '12px' }}>
+      <div className="gl gl-static current-plan-banner" style={{ borderRadius: '24px', padding: '18px 24px', flexWrap: 'wrap', gap: '12px' }}>
         <div className="current-plan-info">
-          <HiOutlineSparkles style={{ fontSize: '1.4rem', color: 'var(--status-warning-text)' }} />
+          <HiOutlineSparkles style={{ fontSize: '1.4rem', color: '#9A5B13' }} />
           <div>
             <div>
               Active Plan: <strong>{activePlan?.name || currentCode}</strong> ({currentCode})
             </div>
             {subscription?.expiresAt && currentCode !== 'FREE' && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)' }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-2, #4E5F85)' }}>
                 Valid until {new Date(subscription.expiresAt).toLocaleDateString('en-IN')}
               </div>
             )}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <span className="current-plan-badge">Active Plan</span>
+          <StatusPill tone="inf" label="Active Plan" />
           {currentCode !== 'FREE' && (
             <button
               type="button"
-              className="btn btn-outline btn-sm"
+              className="sb gl sm sz-s"
               disabled={switching}
               onClick={handleExpireDemo}
               title="Test automatic downgrade behavior when plan expires"
@@ -231,10 +231,10 @@ const CustomerSubscriptions = () => {
 
                 <button
                   type="button"
-                  className={`btn ${isCurrent ? 'btn-outline' : 'btn-primary'} plan-btn`}
+                  className={`${isCurrent ? 'sb gl sm' : 'pb'} plan-btn`}
                   disabled={isCurrent || switching}
                   onClick={() => !isCurrent && setPendingPlan(plan)}
-                  style={{ cursor: isCurrent ? 'default' : 'pointer' }}
+                  style={{ cursor: isCurrent ? 'default' : 'pointer', width: '100%' }}
                 >
                   {isCurrent ? t('pricing.currentPlan') : `Switch to ${plan.name} (Demo)`}
                 </button>
@@ -245,76 +245,43 @@ const CustomerSubscriptions = () => {
       )}
 
       {pendingPlan && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1200,
-            padding: '20px',
-          }}
-        >
-          <div
-            style={{
-              background: '#FFFFFF',
-              border: '1px solid rgba(22, 70, 214, 0.1)',
-              borderRadius: '26px',
-              boxShadow: 'var(--sh-card)',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '28px',
-              textAlign: 'center',
-              position: 'relative',
-            }}
-          >
+        <div className="ov" role="dialog" aria-modal="true" style={{ padding: '16px' }}>
+          <div className="gl gl-modal" style={{ maxWidth: '460px', width: '100%', padding: '28px', textAlign: 'center', position: 'relative', borderRadius: '28px' }}>
             <button
               type="button"
               onClick={() => setPendingPlan(null)}
+              className="sb gl sm"
               style={{
                 position: 'absolute',
-                top: '16px',
-                right: '16px',
-                border: 'none',
-                background: 'none',
-                fontSize: '1.3rem',
-                cursor: 'pointer',
-                color: 'var(--ink-3)',
-              }}
-            >
-              <HiOutlineXMark />
-            </button>
-            <div
-              style={{
-                width: '60px',
-                height: '60px',
+                top: '14px',
+                right: '14px',
+                width: '34px',
+                height: '34px',
+                minWidth: '34px',
+                minHeight: '34px',
+                padding: 0,
                 borderRadius: '50%',
-                background: 'var(--status-info-tint)',
-                color: 'var(--blue)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
-                fontSize: '1.8rem',
               }}
+              aria-label="Close"
             >
-              <HiOutlineStar />
+              <HiOutlineXMark size={16} />
+            </button>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+              <IconTile icon={HiOutlineStar} tone="inf" size="lg" />
             </div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--ink)', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--navy, #0B1E4F)', marginBottom: '8px' }}>
               Switch to {pendingPlan.name} Plan (Demo)
             </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--ink-3)', marginBottom: '18px' }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-2, #4E5F85)', marginBottom: '18px' }}>
               Activates {pendingPlan.discountPct}% booking discount, {pendingPlan.platformFeePct}% platform fee,{' '}
               {pendingPlan.warrantyDays}-day warranty{pendingPlan.code === 'ULTRA' ? ', and Ultra FAST overrides' : ''}.{' '}
               Existing confirmed bookings retain their original snapshot.
             </p>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="btn btn-outline"
-                style={{ flex: 1 }}
+                className="sb gl sm"
+                style={{ flex: '1 1 110px' }}
                 disabled={switching}
                 onClick={() => setPendingPlan(null)}
               >
@@ -322,8 +289,8 @@ const CustomerSubscriptions = () => {
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ flex: 1.5 }}
+                className="pb"
+                style={{ flex: '1.5 1 160px' }}
                 disabled={switching}
                 onClick={() => handleActivatePlan(pendingPlan)}
               >
@@ -334,9 +301,9 @@ const CustomerSubscriptions = () => {
         </div>
       )}
 
-      <div className="dash-section" style={{ marginTop: 40 }}>
+      <div className="dash-section" style={{ marginTop: 36 }}>
         <h3 className="dash-section-title">How ServeCircle Subscription Rules Work</h3>
-        <div className="faq-list">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {[
             {
               q: 'How does Ultra FAST differ from default service rules?',
@@ -351,9 +318,12 @@ const CustomerSubscriptions = () => {
               a: 'Every booking stores an immutable subscription snapshot at creation time, so existing confirmed bookings stay protected while new requests use your current plan.',
             },
           ].map((faq, i) => (
-            <details key={i} className="faq-item">
-              <summary className="faq-question">{faq.q}</summary>
-              <p className="faq-answer">{faq.a}</p>
+            <details key={i} className="ac gl gl-static" style={{ borderRadius: '22px' }}>
+              <summary>
+                <span>{faq.q}</span>
+                <span className="chev" aria-hidden="true">▾</span>
+              </summary>
+              <div className="ac-b">{faq.a}</div>
             </details>
           ))}
         </div>

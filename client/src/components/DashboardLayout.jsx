@@ -1,26 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
-import DashboardNavbar, { CustomerBottomNav, PanelBottomNav } from './DashboardNavbar';
-import CallMeBackWidget from './CallMeBackWidget';
-import WorkerCallWidget from './WorkerCallWidget';
+import DashboardNavbar, { CustomerBottomNav, PanelBottomNav, isGeneralServicesPath } from './DashboardNavbar';
 import WorkerFastPopupOverlay from './WorkerFastPopupOverlay';
 import GlobalServiceSearch from './GlobalServiceSearch';
-import MobileSearchOverlay from './MobileSearchOverlay';
+import AiChatbotModal from './AiChatbotModal';
 import ErrorBoundary from './ErrorBoundary';
 import { getSession, roleHome } from '../utils/authSession.js';
 import './DashboardLayout.css';
-
-/* Routes where the General Services category sidebar should appear on desktop/laptop */
-const GENERAL_SERVICES_ROUTES = [
-  '/customer/general-services',
-  '/customer/travel-commute',
-  '/customer/food-kitchen',
-  '/customer/pet-services',
-  '/customer/health-wellness',
-  '/customer/society-management',
-  '/customer/relocation',
-];
 
 const DashboardLayout = ({ panel }) => {
   const location = useLocation();
@@ -28,12 +15,27 @@ const DashboardLayout = ({ panel }) => {
   const contentRef = useRef(null);
   const hamburgerBtnRef = useRef(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [aiLaunchMeta, setAiLaunchMeta] = useState(null);
 
-  // Reset scroll to top and close overlays/drawers on every route change
+  // Customer-only global trigger so customer pages (e.g. BrowseServices) can open the AI assistant
+  useEffect(() => {
+    if (panel !== 'customer') return undefined;
+    const handleOpenAi = (e) => {
+      setAiLaunchMeta({
+        nonce: Date.now(),
+        openPhoto: Boolean(e?.detail?.openPhoto),
+        prompt: typeof e?.detail?.prompt === 'string' ? e.detail.prompt : '',
+      });
+      setIsAiChatOpen(true);
+    };
+    window.addEventListener('servecircle:open-ai-chat', handleOpenAi);
+    return () => window.removeEventListener('servecircle:open-ai-chat', handleOpenAi);
+  }, [panel]);
+
+  // Reset scroll to top and close drawer on every route change
   useEffect(() => {
     setIsDrawerOpen(false);
-    setIsSearchOpen(false);
     if (contentRef.current) {
       contentRef.current.scrollTop = 0;
     }
@@ -44,15 +46,15 @@ const DashboardLayout = ({ panel }) => {
     }
   }, [location.pathname]);
 
-  // Lock body scroll while drawer or mobile search overlay is open
+  // Lock body scroll while drawer is open
   useEffect(() => {
-    if (!isDrawerOpen && !isSearchOpen) return undefined;
+    if (!isDrawerOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [isDrawerOpen, isSearchOpen]);
+  }, [isDrawerOpen]);
 
   if (!session) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -62,15 +64,14 @@ const DashboardLayout = ({ panel }) => {
     return <Navigate to={roleHome[session.user.role] || '/login'} replace />;
   }
 
-  // Show the inline category sidebar on desktop/laptop + General Services routes
+  // Show the category sidebar ONLY on General Services / hub routes (desktop inline + phone/tablet drawer)
   const isGeneralServicesRoute =
-    panel === 'customer' &&
-    GENERAL_SERVICES_ROUTES.some((route) => location.pathname.startsWith(route));
+    panel === 'customer' && isGeneralServicesPath(location.pathname);
 
-  // Non-customer panels always show the standard persistent sidebar on >=1024px (and 76px Rail on tablet 640-1023px)
+  // Non-customer panels always show the persistent sidebar (rail on tablet, drawer on phone)
   const showStandardSidebar = panel !== 'customer';
-  // Allow mobile/tablet drawer button on all panels & customer routes (CSS hides hamburger on >=1024px)
-  const hasSidebar = true;
+  // Show hamburger drawer button ONLY on routes that actually have a sidebar
+  const hasSidebar = showStandardSidebar || isGeneralServicesRoute;
 
   return (
     <div
@@ -88,8 +89,8 @@ const DashboardLayout = ({ panel }) => {
         />
       )}
 
-      {/* Off-canvas navigation drawer for Customer panel across all customer routes on <1024px */}
-      {panel === 'customer' && (
+      {/* Off-canvas navigation drawer ONLY when Customer is inside a General Services sidebar route on <1024px */}
+      {isGeneralServicesRoute && (
         <Sidebar
           panel="customer"
           drawerOnly={true}
@@ -107,7 +108,7 @@ const DashboardLayout = ({ panel }) => {
           isDrawerOpen={isDrawerOpen}
           onToggleDrawer={() => setIsDrawerOpen((prev) => !prev)}
           hamburgerBtnRef={hamburgerBtnRef}
-          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenAiChat={panel === 'customer' ? () => setIsAiChatOpen(true) : undefined}
         />
 
         {/* Content row: optional desktop category sidebar + page outlet */}
@@ -131,12 +132,18 @@ const DashboardLayout = ({ panel }) => {
       ) : (
         <PanelBottomNav panel={panel} onOpenMenu={() => setIsDrawerOpen((prev) => !prev)} />
       )}
-      {panel === 'customer' && (
-        <MobileSearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-      )}
-      {panel === 'customer' && <CallMeBackWidget />}
-      {panel === 'worker' && <WorkerCallWidget />}
       {panel === 'worker' && <WorkerFastPopupOverlay />}
+      {panel === 'customer' && (
+        <AiChatbotModal
+          isOpen={isAiChatOpen}
+          onClose={() => {
+            setIsAiChatOpen(false);
+            setAiLaunchMeta(null);
+          }}
+          panel="customer"
+          launchMeta={aiLaunchMeta}
+        />
+      )}
     </div>
   );
 };

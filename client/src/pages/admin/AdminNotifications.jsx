@@ -106,17 +106,7 @@ const AdminNotifications = () => {
  <p className="page-subtitle">
  Manage broadcast notifications &amp; monitor call requests
  {liveNotifs.length > 0 && (
- <span
- style={{
- marginLeft: '10px',
- background: '#ef4444',
- color: 'white',
- borderRadius: '12px',
- padding: '2px 8px',
- fontSize: '0.72rem',
- fontWeight: 700,
- }}
- >
+ <span className="pl pill s-bad" style={{ marginLeft: '10px' }}>
  {liveNotifs.length} new live
  </span>
  )}
@@ -124,13 +114,13 @@ const AdminNotifications = () => {
  </div>
  <div style={{ display: 'flex', gap: '10px' }}>
  <button
- className="btn btn-outline"
+ className="sb gl sm sz-s"
  onClick={() => { fetchNotifications(); fetchCallRequests(); }}
  title="Refresh"
  >
  <HiOutlineArrowPath />
  </button>
- <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+ <button className="pb sz-s" onClick={() => setShowForm(!showForm)}>
  <HiOutlineMegaphone /> New Broadcast
  </button>
  </div>
@@ -139,67 +129,48 @@ const AdminNotifications = () => {
  {/* Active & Accepted Call Requests Panel */}
  {activeOrAcceptedCalls.length > 0 && (
  <div
+ className="gl gl-static"
  style={{
- background: 'linear-gradient(135deg, #f0fdf4, #dcfce7)',
- border: '1.5px solid #bbf7d0',
- borderRadius: '16px',
+ background: 'linear-gradient(155deg, rgba(236, 253, 245, 0.8), rgba(255, 255, 255, 0.72))',
+ borderColor: 'rgba(22, 163, 74, 0.25)',
+ borderRadius: '22px',
  padding: '16px 20px',
  marginBottom: '24px',
  }}
  >
- <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#065f46', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
- <HiOutlinePhone style={{ color: '#10b981' }} />
+ <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ok)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+ <HiOutlinePhone style={{ color: 'var(--ok)' }} />
  Live Call Requests ({activeOrAcceptedCalls.filter((r) => r.status === 'pending').length} pending · {activeOrAcceptedCalls.filter((r) => r.status === 'accepted').length} accepted)
  </h3>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
  {activeOrAcceptedCalls.map((req) => (
  <div
  key={req.requestId}
+ className="sk"
  style={{
- background: 'white',
- borderRadius: '12px',
+ borderRadius: '14px',
  padding: '12px 16px',
  display: 'flex',
  justifyContent: 'space-between',
  alignItems: 'center',
  flexWrap: 'wrap',
  gap: '8px',
- boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
  }}
  >
  <div>
- <p style={{ fontWeight: 700, color: '#111827', margin: '0 0 2px', fontSize: '0.88rem' }}>
+ <p style={{ fontWeight: 700, color: 'var(--ink)', margin: '0 0 2px', fontSize: '0.88rem' }}>
  {req.customerName} — {req.serviceType}
  </p>
- <p style={{ color: '#6b7280', margin: 0, fontSize: '0.8rem' }}>
+ <p style={{ color: 'var(--sub)', margin: 0, fontSize: '0.8rem' }}>
  +91 {req.phone} · {new Date(req.createdAt).toLocaleTimeString('en-IN')}
  </p>
  </div>
  {req.status === 'accepted' ? (
- <span
- style={{
- background: '#dcfce7',
- color: '#166534',
- border: '1px solid #86efac',
- borderRadius: '8px',
- padding: '4px 10px',
- fontSize: '0.75rem',
- fontWeight: 800,
- }}
- >
+ <span className="pl pill s-ok">
  Accepted by {req.acceptedByWorkerName || 'Worker'}{req.acceptedByWorkerEmail ? ` (${req.acceptedByWorkerEmail})` : ''}
  </span>
  ) : (
- <span
- style={{
- background: '#fef3c7',
- color: '#92400e',
- borderRadius: '8px',
- padding: '4px 10px',
- fontSize: '0.75rem',
- fontWeight: 700,
- }}
- >
+ <span className="pl pill s-wn">
  Waiting for worker...
  </span>
  )}
@@ -273,18 +244,7 @@ const AdminNotifications = () => {
  <h4 className="notif-title">
  {n.title}
  {n._isLive && (
- <span
- style={{
- marginLeft: '8px',
- background: '#ef4444',
- color: 'white',
- borderRadius: '6px',
- padding: '1px 6px',
- fontSize: '0.65rem',
- fontWeight: 700,
- verticalAlign: 'middle',
- }}
- >
+ <span className="pl pill s-bad" style={{ marginLeft: '8px', verticalAlign: 'middle' }}>
  LIVE
  </span>
  )}

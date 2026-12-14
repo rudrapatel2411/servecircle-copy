@@ -1,0 +1,52 @@
+name: Deploy Production (main only)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-vercel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy client to Vercel (Production)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_293IkSeMSRy0WLVKzG4U6rnD
+          VERCEL_PROJECT_ID: prj_uqp56E3kxqacoVPd1kuD3J6Z4nuP
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::notice::VERCEL_TOKEN secret is not set yet. Add it in Repo Settings > Secrets and variables > Actions to enable automatic Vercel deploys on main."
+            exit 0
+          fi
+          npx --yes vercel deploy --prod --yes
+
+  deploy-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK secret is not set yet. Add it in Repo Settings > Secrets and variables > Actions to enable automatic Render deploys on main."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"
+          echo ""
+          echo "Render deploy triggered."

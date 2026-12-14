@@ -85,6 +85,15 @@ export const clearSession = () => {
   localStorage.removeItem(WORKER_SESSION_KEY);
 };
 
+const API_BASE_URL = (import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export const resolveApiUrl = (path) => {
+  if (!API_BASE_URL || /^https?:\/\//i.test(path)) {
+    return path;
+  }
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+};
+
 export const requestApi = async (path, options = {}) => {
   const session = getSession();
   const token = options.token || session?.token;
@@ -96,7 +105,7 @@ export const requestApi = async (path, options = {}) => {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     method: options.method || 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

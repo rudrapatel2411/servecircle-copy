@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   HiOutlineShieldCheck, HiOutlineCheckCircle, HiOutlineLockClosed,
-  HiOutlineDocumentCheck, HiOutlineBuildingLibrary, HiOutlinePhone,
-  HiOutlineChatBubbleLeftRight
+  HiOutlineBuildingLibrary, HiOutlinePhone,
 } from 'react-icons/hi2';
+import { IconTile } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -77,63 +77,62 @@ const TrustSafety = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
           {/* Background Check Verification Steps */}
-          <div className="card" style={{ padding: '28px', border: '1px solid var(--glass-edge)' }}>
-            <h3 style={{ fontSize: '1.2rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '8px' }}>
+          <div className="gl gl-static" style={{ padding: '26px', borderRadius: '26px' }}>
+            <h3 style={{ fontSize: '1.2rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '8px' }}>
               The 5-Tier Background Check Process
             </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--gray-500)', marginBottom: '24px' }}>
-              Only <strong>1 out of 5 applicants</strong> makes it past our background screening checks. Click on the check tiers below to explore the details:
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-2, #4E5F85)', marginBottom: '20px' }}>
+              Only <strong>1 out of 5 applicants</strong> makes it past our background screening checks. Click any tier below to inspect:
             </p>
 
             {/* Interactive Steps List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {verificationSteps.map((step, idx) => {
                 const isActive = activeStep === idx;
                 return (
                   <div
                     key={idx}
                     onClick={() => setActiveStep(idx)}
+                    className={isActive ? 'gl gl-static al inf' : 'sk'}
                     style={{
                       padding: '16px',
-                      background: isActive ? 'var(--gray-50)' : 'white',
-                      border: isActive ? '1.5px solid var(--primary-400)' : '1px solid var(--gray-200)',
-                      borderRadius: 'var(--radius-md)',
+                      borderRadius: '20px',
                       cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      boxShadow: isActive ? 'var(--shadow-sm)' : 'none'
+                      display: 'block',
+                      border: isActive ? '1.5px solid var(--primary, #1646D6)' : undefined,
                     }}
                   >
                     <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
                       <span style={{
-                        width: '28px',
-                        height: '28px',
+                        width: '30px',
+                        height: '30px',
                         borderRadius: '50%',
-                        background: isActive ? 'var(--gradient-primary)' : 'var(--gray-100)',
-                        color: isActive ? 'white' : 'var(--gray-600)',
+                        background: isActive ? 'var(--primary, #1646D6)' : 'rgba(255,255,255,0.75)',
+                        color: isActive ? '#FFFFFF' : 'var(--navy, #0B1E4F)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 700,
-                        fontSize: '0.8rem',
-                        flexShrink: 0
+                        fontWeight: 800,
+                        fontSize: '0.82rem',
+                        flexShrink: 0,
                       }}>
                         {idx + 1}
                       </span>
 
                       <div style={{ flex: 1 }}>
-                        <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: isActive ? 'var(--primary-700)' : 'var(--navy-800)' }}>
+                        <h4 style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)', margin: 0 }}>
                           {step.title}
                         </h4>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--gray-500)', marginTop: '3px' }}>
+                        <p style={{ fontSize: '0.78rem', color: 'var(--ink-2, #4E5F85)', marginTop: '3px', marginBottom: 0 }}>
                           {step.desc}
                         </p>
                       </div>
 
-                      <HiOutlineCheckCircle style={{ color: 'var(--blue)', fontSize: '1.2rem' }} />
+                      <HiOutlineCheckCircle style={{ color: 'var(--primary, #1646D6)', fontSize: '1.2rem', flexShrink: 0 }} />
                     </div>
 
                     {isActive && (
-                      <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(22, 70, 214, 0.08)', fontSize: '0.75rem', color: 'var(--gray-600)', lineHeight: 1.5, background: 'var(--glass)', padding: '10px', borderRadius: '4px' }}>
+                      <div className="sk" style={{ marginTop: '12px', padding: '12px 14px', borderRadius: '14px', fontSize: '0.8rem', color: 'var(--navy, #0B1E4F)', lineHeight: 1.5 }}>
                         <strong>Implementation Detail:</strong> {step.details}
                       </div>
                     )}
@@ -144,20 +143,18 @@ const TrustSafety = () => {
           </div>
 
           {/* Customer Protection SLA Guarantee */}
-          <div className="card" style={{ padding: '28px', border: '1px solid var(--glass-edge)' }}>
-            <h3 style={{ fontSize: '1.15rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '20px' }}>
+          <div className="gl gl-static" style={{ padding: '26px', borderRadius: '26px' }}>
+            <h3 style={{ fontSize: '1.15rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '20px' }}>
               Three-Tier Protection Guarantee
             </h3>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {protections.map((p, i) => (
-                <div key={i} style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: '1.8rem', background: 'var(--gray-50)', padding: '10px', borderRadius: 'var(--radius-md)', display: 'inline-flex' }}>
-                    {p.icon}
-                  </div>
+                <div key={i} className="sk" style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', padding: '16px', borderRadius: '20px' }}>
+                  <IconTile icon={i === 0 ? HiOutlineLockClosed : i === 1 ? HiOutlineBuildingLibrary : HiOutlineShieldCheck} tone={i === 0 ? 'vi' : i === 1 ? 'inf' : 'ok'} />
                   <div>
-                    <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--navy-800)' }}>{p.title}</h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--gray-500)', marginTop: '4px', lineHeight: 1.5 }}>
+                    <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)', margin: 0 }}>{p.title}</h4>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--ink-2, #4E5F85)', marginTop: '4px', marginBottom: 0, lineHeight: 1.5 }}>
                       {p.desc}
                     </p>
                   </div>
@@ -168,46 +165,49 @@ const TrustSafety = () => {
 
         </div>
 
-        {/* RIGHT COLUMN: INTEGRATED SOS DETAILS & IMMEDIATE HELPDESK */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-
-
-
+        {/* RIGHT COLUMN: INTEGRATED HELPDESK & POLICY ACCORDION */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Helpdesk Support Panel */}
-          <div className="card" style={{ padding: '24px', border: '1px solid var(--glass-edge)' }}>
-            <h3 style={{ fontSize: '1.05rem', color: 'var(--navy-800)', fontWeight: 800, marginBottom: '16px' }}>
+          <div className="gl gl-static" style={{ padding: '24px', borderRadius: '26px' }}>
+            <h3 style={{ fontSize: '1.08rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, marginBottom: '12px' }}>
               Need Help With a Booking?
             </h3>
 
-            <p style={{ fontSize: '0.8rem', color: 'var(--gray-500)', marginBottom: '18px' }}>
+            <p style={{ fontSize: '0.82rem', color: 'var(--ink-2, #4E5F85)', marginBottom: '18px', lineHeight: 1.5 }}>
               Our dedicated trust officers are available around the clock to support you with ongoing dispute resolutions or checking worker verification documents.
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-
-              <a
-                href="tel:18002477233"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px',
-                  border: '1px solid var(--glass-edge)',
-                  borderRadius: 'var(--radius-md)',
-                  cursor: 'pointer',
-                  textDecoration: 'none'
-                }}
-              >
-                <HiOutlinePhone style={{ color: 'var(--primary-600)', fontSize: '1.25rem' }} />
-                <div>
-                  <h4 style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--navy-800)' }}>Safety Toll-Free Line</h4>
-                  <p style={{ fontSize: '0.7rem', color: 'var(--gray-400)', marginTop: '2px' }}>Click to call: 1800-247-SAFE (1800-247-7233)</p>
-                </div>
-              </a>
-
-            </div>
+            <a
+              href="tel:18002477233"
+              className="gl"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '14px',
+                borderRadius: '20px',
+                cursor: 'pointer',
+                textDecoration: 'none',
+              }}
+            >
+              <IconTile icon={HiOutlinePhone} tone="inf" />
+              <div>
+                <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)', margin: 0 }}>Safety Toll-Free Line</h4>
+                <p style={{ fontSize: '0.74rem', color: 'var(--ink-2, #4E5F85)', marginTop: '2px', marginBottom: 0 }}>Click to call: 1800-247-SAFE</p>
+              </div>
+            </a>
           </div>
 
+          <details className="ac gl gl-static" style={{ borderRadius: '22px' }}>
+            <summary>
+              <span>Read Full Platform Rules &amp; DPDP Policy</span>
+              <span className="chev" aria-hidden="true">▾</span>
+            </summary>
+            <div className="ac-b">
+              Review all worker hygiene rules, ₹199 visiting fee policy, and masked contact safeguards.{' '}
+              <Link to="/policies" style={{ color: 'var(--primary, #1646D6)', fontWeight: 700 }}>Open Policies Charter →</Link>
+            </div>
+          </details>
         </div>
 
       </div>

@@ -26,29 +26,33 @@ import '../Dashboard.css';
 import './CustomerPages.css';
 
 const CATEGORY_IMAGES = {
-  'home-repairs': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=360&q=75',
-  'vehicle-services': 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=360&q=75',
-  cleaning: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=360&q=75',
-  'home-it': 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=360&q=75',
-  'care-family': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=360&q=75',
-  'utility-daily': 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=360&q=75',
-  'learning-support': 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=360&q=75',
-  'property-services': 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=360&q=75',
-  'festive-seasonal': 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=360&q=75',
-  'furniture-decor': 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=360&q=75',
-  'garden-outdoor': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=360&q=75',
-  relocation: 'https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=360&q=75',
-  'health-wellness': 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=360&q=75',
-  'kids-elderly': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=360&q=75',
+  'home-repairs': '/ac-repair-uploaded.png',
+  'vehicle-services': '/car-wash-uploaded.png',
+  cleaning: '/sofa-cleaning-uploaded.jpg',
+  'home-it': '/wifi-setup-uploaded.jpg',
+  'care-family': '/elder-care-uploaded.jpg',
+  'utility-daily': '/ironing-help-uploaded.jpg',
+  'learning-support': '/home-tuition-uploaded.jpg',
+  'property-services': '/tenant-ready-uploaded.jpg',
+  'festive-seasonal': '/diwali-prep-uploaded.png',
+  'furniture-decor': '/furniture-assembly-uploaded.jpg',
+  'garden-outdoor': '/garden-design-uploaded.jpg',
+  relocation: '/packers-helper-uploaded.jpg',
+  'health-wellness': '/yoga-instructor-uploaded.jpg',
+  'kids-elderly': '/elder-care-uploaded.jpg',
   'pet-services': 'https://images.unsplash.com/photo-1541599540903-216a46ca1dc0?auto=format&fit=crop&w=360&q=75',
-  'food-kitchen': 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=360&q=75',
-  'travel-commute': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=360&q=75',
-  'society-management': 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=360&q=75',
+  'food-kitchen': '/cook-for-day-uploaded.jpg',
+  'travel-commute': '/driver-demand-uploaded.jpg',
+  'society-management': '/key-management-uploaded.jpg',
 };
 
-const DEFAULT_CAT_IMAGE =
-  'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=360&q=75';
-const CATEGORIES_PER_PAGE = 12;
+const DEFAULT_CAT_IMAGE = '/ac-repair-uploaded.png';
+const getCategoriesPerPage = () => {
+  if (typeof window === 'undefined') return 12;
+  if (window.innerWidth <= 639) return 6;
+  if (window.innerWidth <= 899) return 9;
+  return 12;
+};
 
 const CustomerDashboard = () => {
   const { t } = useTranslation();
@@ -58,7 +62,14 @@ const CustomerDashboard = () => {
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState(null);
   const [catPage, setCatPage] = useState(1);
+  const [categoriesPerPage, setCategoriesPerPage] = useState(getCategoriesPerPage);
   const servicesDrawerRef = useRef(null);
+
+  useEffect(() => {
+    const onResize = () => setCategoriesPerPage(getCategoriesPerPage());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const loadDashboardData = () => {
     fetchCustomerBookings().then(setRealBookings).catch(() => {});
@@ -130,7 +141,7 @@ const CustomerDashboard = () => {
           slug: cat.slug,
           name: cat.name,
           sortOrder: cat.sortOrder ?? 99,
-          img: CATEGORY_IMAGES[cat.slug] || DEFAULT_CAT_IMAGE,
+          img: CATEGORY_IMAGES[cat.slug] || getServiceImage(svc, DEFAULT_CAT_IMAGE),
           services: [],
           minPrice: svc.basePrice ?? 299,
         });
@@ -149,12 +160,12 @@ const CustomerDashboard = () => {
     [categories, selectedCategorySlug]
   );
 
-  const totalCatPages = Math.max(1, Math.ceil(categories.length / CATEGORIES_PER_PAGE));
+  const totalCatPages = Math.max(1, Math.ceil(categories.length / categoriesPerPage));
   const safeCatPage = Math.min(catPage, totalCatPages);
   const pagedCategories = useMemo(() => {
-    const start = (safeCatPage - 1) * CATEGORIES_PER_PAGE;
-    return categories.slice(start, start + CATEGORIES_PER_PAGE);
-  }, [categories, safeCatPage]);
+    const start = (safeCatPage - 1) * categoriesPerPage;
+    return categories.slice(start, start + categoriesPerPage);
+  }, [categories, safeCatPage, categoriesPerPage]);
 
   const handleSelectCategory = (slug) => {
     setSelectedCategorySlug((prev) => {
@@ -227,15 +238,8 @@ const CustomerDashboard = () => {
 
         <Link
           to="/customer/my-home"
-          className="btn btn-outline btn-sm"
-          style={{
-            textDecoration: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '0.78rem',
-            padding: '6px 12px',
-          }}
+          className="sb gl sm sz-s"
+          style={{ textDecoration: 'none' }}
         >
           <HiOutlineHome size={14} /> My Home Vault
         </Link>
@@ -298,16 +302,13 @@ const CustomerDashboard = () => {
             {stats.map((stat, i) => (
               <div
                 key={i}
-                className="sc-smooth-zoom"
+                className="sk"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
                   padding: '11px 12px',
-                  borderRadius: '16px',
-                  background: 'rgba(255, 255, 255, 0.78)',
-                  border: '1px solid rgba(255, 255, 255, 0.95)',
-                  boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.05)',
+                  borderRadius: '18px',
                   minWidth: 0,
                 }}
               >
@@ -383,21 +384,17 @@ const CustomerDashboard = () => {
           </div>
 
           {activeBookings.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {activeBookings.slice(0, 2).map((b) => (
                 <div
                   key={b.id}
-                  className="sc-smooth-zoom"
+                  className="rw"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '10px',
-                    padding: '10px 12px',
-                    borderRadius: '16px',
-                    background: 'rgba(255, 255, 255, 0.78)',
-                    border: '1px solid rgba(255, 255, 255, 0.95)',
-                    boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.05)',
+                    padding: '10px 4px',
                     minWidth: 0,
                   }}
                 >
@@ -405,13 +402,13 @@ const CustomerDashboard = () => {
                     <IconTile
                       icon={HiOutlineWrench}
                       tone="info"
-                      style={{ width: '32px', height: '32px', fontSize: '15px', borderRadius: '10px', flexShrink: 0 }}
+                      style={{ width: '34px', height: '34px', fontSize: '15px', borderRadius: '12px', flexShrink: 0 }}
                     />
                     <div style={{ minWidth: 0 }}>
                       <div
                         style={{
                           fontSize: '0.86rem',
-                          color: 'var(--ink)',
+                          color: 'var(--navy, #0B1E4F)',
                           fontWeight: 700,
                           fontFamily: 'Outfit, sans-serif',
                           overflow: 'hidden',
@@ -421,27 +418,24 @@ const CustomerDashboard = () => {
                       >
                         {b.service?.name || 'Service'} ({b.bookingMode})
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--ink2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {b.bookingCode} · {b.assignedWorker?.user?.fullName || 'Matching Nearby Pro'}
                       </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                    <StatusPill status="confirmed" style={{ fontSize: '0.68rem', padding: '2px 8px' }}>
-                      {b.status}
-                    </StatusPill>
+                    <StatusPill status={b.status} style={{ fontSize: '0.68rem', padding: '0 9px', height: '24px' }} />
                     <Link
                       to={`/customer/live-tracking/${b.id}`}
                       title="Open Live Tracking"
-                      className="glass-sm"
+                      className="sb gl sm"
                       style={{
-                        width: '28px',
-                        height: '28px',
+                        width: '30px',
+                        height: '30px',
+                        minWidth: '30px',
+                        minHeight: '30px',
+                        padding: 0,
                         borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        textDecoration: 'none',
                       }}
                     >
                       <HiOutlineArrowRight size={13} />
@@ -452,17 +446,14 @@ const CustomerDashboard = () => {
             </div>
           ) : (
             <div
-              className="sc-smooth-zoom"
+              className="sk"
               style={{
                 flex: 1,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
-                padding: '12px 14px',
-                borderRadius: '16px',
-                background: 'rgba(255, 255, 255, 0.78)',
-                border: '1px solid rgba(255, 255, 255, 0.95)',
-                boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.05)',
+                padding: '14px 16px',
+                borderRadius: '18px',
               }}
             >
               <IconTile
@@ -485,10 +476,10 @@ const CustomerDashboard = () => {
       {selectedCategory && (
         <div ref={servicesDrawerRef}>
           <GlassCard
+            staticSurface
             style={{
-              padding: '16px 18px',
+              padding: '18px 20px',
               border: '1.5px solid rgba(22, 70, 214, 0.25)',
-              background: 'rgba(255, 255, 255, 0.92)',
             }}
           >
             <div
@@ -507,21 +498,20 @@ const CustomerDashboard = () => {
                     margin: 0,
                     fontSize: '1.05rem',
                     fontWeight: 800,
-                    color: 'var(--ink)',
+                    color: 'var(--navy, #0B1E4F)',
                     fontFamily: 'Outfit, sans-serif',
                   }}
                 >
                   {selectedCategory.name} ({selectedCategory.services.length} Services)
                 </h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink2)' }}>
+                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-2, #4E5F85)' }}>
                   Select any service below to view details and book.
                 </p>
               </div>
               <button
                 type="button"
-                className="btn btn-outline btn-sm"
+                className="sb gl sm sz-s"
                 onClick={() => setSelectedCategorySlug(null)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 10px', fontSize: '0.76rem' }}
               >
                 <HiOutlineXMark size={15} /> Close
               </button>
@@ -535,16 +525,14 @@ const CustomerDashboard = () => {
                   <Link
                     key={svc.id}
                     to={`/customer/services/${selectedCategory.slug}/${svc.slug}`}
-                    className="express-card glass is-clickable"
+                    className="express-card gl"
                     style={{
                       textDecoration: 'none',
-                      borderRadius: '18px',
+                      borderRadius: '22px',
                       overflow: 'hidden',
                       display: 'flex',
                       flexDirection: 'column',
                       minWidth: 0,
-                      border: '1px solid #e2e8f0',
-                      background: '#ffffff',
                     }}
                   >
                     <div className="sc-cat-card-img">
@@ -654,18 +642,17 @@ const CustomerDashboard = () => {
                     type="button"
                     key={cat.slug}
                     onClick={() => handleSelectCategory(cat.slug)}
-                    className="express-card glass is-clickable"
+                    className="express-card gl"
                     style={{
                       textAlign: 'left',
                       padding: 0,
-                      border: isSelected ? '2px solid var(--blue)' : '1px solid var(--glass-edge)',
+                      border: isSelected ? '2px solid var(--primary, #1646D6)' : undefined,
                       display: 'flex',
                       flexDirection: 'column',
                       overflow: 'hidden',
-                      borderRadius: '22px',
+                      borderRadius: '24px',
                       cursor: 'pointer',
                       minWidth: 0,
-                      background: isSelected ? 'rgba(239, 246, 255, 0.92)' : undefined,
                     }}
                   >
                     <div className="sc-cat-card-img">
@@ -674,7 +661,12 @@ const CustomerDashboard = () => {
                         alt={cat.name}
                         loading="eager"
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        onError={(e) => {
+                          if (!e.currentTarget.dataset.fb) {
+                            e.currentTarget.dataset.fb = '1';
+                            e.currentTarget.src = DEFAULT_CAT_IMAGE;
+                          }
+                        }}
                       />
                     </div>
                     <div
@@ -736,16 +728,15 @@ const CustomerDashboard = () => {
                           From <strong style={{ color: 'var(--blue)', fontSize: '0.98rem', fontWeight: 800 }}>₹{cat.minPrice}</strong>
                         </span>
                         <span
-                          className="glass-sm"
+                          className="sb gl sm"
                           style={{
-                            width: '30px',
-                            height: '30px',
+                            width: '32px',
+                            height: '32px',
+                            minWidth: '32px',
+                            minHeight: '32px',
+                            padding: 0,
                             borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            color: isSelected ? 'var(--blue)' : 'var(--ink)',
+                            color: isSelected ? 'var(--primary, #1646D6)' : 'var(--navy, #0B1E4F)',
                           }}
                         >
                           <HiOutlineArrowRight size={14} />
@@ -769,13 +760,13 @@ const CustomerDashboard = () => {
                 }}
               >
                 <span style={{ fontSize: '0.8rem', color: 'var(--ink2)', fontWeight: 600 }}>
-                  Showing {(safeCatPage - 1) * CATEGORIES_PER_PAGE + 1}–
-                  {Math.min(safeCatPage * CATEGORIES_PER_PAGE, categories.length)} of {categories.length} categories
+                  Showing {(safeCatPage - 1) * categoriesPerPage + 1}–
+                  {Math.min(safeCatPage * categoriesPerPage, categories.length)} of {categories.length} categories
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
-                    className="btn btn-outline btn-sm"
+                    className="sb gl sm sz-s"
                     disabled={safeCatPage <= 1}
                     onClick={() => setCatPage((p) => Math.max(1, p - 1))}
                   >
@@ -785,7 +776,7 @@ const CustomerDashboard = () => {
                     <button
                       key={pageNum}
                       type="button"
-                      className={`btn btn-sm ${pageNum === safeCatPage ? 'btn-primary' : 'btn-outline'}`}
+                      className={pageNum === safeCatPage ? 'pb sz-s' : 'sb gl sm sz-s'}
                       onClick={() => setCatPage(pageNum)}
                     >
                       {pageNum}
@@ -793,7 +784,7 @@ const CustomerDashboard = () => {
                   ))}
                   <button
                     type="button"
-                    className="btn btn-outline btn-sm"
+                    className="sb gl sm sz-s"
                     disabled={safeCatPage >= totalCatPages}
                     onClick={() => setCatPage((p) => Math.min(totalCatPages, p + 1))}
                   >

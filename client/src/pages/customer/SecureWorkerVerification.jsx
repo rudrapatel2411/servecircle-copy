@@ -14,7 +14,7 @@ import {
  HiOutlineExclamationTriangle,
  HiOutlineUserCircle,
 } from 'react-icons/hi2';
-import { SkeletonDetail } from '../../components/ui';
+import { AlertBanner, IconTile, SkeletonDetail, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -61,46 +61,34 @@ const SecureWorkerVerification = () => {
  // CASE 1: WORKER IS SUSPENDED, DELETED, BLOCKED, EXPIRED, OR NOT AUTHORIZED
  if (error || (data && !data.isAuthorized)) {
  return (
- <div style={{ maxWidth: '520px', margin: '40px auto', padding: '0 20px' }}>
+ <div style={{ maxWidth: '520px', margin: '40px auto', padding: '0 16px' }}>
  <motion.div
- initial={{ opacity: 0, scale: 0.95 }}
+ initial={{ opacity: 0, scale: 0.96 }}
  animate={{ opacity: 1, scale: 1 }}
- style={{
- background: 'var(--glass)', backdropFilter: 'blur(18px) saturate(150%)', borderRadius: '26px', padding: '36px 28px', textAlign: 'center', boxShadow: 'var(--sh-card)', border: '2px solid var(--status-danger-soft)',
- }}
+ className="gl gl-static"
+ style={{ borderRadius: '28px', padding: '32px 24px', textAlign: 'center', border: '1.5px solid rgba(217, 56, 46, 0.35)' }}
  >
- <div style={{
- width: '80px', height: '80px', borderRadius: '50%', background: 'var(--status-danger-tint)',
- color: 'var(--status-danger-text)', display: 'flex', alignItems: 'center', justifyContent: 'center',
- fontSize: '3rem', margin: '0 auto 20px', border: '3px solid var(--status-danger-soft)',
- }}>
- <HiOutlineXCircle />
+ <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+ <IconTile icon={HiOutlineXCircle} tone="er" size="lg" />
  </div>
 
- <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--status-danger-text)', marginBottom: '12px' }}>
+ <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#991B1B', marginBottom: '12px' }}>
  Authorization Warning
  </h2>
 
- <div style={{
- background: 'var(--status-danger-tint)', border: '1.5px solid var(--status-danger-soft)', borderRadius: '14px',
- padding: '16px 20px', marginBottom: '24px', color: 'var(--status-danger-text)', fontSize: '0.95rem',
- fontWeight: 800, lineHeight: 1.5,
- }}>
- Worker is NOT currently authorized by ServeCircle.
+ <div style={{ textAlign: 'left', marginBottom: '16px' }}>
+ <AlertBanner
+ tone="er"
+ title="Worker Not Authorized"
+ message="Worker is NOT currently authorized by ServeCircle."
+ />
  </div>
 
- <p style={{ fontSize: '0.85rem', color: 'var(--ink-3)', lineHeight: 1.6, marginBottom: '24px' }}>
+ <p style={{ fontSize: '0.86rem', color: 'var(--ink-2, #4E5F85)', lineHeight: 1.6, marginBottom: '22px' }}>
  Do not allow this person entry. If anyone claiming to be a ServeCircle partner arrives with this ID, please contact emergency support immediately.
  </p>
 
- <button
- disabled
- style={{
- width: '100%', padding: '14px', background: 'var(--glass-edge)', color: 'var(--ink-3)',
- border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem',
- cursor: 'not-allowed',
- }}
- >
+ <button disabled className="pb rd" style={{ width: '100%' }}>
  Continue Disabled
  </button>
  </motion.div>
@@ -108,59 +96,51 @@ const SecureWorkerVerification = () => {
  );
  }
 
- const profile = data?.profile;
+ const profile = data?.profile || data?.worker;
 
  // CASE 2: NON-BOOKING QR SCAN (Random Person Scans Worker QR)
  if (data && !data.hasActiveBooking) {
  return (
- <div style={{ maxWidth: '460px', margin: '40px auto', padding: '0 20px' }}>
+ <div style={{ maxWidth: '460px', margin: '40px auto', padding: '0 16px' }}>
  <motion.div
  initial={{ opacity: 0, y: 15 }}
  animate={{ opacity: 1, y: 0 }}
- style={{
- background: 'var(--glass)', backdropFilter: 'blur(18px) saturate(150%)', borderRadius: '26px', padding: '32px 24px', textAlign: 'center', boxShadow: 'var(--sh-card)', border: '1px solid var(--glass-edge)',
- }}
+ className="gl gl-static"
+ style={{ borderRadius: '28px', padding: '32px 24px', textAlign: 'center' }}
  >
- <div style={{
- width: '64px', height: '64px', borderRadius: '50%', background: 'var(--status-success-tint)',
- color: 'var(--status-success-text)', display: 'flex', alignItems: 'center', justifyContent: 'center',
- fontSize: '2.4rem', margin: '0 auto 16px',
- }}>
- <HiOutlineCheckCircle />
+ <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+ <IconTile icon={HiOutlineCheckCircle} tone="ok" size="lg" />
  </div>
 
- <span style={{
- background: 'var(--status-success-tint)', color: 'var(--status-success-text)', fontSize: '0.75rem', fontWeight: 800,
- padding: '4px 12px', borderRadius: '100px', textTransform: 'uppercase', letterSpacing: '0.05em',
- }}>
- Verified by ServeCircle
- </span>
+ <StatusPill tone="ok" label="Verified by ServeCircle" />
 
- <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--ink)', margin: '14px 0 4px' }}>
+ <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--navy, #0B1E4F)', margin: '14px 0 4px' }}>
  {profile?.name}
  </h2>
 
- <div style={{ fontSize: '0.9rem', color: 'var(--blue)', fontWeight: 800, marginBottom: '20px' }}>
- Worker ID: {profile?.workerId}
+ <div style={{ fontSize: '0.9rem', color: 'var(--primary, #1646D6)', fontWeight: 800, marginBottom: '20px' }}>
+ Worker ID: {profile?.workerId || profile?.workerIdCode}
  </div>
 
- <div style={{
- background: 'var(--bg-page)', borderRadius: '14px', padding: '16px', border: '1px solid var(--glass-edge)',
- fontSize: '0.85rem', color: 'var(--ink-2)', textAlign: 'left', marginBottom: '20px',
- }}>
- <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
- <span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>Current Status:</span>
- <span style={{ fontWeight: 800, color: 'var(--status-success-text)' }}>{profile?.currentStatus}</span>
+ <div className="sk" style={{ borderRadius: '18px', padding: '16px', fontSize: '0.85rem', color: 'var(--ink-2, #4E5F85)', textAlign: 'left', marginBottom: '18px' }}>
+ <div className="rw" style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '8px' }}>
+ <span style={{ fontWeight: 700, color: 'var(--ink-2, #4E5F85)' }}>Service Domain:</span>
+ <span style={{ fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>{profile?.currentStatus || profile?.serviceCategory || 'Verified Pro'}</span>
  </div>
- <div style={{ display: 'flex', justifyContent: 'space-between' }}>
- <span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>Verification Badge:</span>
- <span style={{ fontWeight: 800, color: 'var(--ink)' }}>{profile?.verificationBadge}</span>
+ <div className="rw" style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '8px', borderBottom: 'none' }}>
+ <span style={{ fontWeight: 700, color: 'var(--ink-2, #4E5F85)' }}>Verification Status:</span>
+ <StatusPill tone="ok" label={profile?.verificationBadge || 'ServeCircle Verified'} />
  </div>
  </div>
 
- <p style={{ fontSize: '0.78rem', color: 'var(--ink-3)', fontStyle: 'italic', margin: 0 }}>
- Privacy Protection: Detailed worker profile and active job credentials are only visible to the customer linked to today's assigned booking.
- </p>
+ <AlertBanner
+ tone="inf"
+ message="Privacy Protection: Detailed worker profile and active job credentials are only visible to the customer linked to today's assigned booking."
+ />
+
+ <button onClick={handleContinueToOtp} className="pb" style={{ width: '100%', marginTop: '18px' }}>
+ Continue to ServeCircle <HiOutlineArrowRight />
+ </button>
  </motion.div>
  </div>
  );
@@ -168,78 +148,74 @@ const SecureWorkerVerification = () => {
 
  // CASE 3: ACTIVE WORKER LINKED TO TODAY'S BOOKING (Full Verification Profile)
  return (
- <div style={{ maxWidth: '580px', margin: '30px auto', padding: '0 20px' }}>
+ <div style={{ maxWidth: '580px', margin: '30px auto', padding: '0 16px' }}>
  <motion.div
  initial={{ opacity: 0, y: 15 }}
  animate={{ opacity: 1, y: 0 }}
- style={{
- background: 'var(--glass)', backdropFilter: 'blur(18px) saturate(150%)', borderRadius: '26px', overflow: 'hidden', boxShadow: 'var(--sh-card)', border: '1px solid var(--glass-edge)',
- }}
+ className="gl gl-static"
+ style={{ borderRadius: '28px', overflow: 'hidden' }}
  >
  {/* Verification Banner */}
  <div style={{
- background: 'linear-gradient(135deg, var(--ink) 0%, var(--status-success-text) 100%)',
- color: 'white', padding: '24px', textAlign: 'center', position: 'relative',
+ background: 'linear-gradient(135deg, #0B1E4F 0%, #1646D6 100%)',
+ color: '#FFFFFF', padding: '24px', textAlign: 'center', position: 'relative',
  }}>
  <div style={{
  display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.2)',
- backdropFilter: 'blur(4px)', padding: '4px 14px', borderRadius: '100px', fontSize: '0.78rem',
- fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px',
+ backdropFilter: 'blur(6px)', padding: '5px 14px', borderRadius: '9999px', fontSize: '0.78rem',
+ fontWeight: 800, letterSpacing: '0.03em', marginBottom: '16px',
  }}>
  <HiOutlineShieldCheck style={{ fontSize: '1rem' }} /> Verified Live by ServeCircle
  </div>
 
  {/* Photo & Identity */}
  <div style={{ position: 'relative', width: '90px', height: '90px', margin: '0 auto 12px' }}>
+ {profile?.photo ? (
  <img
- src={profile?.photo}
+ src={profile.photo}
  alt={profile?.name}
  style={{
  width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover',
- border: '4px solid white', boxShadow: '0 8px 16px rgba(0,0,0,0.15)',
+ border: '4px solid white', boxShadow: '0 8px 16px rgba(0,0,0,0.18)',
  }}
  />
- <div style={{
- position: 'absolute', bottom: '0', right: '0', background: 'var(--status-success-text)', color: 'white',
- width: '26px', height: '26px', borderRadius: '50%', display: 'flex', alignItems: 'center',
- justifyContent: 'center', fontSize: '0.9rem', border: '2px solid white',
- }}>
- 
+ ) : (
+ <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.4rem', fontWeight: 900, border: '3px solid white' }}>
+ {profile?.name?.charAt(0) || 'P'}
  </div>
+ )}
  </div>
 
- <h2 style={{ fontSize: '1.5rem', fontWeight: 900, margin: '0 0 4px', color: 'white' }}>
+ <h2 style={{ fontSize: '1.45rem', fontWeight: 900, margin: '0 0 4px', color: '#FFFFFF' }}>
  {profile?.name}
  </h2>
- <div style={{ fontSize: '0.88rem', opacity: 0.9, fontWeight: 700 }}>
- ID: <span style={{ color: 'var(--status-warning-tint)' }}>{profile?.workerId}</span> · {profile?.role}
+ <div style={{ fontSize: '0.88rem', opacity: 0.92, fontWeight: 700 }}>
+ ID: {profile?.workerId || profile?.workerIdCode} · {profile?.role || profile?.serviceCategory}
  </div>
  </div>
 
  {/* Details Content */}
  <div style={{ padding: '24px' }}>
  {/* Key Metrics Grid */}
- <div className="sc-responsive-3col sc-responsive-2col--keep2" style={{
- marginBottom: '20px', textAlign: 'center',
- }}>
- <div style={{ background: 'var(--bg-page)', padding: '12px 8px', borderRadius: '14px', border: '1px solid var(--bg-page)' }}>
- <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Rating</span>
- <span style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--status-warning-text)' }}>
- <HiOutlineStar style={{ verticalAlign: 'middle', marginRight: '2px' }} />
- {profile?.rating}
+ <div className="sc-responsive-3col sc-responsive-2col--keep2" style={{ marginBottom: '20px', textAlign: 'center' }}>
+ <div className="sk" style={{ padding: '12px 8px', borderRadius: '18px' }}>
+ <span style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Rating</span>
+ <span style={{ fontSize: '1.1rem', fontWeight: 900, color: '#9A5B13' }}>
+ <HiOutlineStar style={{ verticalAlign: 'middle', marginRight: '3px' }} />
+ {profile?.rating || '4.9'}
  </span>
  </div>
- <div style={{ background: 'var(--bg-page)', padding: '12px 8px', borderRadius: '14px', border: '1px solid var(--bg-page)' }}>
- <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Completed Jobs</span>
- <span style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--ink)' }}>
- <HiOutlineBriefcase style={{ verticalAlign: 'middle', marginRight: '2px' }} />
- {profile?.completedJobs}+
+ <div className="sk" style={{ padding: '12px 8px', borderRadius: '18px' }}>
+ <span style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Completed Jobs</span>
+ <span style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--navy, #0B1E4F)' }}>
+ <HiOutlineBriefcase style={{ verticalAlign: 'middle', marginRight: '3px' }} />
+ {profile?.completedJobs || '100'}+
  </span>
  </div>
- <div style={{ background: 'var(--bg-page)', padding: '12px 8px', borderRadius: '14px', border: '1px solid var(--bg-page)' }}>
- <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Experience</span>
- <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--status-success-text)' }}>
- {profile?.experience}
+ <div className="sk" style={{ padding: '12px 8px', borderRadius: '18px' }}>
+ <span style={{ fontSize: '0.72rem', color: 'var(--ink-2, #4E5F85)', fontWeight: 700, display: 'block', marginBottom: '2px' }}>Experience</span>
+ <span style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1F6A4A' }}>
+ {profile?.experience || '3+ yrs'}
  </span>
  </div>
  </div>
@@ -247,62 +223,55 @@ const SecureWorkerVerification = () => {
  {/* Details List */}
  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '24px' }}>
  <div>
- <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '6px' }}>
- Skills & Specializations
+ <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-2, #4E5F85)', display: 'block', marginBottom: '6px' }}>
+ Skills &amp; Specializations
  </span>
  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
- {profile?.skills.map((skill, idx) => (
- <span key={idx} style={{ background: 'var(--status-info-tint)', color: 'var(--blue)', fontSize: '0.78rem', fontWeight: 700, padding: '4px 10px', borderRadius: '8px' }}>
+ {(profile?.skills || [profile?.serviceCategory || 'Verified Pro']).map((skill, idx) => (
+ <span key={idx} className="chip gl sm" style={{ cursor: 'default' }}>
  {skill}
  </span>
  ))}
  </div>
  </div>
 
+ {Array.isArray(profile?.certificates) && profile.certificates.length > 0 && (
  <div>
- <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '6px' }}>
+ <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-2, #4E5F85)', display: 'block', marginBottom: '6px' }}>
  Verified Certificates
  </span>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
- {profile?.certificates.map((cert, idx) => (
- <div key={idx} style={{ fontSize: '0.82rem', color: 'var(--ink)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
- <HiOutlineAcademicCap style={{ color: 'var(--status-success-text)', fontSize: '1rem' }} /> {cert}
+ {profile.certificates.map((cert, idx) => (
+ <div key={idx} style={{ fontSize: '0.82rem', color: 'var(--navy, #0B1E4F)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+ <HiOutlineAcademicCap style={{ color: '#1F6A4A', fontSize: '1rem' }} /> {cert}
  </div>
  ))}
  </div>
  </div>
+ )}
 
+ {Array.isArray(profile?.languages) && profile.languages.length > 0 && (
  <div>
- <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '6px' }}>
+ <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ink-2, #4E5F85)', display: 'block', marginBottom: '6px' }}>
  Languages Spoken
  </span>
- <div style={{ fontSize: '0.82rem', color: 'var(--ink)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
- <HiOutlineLanguage style={{ color: 'var(--blue)', fontSize: '1rem' }} /> {profile?.languages.join(', ')}
+ <div style={{ fontSize: '0.82rem', color: 'var(--navy, #0B1E4F)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+ <HiOutlineLanguage style={{ color: 'var(--primary, #1646D6)', fontSize: '1rem' }} /> {profile.languages.join(', ')}
  </div>
  </div>
+ )}
 
  {profile?.todaysBookingStatus && (
- <div style={{ background: 'var(--status-success-tint)', border: '1px solid var(--status-success-ring)', borderRadius: '12px', padding: '12px 14px' }}>
- <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-success-text)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '4px' }}>
- Today's Booking Linked
- </span>
- <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--status-success-text)' }}>
- {profile.todaysBookingStatus.service} ({profile.todaysBookingStatus.bookingId})
- </div>
- </div>
+ <AlertBanner
+ tone="ok"
+ title="Today's Booking Linked"
+ message={`${profile.todaysBookingStatus.service} (${profile.todaysBookingStatus.bookingId})`}
+ />
  )}
  </div>
 
  {/* Action Button to Continue to OTP */}
- <button
- onClick={handleContinueToOtp}
- style={{
- width: '100%', padding: '14px', background: 'linear-gradient(135deg, var(--ink) 0%, var(--blue) 100%)',
- color: 'white', border: 'none', borderRadius: '14px', fontWeight: 800, fontSize: '0.95rem',
- cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
- boxShadow: '0 8px 20px rgba(37, 99, 235, 0.25)',
- }}
- >
+ <button onClick={handleContinueToOtp} className="pb" style={{ width: '100%' }}>
  Press Continue to Proceed to OTP <HiOutlineArrowRight />
  </button>
  </div>

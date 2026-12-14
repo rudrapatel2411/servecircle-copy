@@ -271,31 +271,25 @@ const PostMoveConcierge = ({ onNext }) => {
  ];
 
  return (
- <div className="card" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', borderRadius: '24px', background: 'var(--navy-900)', color: 'white' }}>
- <div style={{ textAlign: 'center', marginBottom: '32px' }}>
- <h2 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '8px', color: 'white' }}>{t('packersFlow.welcomeMsg', 'Welcome to your new home! ')}</h2>
- <p style={{ color: 'var(--navy-300)', fontSize: '0.9rem' }}>{t('packersFlow.needHelpMsg', 'Need help settling in? Book verified experts instantly.')}</p>
+ <div className="gl gl-static" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', borderRadius: '26px' }}>
+ <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+ <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '8px', color: 'var(--ink)' }}>{t('packersFlow.welcomeMsg', 'Welcome to your new home! ')}</h2>
+ <p style={{ color: 'var(--sub)', fontSize: '0.9rem' }}>{t('packersFlow.needHelpMsg', 'Need help settling in? Book verified experts instantly.')}</p>
  </div>
 
- <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+ <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '28px' }}>
  {services.map(s => (
- <div key={s.id} style={{ background: 'rgba(255,255,255,0.05)', border: added[s.id] ? '2px solid var(--blue-hi)' : '1px solid rgba(255,255,255,0.1)', padding: '16px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'all 0.2s' }}>
- <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', color: 'var(--blue-hi)' }}>
- {s.icon}
- </div>
+ <div key={s.id} className={added[s.id] ? 'gl' : 'sk'} style={{ border: added[s.id] ? '2px solid var(--blue)' : undefined, padding: '16px', borderRadius: '18px', display: 'flex', alignItems: 'center', gap: '16px', transition: 'all 0.2s' }}>
+ <div className="ic lg">{s.icon}</div>
  <div style={{ flex: 1 }}>
- <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800 }}>{s.name}</h4>
- <span style={{ fontSize: '0.85rem', color: 'var(--navy-300)' }}>{t('packersFlow.topRated', 'Top Rated Expert')}</span>
+ <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--ink)' }}>{s.name}</h4>
+ <span style={{ fontSize: '0.85rem', color: 'var(--sub)' }}>{t('packersFlow.topRated', 'Top Rated Expert')}</span>
  </div>
  <div style={{ textAlign: 'right' }}>
- <div style={{ fontSize: '1.1rem', fontWeight: 900, marginBottom: '4px' }}>{s.price}</div>
+ <div style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '4px', color: 'var(--ink)' }}>{s.price}</div>
  <button 
  onClick={() => toggleAdd(s.id)}
- style={{ 
- background: added[s.id] ? 'var(--blue-hi)' : 'transparent', 
- color: added[s.id] ? 'var(--navy-900)' : 'var(--blue-hi)', 
- border: '1px solid var(--blue-hi)', borderRadius: '20px', padding: '4px 12px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', transition: 'all 0.2s' 
- }}
+ className={`chip gl sm ${added[s.id] ? 'active' : ''}`}
  >
  {added[s.id] ? t('packersFlow.addedText', ' Added') : t('packersFlow.addText', '+ Add')}
  </button>
@@ -304,7 +298,7 @@ const PostMoveConcierge = ({ onNext }) => {
  ))}
  </div>
 
- <button className="btn btn-primary" onClick={() => navigate('/customer/relocation')} style={{ width: '100%', padding: '16px', background: 'linear-gradient(135deg, var(--blue-hi), var(--blue))', border: 'none', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 800, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+ <button className="pb sz-l" onClick={() => navigate('/customer/relocation')} style={{ width: '100%' }}>
  {t('packersFlow.completeBooking', 'Proceed to Relocation Hub')} <HiOutlineChevronRight />
  </button>
  </div>

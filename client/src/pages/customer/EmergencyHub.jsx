@@ -18,7 +18,7 @@ import {
   HiOutlinePhone,
   HiOutlineCheckCircle,
 } from 'react-icons/hi2';
-import { GlassCard, PrimaryButton, IconTile } from '../../components/ui';
+import { AlertBanner, GlassCard, PrimaryButton, IconTile } from '../../components/ui';
 import {
   createCustomerBooking,
   fetchSavedAddresses,
@@ -266,41 +266,42 @@ const EmergencyHub = () => {
 
   return (
     <div className="page-content" style={{ minHeight: '92vh' }}>
-      <Link to="/customer/services" className="back-btn">
+      <Link to="/customer/services" className="sb gl sm sz-s" style={{ textDecoration: 'none', marginBottom: '16px' }}>
         <HiOutlineArrowLeft /> Back to Directory
       </Link>
 
       <div style={{ marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '8px' }}>
-          <IconTile icon={HiOutlineExclamationTriangle} tone="bad" />
+          <IconTile icon={HiOutlineExclamationTriangle} tone="er" />
           <div>
-            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.6rem', fontWeight: 700, color: 'var(--ink)', margin: 0, letterSpacing: '-0.02em' }}>
+            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.6rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)', margin: 0, letterSpacing: '-0.02em' }}>
               Emergency Services Hub
             </h2>
-            <p style={{ fontSize: '0.88rem', color: 'var(--ink2)', margin: 0, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-2, #4E5F85)', margin: 0, marginTop: '2px' }}>
               Instant priority dispatch — under 15 minute guaranteed response
             </p>
           </div>
         </div>
       </div>
 
-      {/* SEARCH BAR */}
-      <div className="sunken" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 18px', marginBottom: '24px' }}>
-        <HiOutlineMagnifyingGlass style={{ color: 'var(--blue)', fontSize: '1.25rem', flexShrink: 0 }} />
+      {/* SEARCH BAR (.fw.sk) */}
+      <div className="fw sk" style={{ borderRadius: '9999px', marginBottom: '24px' }}>
+        <HiOutlineMagnifyingGlass className="ti" style={{ color: 'var(--primary, #1646D6)' }} />
         <input
           type="text"
+          className="fld"
           placeholder="Search emergency services..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ background: 'transparent', border: 0, outline: 0, flex: 1, fontSize: '0.92rem', color: 'var(--ink)' }}
         />
         {searchQuery && (
           <button
+            type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Clear"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink3)', display: 'flex', alignItems: 'center' }}
+            className="xb"
           >
-            <HiOutlineXMark />
+            <HiOutlineXMark size={15} />
           </button>
         )}
       </div>
@@ -356,8 +357,8 @@ const EmergencyHub = () => {
                   ₹{preset.price}
                 </div>
                 <PrimaryButton
-                  danger={true}
-                  style={{ padding: '8px 18px', fontSize: '0.82rem' }}
+                  emergency={true}
+                  size="s"
                 >
                   Dispatch Now →
                 </PrimaryButton>
@@ -372,31 +373,19 @@ const EmergencyHub = () => {
         <div
           role="dialog"
           aria-modal="true"
-          className="sc-modal-overlay"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.6)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 1100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
+          className="ov"
+          style={{ padding: '16px' }}
         >
           <form
             onSubmit={handleSubmitEmergencyDispatch}
-            className="sc-modal-sheet"
+            className="gl gl-modal"
             style={{
               width: '100%',
               maxWidth: '540px',
               maxHeight: '92dvh',
               overflowY: 'auto',
-              background: '#ffffff',
-              borderRadius: '22px',
-              padding: '22px',
-              boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)',
+              borderRadius: '28px',
+              padding: '24px',
               display: 'flex',
               flexDirection: 'column',
               gap: '14px',
@@ -404,10 +393,10 @@ const EmergencyHub = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
               <div>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  🚨 Direct Admin Emergency Dispatch
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#E0352B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Direct Admin Emergency Dispatch
                 </span>
-                <h3 style={{ margin: '2px 0 0', fontSize: '1.22rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: '2px 0 0', fontSize: '1.22rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>
                   {getPresetName(activePreset)}
                 </h3>
               </div>
@@ -415,40 +404,42 @@ const EmergencyHub = () => {
                 type="button"
                 onClick={() => setActivePreset(null)}
                 aria-label="Close"
-                style={{ background: '#f1f5f9', border: 0, borderRadius: '50%', width: '32px', height: '32px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                className="sb gl sm"
+                style={{ width: '34px', height: '34px', minWidth: '34px', minHeight: '34px', padding: 0, borderRadius: '50%' }}
               >
-                <HiOutlineXMark />
+                <HiOutlineXMark size={16} />
               </button>
             </div>
 
-            {/* Safety First Banner + 112 */}
-            <div style={{ padding: '12px 14px', borderRadius: '12px', background: '#fef2f2', border: '1.5px solid #fca5a5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '200px' }}>
-                <strong style={{ fontSize: '0.76rem', color: '#991b1b', textTransform: 'uppercase' }}>Immediate Safety Step:</strong>
-                <div style={{ fontSize: '0.84rem', color: '#7f1d1d', fontWeight: 600 }}>{getPresetAction(activePreset)}</div>
-              </div>
-              <a
-                href="tel:112"
-                className="btn btn-sm"
-                style={{ background: '#dc2626', color: '#fff', textDecoration: 'none', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              >
-                <HiOutlinePhone /> Dial 112
-              </a>
-            </div>
+            {/* Safety First Banner + 112 Emergency SOS */}
+            <AlertBanner
+              tone="er"
+              title="Immediate Safety Step"
+              message={getPresetAction(activePreset)}
+              action={
+                <a
+                  href="tel:112"
+                  className="pb sos sz-s"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <HiOutlinePhone /> Dial 112
+                </a>
+              }
+            />
 
             {/* Express 1-Click Location */}
-            <div style={{ padding: '12px 14px', borderRadius: '14px', background: '#f8fafc', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="sk" style={{ padding: '14px', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '0.84rem', color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <HiOutlineMapPin style={{ color: '#1d4ed8' }} /> Location for Nearest Worker *
+                <strong style={{ fontSize: '0.84rem', color: 'var(--navy, #0B1E4F)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <HiOutlineMapPin style={{ color: 'var(--primary, #1646D6)' }} /> Location for Nearest Worker *
                 </strong>
                 <button
                   type="button"
                   onClick={detectGpsForEmergency}
                   disabled={locLoading}
-                  className="btn btn-outline btn-sm"
+                  className="sb gl sm sz-s"
                 >
-                  {locLoading ? 'Detecting...' : '📍 Detect Live GPS'}
+                  {locLoading ? 'Detecting...' : 'Detect Live GPS'}
                 </button>
               </div>
 
@@ -458,8 +449,7 @@ const EmergencyHub = () => {
                     <button
                       key={sa.id}
                       type="button"
-                      className="btn btn-outline btn-sm"
-                      style={{ fontSize: '0.74rem', padding: '4px 10px' }}
+                      className="chip gl sm"
                       onClick={() => {
                         setEmergencyLoc({
                           address: sa.formattedAddress || `${sa.streetArea || ''}, ${sa.city || ''}`,
@@ -471,19 +461,19 @@ const EmergencyHub = () => {
                         setLocError('');
                       }}
                     >
-                      🏠 {sa.label || 'Saved'} · {sa.city}
+                      {sa.label || 'Saved'} · {sa.city}
                     </button>
                   ))}
                 </div>
               )}
 
               {locNote && (
-                <div style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ fontSize: '0.78rem', color: '#1F6A4A', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <HiOutlineCheckCircle /> {locNote}
                 </div>
               )}
               {locError && (
-                <div style={{ fontSize: '0.78rem', color: '#b45309', fontWeight: 600 }}>{locError}</div>
+                <div style={{ fontSize: '0.78rem', color: '#9A5B13', fontWeight: 600 }}>{locError}</div>
               )}
 
               <div style={{ display: 'flex', gap: '6px' }}>
@@ -500,13 +490,13 @@ const EmergencyHub = () => {
                     }
                   }}
                 />
-                <button type="button" onClick={handleSearchAddress} disabled={locLoading} className="btn btn-outline btn-sm">
+                <button type="button" onClick={handleSearchAddress} disabled={locLoading} className="sb gl sm sz-s">
                   Find
                 </button>
               </div>
 
               {searchResults.length > 0 && (
-                <div style={{ maxHeight: '110px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#fff' }}>
+                <div className="gl gl-static sc-search-popover" style={{ maxHeight: '140px', overflowY: 'auto', borderRadius: '14px', padding: '4px', zIndex: 870 }}>
                   {searchResults.map((sr, i) => (
                     <button
                       key={i}
@@ -521,13 +511,13 @@ const EmergencyHub = () => {
                         setSearchResults([]);
                         setLocNote('Location pinned from search.');
                       }}
+                      className="rw"
                       style={{
                         display: 'block',
                         width: '100%',
                         textAlign: 'left',
-                        padding: '7px 10px',
+                        padding: '8px 12px',
                         border: 0,
-                        borderBottom: '1px solid #f1f5f9',
                         background: 'transparent',
                         fontSize: '0.76rem',
                         cursor: 'pointer',
@@ -539,7 +529,7 @@ const EmergencyHub = () => {
                 </div>
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: '8px' }}>
                 <input
                   type="text"
                   className="input-field"
@@ -559,7 +549,7 @@ const EmergencyHub = () => {
 
             {/* Brief Description */}
             <div>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '4px' }}>
+              <label className="lb">
                 Short Emergency Note (Optional edit)
               </label>
               <input
@@ -573,7 +563,7 @@ const EmergencyHub = () => {
 
             {/* Payment Preference + Base Fee */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '4px' }}>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {[
                   { id: 'CASH_DEMO', label: 'Cash' },
                   { id: 'UPI_DEMO', label: 'UPI' },
@@ -583,30 +573,26 @@ const EmergencyHub = () => {
                     key={pm.id}
                     type="button"
                     onClick={() => setPayMode(pm.id)}
-                    className={`btn btn-sm ${payMode === pm.id ? 'btn-primary' : 'btn-outline'}`}
+                    className={`chip gl sm ${payMode === pm.id ? 'active' : ''}`}
                   >
                     {pm.label}
                   </button>
                 ))}
               </div>
-              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--navy, #0B1E4F)' }}>
                 Priority Base: ₹{activePreset.price}
               </div>
             </div>
 
-            {submitErr && (
-              <div style={{ padding: '8px 12px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '0.82rem', fontWeight: 600 }}>
-                {submitErr}
-              </div>
-            )}
+            {submitErr && <AlertBanner tone="er" message={submitErr} />}
 
             <button
               type="submit"
               disabled={submitting}
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '13px', fontSize: '0.98rem', fontWeight: 800, background: '#dc2626', borderColor: '#dc2626' }}
+              className="pb sos"
+              style={{ width: '100%' }}
             >
-              {submitting ? 'Sending Straight to Admin Hub...' : '🚨 Confirm & Send Directly to Admin Now'}
+              {submitting ? 'Sending Straight to Admin Hub...' : 'Confirm & Dispatch Emergency Now'}
             </button>
           </form>
         </div>

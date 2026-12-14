@@ -399,6 +399,17 @@ const EventsHub = () => {
  display: block !important;
  }
  }
+ @media (max-width: 639px) {
+ .mobile-sticky-footer {
+ bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+ left: 10px !important;
+ right: 10px !important;
+ border-radius: 20px !important;
+ border: 1px solid rgba(22, 70, 214, 0.14) !important;
+ padding: 10px 14px !important;
+ box-shadow: 0 14px 32px rgba(11, 30, 79, 0.16) !important;
+ }
+ }
  @media print {
  /* Hide navigation, headers, and the left configurator panel */
  .page-header, .tabs-container, .left-panel, .mobile-sticky-footer, .print-hide {
@@ -548,16 +559,16 @@ const EventsHub = () => {
 
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
  {filteredThemes.length === 0 ? (
- <div style={{ padding: '16px', color: 'var(--gray-500)', gridColumn: '1 / -1', textAlign: 'center' }}>No themes match your search.</div>
+ <div style={{ padding: '16px', color: 'var(--sub)', gridColumn: '1 / -1', textAlign: 'center' }}>No themes match your search.</div>
  ) : filteredThemes.map((theme) => (
  <div
  key={theme.id}
  onClick={() => setSelectedThemeId(theme.id)}
+ className={selectedThemeId === theme.id ? 'gl' : 'sk'}
  style={{
  padding: '16px',
- borderRadius: 'var(--radius-md)',
- border: selectedThemeId === theme.id ? '2px solid var(--primary-500)' : '1px solid var(--gray-200)',
- background: selectedThemeId === theme.id ? 'var(--primary-50)' : 'white',
+ borderRadius: '18px',
+ border: selectedThemeId === theme.id ? '2px solid var(--blue)' : undefined,
  cursor: 'pointer',
  transition: 'all 0.15s'
  }}
@@ -565,8 +576,8 @@ const EventsHub = () => {
  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
  <span style={{ fontSize: '1.6rem' }}>{theme.icon}</span>
  <div>
- <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--navy-800)' }}>{theme.name}</h4>
- <p style={{ fontSize: '0.7rem', color: 'var(--gray-500)', marginTop: '2px', lineHeight: 1.3 }}>{theme.description}</p>
+ <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)' }}>{theme.name}</h4>
+ <p style={{ fontSize: '0.7rem', color: 'var(--sub)', marginTop: '2px', lineHeight: 1.3 }}>{theme.description}</p>
  </div>
  </div>
  </div>
@@ -1193,15 +1204,13 @@ const EventsHub = () => {
  {/* Click backdrop to close */}
  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onClick={() => setShowMobileSummary(false)} />
  
- <div className="animate-slide-up" style={{
+ <div className="animate-slide-up sc-dropdown-surface" style={{
  width: '100%',
- background: 'var(--glass)',
  borderTopLeftRadius: '24px',
  borderTopRightRadius: '24px',
- padding: '24px 20px 36px 20px',
+ padding: '24px 20px calc(28px + var(--safe-bottom, 0px)) 20px',
  position: 'relative',
  zIndex: 10000,
- boxShadow: '0 -15px 30px rgba(0,0,0,0.15)',
  maxHeight: '85vh',
  overflowY: 'auto'
  }}>
@@ -1215,9 +1224,10 @@ const EventsHub = () => {
  <button 
  type="button" 
  onClick={() => setShowMobileSummary(false)}
- style={{ background: 'none', border: 'none', fontSize: '1.2rem', color: 'var(--gray-400)', cursor: 'pointer' }}
+ aria-label="Close summary"
+ style={{ background: 'rgba(22, 70, 214, 0.08)', border: 'none', borderRadius: '50%', width: '34px', height: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', color: 'var(--ink)', cursor: 'pointer' }}
  >
- 
+ <HiOutlineXMark />
  </button>
  </div>
 
@@ -1327,28 +1337,12 @@ const EventsHub = () => {
 
  {/* Dynamic Vendor Preview Modal */}
  {activeVendorDetail && (
- <div style={{
- position: 'fixed',
- top: 0,
- left: 0,
- right: 0,
- bottom: 0,
- background: 'rgba(15, 23, 42, 0.75)',
- backdropFilter: 'blur(8px)',
- display: 'flex',
- alignItems: 'center',
- justifyContent: 'center',
- zIndex: 9999,
- padding: '20px'
- }}>
- <div className="card animate-scale-in" style={{
+ <div className="ov ov-sheet" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && setActiveVendorKey(null)}>
+ <div className="gl gl-modal animate-scale-in" style={{
  width: '100%',
  maxWidth: '540px',
- background: '#FFFFFF',
- border: '1px solid rgba(22, 70, 214, 0.14)',
- borderRadius: 'var(--radius-xl)',
- padding: '30px',
- boxShadow: 'var(--shadow-xl)',
+ borderRadius: '28px',
+ padding: '28px',
  position: 'relative'
  }}>
  {/* Close button */}

@@ -444,15 +444,14 @@ const WorkerVerification = () => {
               alignItems: 'center',
               gap: '8px',
               flex: '1 1 240px',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '10px',
               padding: '0 12px',
-            }}>
-              <HiOutlineMagnifyingGlass size={17} style={{ color: '#64748b', flexShrink: 0 }} />
+            }}
+            className="fw sk"
+            >
+              <HiOutlineMagnifyingGlass size={17} style={{ color: 'var(--sub)', flexShrink: 0 }} />
               <input
                 type="text"
-                className="sc-clean-input"
+                className="fld"
                 style={{ flex: 1, minWidth: 0, padding: '10px 0', fontSize: '0.9rem' }}
                 placeholder="Search applicant name, email, phone, skill, APP ID..."
                 value={search}
@@ -466,68 +465,68 @@ const WorkerVerification = () => {
               <option value="">All Categories</option>
               {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
             </select>
-            <button type="submit" className="btn btn-primary btn-sm">Filter</button>
+            <button type="submit" className="pb sz-s">Filter</button>
           </form>
 
           {loading ? (
             <SkeletonList rows={4} />
           ) : applications.length === 0 ? (
-            <div className="card" style={{ padding: '24px', color: '#64748b' }}>No skill applications match the selected filters.</div>
+            <div className="gl gl-static" style={{ padding: '24px', color: 'var(--sub)', borderRadius: '20px' }}>No skill applications match the selected filters.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {applications.map((app) => {
                 const user = app.workerProfile?.user;
                 return (
-                  <div key={app.id} className="card" style={{ padding: '18px' }}>
+                  <div key={app.id} className="gl gl-static" style={{ padding: '18px', borderRadius: '22px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: '1rem' }}>
-                          {user?.fullName} — <span style={{ color: '#1E40AF' }}>{app.skill?.name}</span>
+                        <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
+                          {user?.fullName} — <span style={{ color: 'var(--blue)' }}>{app.skill?.name}</span>
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--sub)', marginTop: '2px' }}>
                           {app.applicationCode} · {app.skill?.category?.name} · {user?.city} · {user?.email} · {user?.phone}
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '4px' }}>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--ink2)', marginTop: '4px' }}>
                           Experience: <strong>{app.experienceYears} yrs</strong> ({app.workerProfile?.experienceBand})
                           {app.experienceNotes ? ` — "${app.experienceNotes}"` : ''}
                         </div>
                         {app.workerInfoResponse && (
-                          <div style={{ fontSize: '0.82rem', color: '#166534', background: '#f0fdf4', padding: '6px 10px', borderRadius: '6px', marginTop: '6px' }}>
+                          <div className="sk" style={{ fontSize: '0.82rem', color: 'var(--ok)', padding: '8px 12px', borderRadius: '10px', marginTop: '6px' }}>
                             <strong>Applicant Info Response:</strong> {app.workerInfoResponse}
                           </div>
                         )}
                       </div>
-                      <span className={`pill ${STATUS_BADGE[app.status] || 's-info'}`}>{app.status}</span>
+                      <span className={`pl pill ${STATUS_BADGE[app.status] || 's-info'}`}>{app.status}</span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--gb2)' }}>
                       {['SUBMITTED', 'INFO_REQUESTED'].includes(app.status) && (
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setReviewModal({ app, action: 'UNDER_REVIEW' })}>
+                        <button type="button" className="sb gl sm sz-s" onClick={() => setReviewModal({ app, action: 'UNDER_REVIEW' })}>
                           Mark Under Review
                         </button>
                       )}
                       {['SUBMITTED', 'UNDER_REVIEW'].includes(app.status) && (
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setReviewModal({ app, action: 'INFO_REQUESTED' })}>
+                        <button type="button" className="sb gl sm sz-s" onClick={() => setReviewModal({ app, action: 'INFO_REQUESTED' })}>
                           Request Info
                         </button>
                       )}
                       {['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(app.status) && (
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => setReviewModal({ app, action: 'APPROVED_FOR_ASSESSMENT' })}>
+                        <button type="button" className="pb sz-s" onClick={() => setReviewModal({ app, action: 'APPROVED_FOR_ASSESSMENT' })}>
                           Approve for Practical Test
                         </button>
                       )}
                       {['APPROVED_FOR_ASSESSMENT', 'RETEST_REQUIRED'].includes(app.status) && (
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openScheduleModal(app)}>
-                          <HiOutlineCalendarDays style={{ marginRight: '4px' }} /> Schedule Assessment
+                        <button type="button" className="pb sz-s" onClick={() => openScheduleModal(app)}>
+                          <HiOutlineCalendarDays /> Schedule Assessment
                         </button>
                       )}
                       {['ASSESSMENT_SCHEDULED', 'RETEST_REQUIRED', 'APPROVED_FOR_ASSESSMENT'].includes(app.status) && (
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => openAssessModal(app, app.appointments?.[0] || null)}>
+                        <button type="button" className="sb gl sm sz-s" onClick={() => openAssessModal(app, app.appointments?.[0] || null)}>
                           Record Practical Result
                         </button>
                       )}
                       {!['APPROVED', 'REJECTED'].includes(app.status) && (
-                        <button type="button" className="btn btn-outline btn-sm" style={{ color: '#dc2626', borderColor: '#fca5a5' }} onClick={() => setReviewModal({ app, action: 'REJECTED' })}>
+                        <button type="button" className="pb rd sz-s" onClick={() => setReviewModal({ app, action: 'REJECTED' })}>
                           Reject
                         </button>
                       )}
@@ -544,36 +543,36 @@ const WorkerVerification = () => {
       {activeTab === 'appointments' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {appointments.length === 0 ? (
-            <div className="card" style={{ padding: '24px', color: '#64748b' }}>No assessment appointments scheduled yet.</div>
+            <div className="gl gl-static" style={{ padding: '24px', color: 'var(--sub)', borderRadius: '20px' }}>No assessment appointments scheduled yet.</div>
           ) : (
             appointments.map((appt) => (
-              <div key={appt.id} className="card" style={{ padding: '18px' }}>
+              <div key={appt.id} className="gl gl-static" style={{ padding: '18px', borderRadius: '22px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
-                    <div style={{ fontWeight: 800 }}>
+                    <div style={{ fontWeight: 700, color: 'var(--ink)' }}>
                       {appt.workerProfile?.user?.fullName} — {appt.skill?.name}
                     </div>
-                    <div style={{ fontSize: '0.83rem', color: '#475569', marginTop: '4px' }}>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--sub)', marginTop: '4px' }}>
                       <HiOutlineClock style={{ verticalAlign: 'middle' }} /> {new Date(appt.startTime).toLocaleString('en-IN')} – {new Date(appt.endTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                     </div>
-                    <div style={{ fontSize: '0.83rem', color: '#475569' }}>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--sub)' }}>
                       Centre: <strong>{appt.centre?.name}</strong> · Assessor: <strong>{appt.assessor?.fullName}</strong> · Attendance: <strong>{appt.attendanceStatus}</strong>
                     </div>
                   </div>
-                  <span className={`pill ${STATUS_BADGE[appt.status] || 's-info'}`}>{appt.status}</span>
+                  <span className={`pl pill ${STATUS_BADGE[appt.status] || 's-info'}`}>{appt.status}</span>
                 </div>
 
                 {['SCHEDULED', 'RESCHEDULED', 'CONFIRMED'].includes(appt.status) && (
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => handleAttendance(appt.id, 'PRESENT')}>Mark Present</button>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => handleAttendance(appt.id, 'NO_SHOW')}>Mark No-Show</button>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => openAssessModal({ ...appt.application, skill: appt.skill, id: appt.applicationId, workerProfile: appt.workerProfile }, appt)}>
-                      Conduct & Record Result
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--gb2)' }}>
+                    <button type="button" className="sb gl sm sz-s" onClick={() => handleAttendance(appt.id, 'PRESENT')}>Mark Present</button>
+                    <button type="button" className="sb gl sm sz-s" onClick={() => handleAttendance(appt.id, 'NO_SHOW')}>Mark No-Show</button>
+                    <button type="button" className="pb sz-s" onClick={() => openAssessModal({ ...appt.application, skill: appt.skill, id: appt.applicationId, workerProfile: appt.workerProfile }, appt)}>
+                      Conduct &amp; Record Result
                     </button>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => openScheduleModal({ id: appt.applicationId, skill: appt.skill }, appt)}>
+                    <button type="button" className="sb gl sm sz-s" onClick={() => openScheduleModal({ id: appt.applicationId, skill: appt.skill }, appt)}>
                       Reschedule
                     </button>
-                    <button type="button" className="btn btn-outline btn-sm" style={{ color: '#dc2626' }} onClick={() => handleCancelAppointment(appt.id)}>
+                    <button type="button" className="pb rd sz-s" onClick={() => handleCancelAppointment(appt.id)}>
                       Cancel
                     </button>
                   </div>
@@ -602,30 +601,7 @@ const WorkerVerification = () => {
                   <span className={`pill ${w.isApprovedWorker ? 's-ok' : 's-warn'}`}>
                     {w.isApprovedWorker ? 'Approved Worker' : 'Applicant'}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() =>
-                      setPreviewCardWorker({
-                        workerCode: w.workerCode,
-                        fullName: w.user?.fullName,
-                        avatarUrl: w.user?.avatarUrl || null,
-                        isApprovedWorker: w.isApprovedWorker,
-                        highestLevel: w.approvedSkills?.some((s) => s.currentLevel === 'SENIOR')
-                          ? 'SENIOR'
-                          : w.approvedSkills?.some((s) => s.currentLevel === 'JUNIOR')
-                            ? 'JUNIOR'
-                            : 'ROOKIE',
-                        approvedSkills: (w.approvedSkills || []).map((s) => ({
-                          id: s.skill?.id,
-                          name: s.skill?.name,
-                          categoryName: s.skill?.category?.name,
-                          currentLevel: s.currentLevel,
-                        })),
-                        encryptedQrPayload: w.encryptedQrPayload || null,
-                      })
-                    }
-                  >
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setPreviewCardWorker({ ...w.user, workerIdCode: w.workerCode, qrToken: w.qrToken, qrActive: w.qrActive })}>
                     <HiOutlineQrCode style={{ marginRight: '4px' }} /> ID Card
                   </button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => handleQrAction(w.id, 'toggle')}>
@@ -649,11 +625,6 @@ const WorkerVerification = () => {
                           ? 'Training Stage'
                           : 'Independent Work Eligible'}
                       </div>
-                      {as.mentorNotes && (
-                        <div style={{ fontSize: '0.72rem', color: '#334155', marginTop: '4px', fontStyle: 'italic' }}>
-                          {as.mentorNotes}
-                        </div>
-                      )}
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"
@@ -704,13 +675,13 @@ const WorkerVerification = () => {
 
       {/* MODAL: REVIEW APPLICATION */}
       {reviewModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px', overflowY: 'auto' }}>
-          <div className="card" style={{ maxWidth: '480px', width: '100%', padding: '24px', background: '#ffffff' }}>
-            <h3 style={{ fontWeight: 800, marginBottom: '8px' }}>
+        <div className="ov" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && (setModalError(''), setReviewModal(null))}>
+          <div className="gl gl-modal" style={{ maxWidth: '480px', width: '100%', padding: '24px', borderRadius: '28px' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '8px', color: 'var(--ink)' }}>
               {reviewModal.action.replace(/_/g, ' ')} — {reviewModal.app.skill?.name}
             </h3>
             {modalError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 12px', borderRadius: '8px', marginBottom: '12px', fontSize: '0.85rem' }}>
+              <div className="gl gl-static al" style={{ padding: '10px 12px', borderRadius: '14px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                 {modalError}
               </div>
             )}
@@ -730,8 +701,8 @@ const WorkerVerification = () => {
                 onChange={(e) => setReviewNote(e.target.value)}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
-                <button type="button" className="btn btn-outline" onClick={() => { setModalError(''); setReviewModal(null); }}>Cancel</button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Saving...' : 'Confirm'}</button>
+                <button type="button" className="sb gl sm" onClick={() => { setModalError(''); setReviewModal(null); }}>Cancel</button>
+                <button type="submit" disabled={submitting} className={reviewModal.action === 'REJECTED' ? 'pb rd' : 'pb'}>{submitting ? 'Saving...' : 'Confirm'}</button>
               </div>
             </form>
           </div>
@@ -741,13 +712,13 @@ const WorkerVerification = () => {
 
       {/* MODAL: SCHEDULE / RESCHEDULE APPOINTMENT */}
       {scheduleModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px', overflowY: 'auto' }}>
-          <div className="card" style={{ maxWidth: '520px', width: '100%', padding: '24px', background: '#ffffff' }}>
-            <h3 style={{ fontWeight: 800, marginBottom: '12px' }}>
+        <div className="ov" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && (setModalError(''), setScheduleModal(null))}>
+          <div className="gl gl-modal" style={{ maxWidth: '520px', width: '100%', padding: '24px', borderRadius: '28px' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '12px', color: 'var(--ink)' }}>
               {scheduleModal.rescheduleAppt ? 'Reschedule' : 'Schedule'} Practical Assessment
             </h3>
             {modalError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 12px', borderRadius: '8px', marginBottom: '12px', fontSize: '0.85rem' }}>
+              <div className="gl gl-static al" style={{ padding: '10px 12px', borderRadius: '14px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                 {modalError}
               </div>
             )}
@@ -789,8 +760,8 @@ const WorkerVerification = () => {
                 <textarea className="form-input" rows={2} value={scheduleForm.instructions} onChange={(e) => setScheduleForm({ ...scheduleForm, instructions: e.target.value })} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-                <button type="button" className="btn btn-outline" onClick={() => { setModalError(''); setScheduleModal(null); }}>Cancel</button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Saving...' : 'Save Appointment'}</button>
+                <button type="button" className="sb gl sm" onClick={() => { setModalError(''); setScheduleModal(null); }}>Cancel</button>
+                <button type="submit" disabled={submitting} className="pb">{submitting ? 'Saving...' : 'Save Appointment'}</button>
               </div>
             </form>
           </div>
@@ -800,11 +771,11 @@ const WorkerVerification = () => {
 
       {/* MODAL: CANCEL APPOINTMENT */}
       {cancelModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px', overflowY: 'auto' }}>
-          <div className="card" style={{ maxWidth: '440px', width: '100%', padding: '24px', background: '#ffffff' }}>
-            <h3 style={{ fontWeight: 800, marginBottom: '10px' }}>Cancel Assessment Appointment</h3>
+        <div className="ov" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && (setModalError(''), setCancelModal(null))}>
+          <div className="gl gl-modal" style={{ maxWidth: '440px', width: '100%', padding: '24px', borderRadius: '28px' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '10px', color: 'var(--ink)' }}>Cancel Assessment Appointment</h3>
             {modalError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 12px', borderRadius: '8px', marginBottom: '12px', fontSize: '0.85rem' }}>
+              <div className="gl gl-static al" style={{ padding: '10px 12px', borderRadius: '14px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                 {modalError}
               </div>
             )}
@@ -820,8 +791,8 @@ const WorkerVerification = () => {
                 placeholder="Reason for cancelling this appointment..."
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
-                <button type="button" className="btn btn-outline" onClick={() => { setModalError(''); setCancelModal(null); }}>Back</button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Cancelling...' : 'Confirm Cancel'}</button>
+                <button type="button" className="sb gl sm" onClick={() => { setModalError(''); setCancelModal(null); }}>Back</button>
+                <button type="submit" disabled={submitting} className="pb rd">{submitting ? 'Cancelling...' : 'Confirm Cancel'}</button>
               </div>
             </form>
           </div>
@@ -844,11 +815,9 @@ const WorkerVerification = () => {
         const allCriteria = [...UNIVERSAL_CRITERIA, ...skillCriteria];
 
         return createPortal(
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px' }}>
-            <div style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+          <div className="ov" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && (setModalError(''), setAssessModal(null))}>
+            <div className="gl gl-modal" style={{
+              borderRadius: '28px',
               maxWidth: '760px',
               width: '100%',
               maxHeight: '90vh',
@@ -857,9 +826,8 @@ const WorkerVerification = () => {
               overflow: 'hidden',
             }}>
               {/* Fixed Top Header */}
-              <div style={{
-                background: 'linear-gradient(135deg, #1e3a8a, #2563eb)',
-                color: '#ffffff',
+              <div className="ta-hero-banner" style={{
+                borderRadius: 0,
                 padding: '18px 22px',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -868,7 +836,7 @@ const WorkerVerification = () => {
                 flexShrink: 0,
               }}>
                 <div>
-                  <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.07em', opacity: 0.85, fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.07em', opacity: 0.88, fontWeight: 700 }}>
                     Practical Skill Assessment
                   </div>
                   <div style={{ fontSize: '1.2rem', fontWeight: 800, marginTop: '2px' }}>
@@ -881,28 +849,16 @@ const WorkerVerification = () => {
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ textAlign: 'right', background: 'rgba(255,255,255,0.18)', padding: '8px 14px', borderRadius: '10px' }}>
+                  <div style={{ textAlign: 'right', background: 'rgba(255,255,255,0.2)', padding: '8px 14px', borderRadius: '14px' }}>
                     <div style={{ fontSize: '0.7rem', opacity: 0.9 }}>Overall Score</div>
                     <div style={{ fontSize: '1.25rem', fontWeight: 900, whiteSpace: 'nowrap' }}>{avgScore} / 100</div>
                   </div>
                   <button
                     type="button"
                     aria-label="Close assessment"
+                    className="xb"
                     onClick={() => { setModalError(''); setAssessModal(null); }}
-                    style={{
-                      background: 'rgba(255,255,255,0.2)',
-                      color: '#ffffff',
-                      border: 'none',
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '50%',
-                      fontSize: '1.2rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
+                    style={{ background: 'rgba(255,255,255,0.25)', color: '#ffffff' }}
                   >
                     ×
                   </button>
@@ -912,7 +868,7 @@ const WorkerVerification = () => {
               {/* Scrollable Body */}
               <div style={{ padding: '22px', overflowY: 'auto', flex: 1 }}>
                 {modalError && (
-                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 12px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.85rem' }}>
+                  <div className="gl gl-static al" style={{ padding: '10px 12px', borderRadius: '14px', marginBottom: '14px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                     {modalError}
                   </div>
                 )}
@@ -920,46 +876,44 @@ const WorkerVerification = () => {
                 <form id="practical-assessment-form" onSubmit={submitAssessment} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                   {/* Core Universal Scores (0-100) */}
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a', marginBottom: '8px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', marginBottom: '8px' }}>
                       1. Core Practical Scores (Out of 100)
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
-                      <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                      <div className="sk" style={{ padding: '12px', borderRadius: '14px' }}>
                         <label className="form-label" style={{ marginBottom: '2px' }}>Safety & Hygiene</label>
-                        <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '8px' }}>PPE, safe handling, customer safety</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--sub)', marginBottom: '8px' }}>PPE, safe handling, customer safety</div>
                         <input type="number" min={0} max={100} className="form-input" required value={assessForm.safetyScore} onChange={(e) => setAssessForm({ ...assessForm, safetyScore: e.target.value })} />
                       </div>
-                      <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                      <div className="sk" style={{ padding: '12px', borderRadius: '14px' }}>
                         <label className="form-label" style={{ marginBottom: '2px' }}>Work Quality & Finish</label>
-                        <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '8px' }}>Neatness, accuracy, site cleanup</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--sub)', marginBottom: '8px' }}>Neatness, accuracy, site cleanup</div>
                         <input type="number" min={0} max={100} className="form-input" required value={assessForm.qualityScore} onChange={(e) => setAssessForm({ ...assessForm, qualityScore: e.target.value })} />
                       </div>
-                      <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                      <div className="sk" style={{ padding: '12px', borderRadius: '14px' }}>
                         <label className="form-label" style={{ marginBottom: '2px' }}>Practical Competence</label>
-                        <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '8px' }}>Task execution & problem solving</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--sub)', marginBottom: '8px' }}>Task execution & problem solving</div>
                         <input type="number" min={0} max={100} className="form-input" required value={assessForm.technicalScore} onChange={(e) => setAssessForm({ ...assessForm, technicalScore: e.target.value })} />
                       </div>
                     </div>
                   </div>
 
                   {/* Universal + Skill-Specific Points (0-10) */}
-                  <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a', marginBottom: '10px' }}>
+                  <div className="sk" style={{ padding: '14px', borderRadius: '16px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', marginBottom: '10px' }}>
                       2. Service Evaluation Points (Out of 10)
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {allCriteria.map((c) => (
-                        <div key={c.key} style={{
+                        <div key={c.key} className="gl gl-static" style={{
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: '12px',
-                          background: '#ffffff',
                           padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #e2e8f0',
+                          borderRadius: '12px',
                         }}>
-                          <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b', flex: 1 }}>{c.label}</label>
+                          <label style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--ink)', flex: 1 }}>{c.label}</label>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                             <input
                               type="number"
@@ -975,7 +929,7 @@ const WorkerVerification = () => {
                                 })
                               }
                             />
-                            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 700, whiteSpace: 'nowrap' }}>/ 10</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--sub)', fontWeight: 700, whiteSpace: 'nowrap' }}>/ 10</span>
                           </div>
                         </div>
                       ))}
@@ -1038,16 +992,16 @@ const WorkerVerification = () => {
               {/* Fixed Bottom Footer */}
               <div style={{
                 padding: '14px 22px',
-                borderTop: '1px solid #e2e8f0',
-                background: '#f8fafc',
+                borderTop: '1px solid var(--gb2)',
+                background: 'rgba(255, 255, 255, 0.5)',
                 display: 'flex',
                 justifyContent: 'flex-end',
                 gap: '10px',
                 flexShrink: 0,
               }}>
-                <button type="button" className="btn btn-outline" onClick={() => { setModalError(''); setAssessModal(null); }}>Close</button>
-                <button type="submit" form="practical-assessment-form" disabled={submitting} className="btn btn-primary">
-                  <HiOutlineCheckCircle style={{ marginRight: '6px' }} /> {submitting ? 'Saving...' : 'Save Assessment Result'}
+                <button type="button" className="sb gl sm" onClick={() => { setModalError(''); setAssessModal(null); }}>Close</button>
+                <button type="submit" form="practical-assessment-form" disabled={submitting} className="pb">
+                  <HiOutlineCheckCircle /> {submitting ? 'Saving...' : 'Save Assessment Result'}
                 </button>
               </div>
             </div>
@@ -1058,13 +1012,13 @@ const WorkerVerification = () => {
 
       {/* MODAL: WORKER PROGRESSION */}
       {promoteModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px', overflowY: 'auto' }}>
-          <div className="card" style={{ maxWidth: '460px', width: '100%', padding: '24px', background: '#ffffff' }}>
-            <h3 style={{ fontWeight: 800, marginBottom: '10px' }}>
+        <div className="ov" style={{ zIndex: 9999 }} onClick={(e) => e.target === e.currentTarget && (setModalError(''), setPromoteModal(null))}>
+          <div className="gl gl-modal" style={{ maxWidth: '460px', width: '100%', padding: '24px', borderRadius: '28px' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '10px', color: 'var(--ink)' }}>
               Update Level — {promoteModal.approvedSkill.skill.name}
             </h3>
             {modalError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 12px', borderRadius: '8px', marginBottom: '12px', fontSize: '0.85rem' }}>
+              <div className="gl gl-static al" style={{ padding: '10px 12px', borderRadius: '14px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--er)', borderColor: 'rgba(224,53,43,0.28)' }}>
                 {modalError}
               </div>
             )}
@@ -1086,8 +1040,8 @@ const WorkerVerification = () => {
                 <input type="text" className="form-input" required minLength={3} value={promoteForm.reason} onChange={(e) => setPromoteForm({ ...promoteForm, reason: e.target.value })} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button type="button" className="btn btn-outline" onClick={() => { setModalError(''); setPromoteModal(null); }}>Cancel</button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Updating...' : 'Update Level'}</button>
+                <button type="button" className="sb gl sm" onClick={() => { setModalError(''); setPromoteModal(null); }}>Cancel</button>
+                <button type="submit" disabled={submitting} className="pb">{submitting ? 'Updating...' : 'Update Level'}</button>
               </div>
             </form>
           </div>
@@ -1096,7 +1050,7 @@ const WorkerVerification = () => {
       )}
 
       {previewCardWorker && (
-        <WorkerIDCardModal idCard={previewCardWorker} onClose={() => setPreviewCardWorker(null)} />
+        <WorkerIDCardModal worker={previewCardWorker} onClose={() => setPreviewCardWorker(null)} />
       )}
     </div>
   );

@@ -33,6 +33,7 @@ import CustomerAddressSelector, {
 import LocationMapPicker from '../../components/LocationMapPicker';
 import { computeTrackedWorkerPosition } from '../../utils/trackingProgress';
 import { getSession, saveSession } from '../../utils/authSession';
+import { AlertBanner, SegmentedTabs, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -141,6 +142,22 @@ const ServiceBookingPage = () => {
   useEffect(() => {
     loadServiceAndEligibility(selectedSlug, serviceTier, 0);
   }, [selectedSlug, serviceTier]);
+
+  // Keep booking state synchronized if user clicks another service link from AI assistant while on /customer/book
+  useEffect(() => {
+    const paramSlug = searchParams.get('serviceId') || searchParams.get('service');
+    const paramTier = searchParams.get('tier');
+    const paramProblem = searchParams.get('problem');
+    if (paramSlug && paramSlug !== selectedSlug) {
+      setSelectedSlug(paramSlug);
+    }
+    if (paramTier === 'premium' || paramTier === 'standard') {
+      if (paramTier !== serviceTier) setServiceTier(paramTier);
+    }
+    if (typeof paramProblem === 'string' && paramProblem.trim()) {
+      setProblemDescription(paramProblem.trim());
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!createdBooking?.id) return undefined;
@@ -352,53 +369,45 @@ const ServiceBookingPage = () => {
         </div>
 
         {actionMsg && (
-          <div className="sc-card" style={{ padding: '14px 18px', marginBottom: '16px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
-            {actionMsg}
+          <div style={{ marginBottom: '16px' }}>
+            <AlertBanner tone="inf" message={actionMsg} />
           </div>
         )}
 
-        <div className="sc-card" style={{ padding: '24px', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="gl gl-static" style={{ padding: '24px', borderRadius: '26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--blue)', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary, #1646D6)', textTransform: 'uppercase' }}>
                 {createdBooking.category?.name}
               </span>
-              <h2 style={{ margin: '4px 0 0 0', fontSize: '1.35rem', fontWeight: 800 }}>
+              <h2 style={{ margin: '4px 0 0 0', fontSize: '1.35rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>
                 {createdBooking.service?.name}
               </h2>
             </div>
-            <span className="current-plan-badge" style={{ fontSize: '0.85rem' }}>
-              {createdBooking.status}
-            </span>
+            <StatusPill status={createdBooking.status} />
           </div>
 
           {createdBooking.bookingMode === 'FAST' && createdBooking.status === 'SEARCHING' && (
-            <div style={{ padding: '16px', borderRadius: '14px', background: '#f0f9ff', border: '1px solid #bae6fd' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0369a1' }}>
-                <HiOutlineBolt />
-                <span>
-                  Searching verified Senior specialists nearby (Stage {createdBooking.matchingSession?.currentStage || 1} · Radius{' '}
-                  {createdBooking.matchingSession?.currentRadiusKm || 4} km, expands up to 15 km)
-                </span>
-              </div>
-              <p style={{ margin: '8px 0 0 0', fontSize: '0.85rem', color: '#0c4a6e' }}>
-                Only online Ready-to-go workers with exact approved skill & live GPS within radius receive this request.
-              </p>
-              <div style={{ marginTop: '12px' }}>
-                <button type="button" className="btn btn-outline btn-sm" disabled={actionBusy} onClick={handleCancelActive}>
+            <AlertBanner
+              tone="inf"
+              icon={HiOutlineBolt}
+              title={`Searching verified Senior specialists nearby (Stage ${createdBooking.matchingSession?.currentStage || 1} · Radius ${createdBooking.matchingSession?.currentRadiusKm || 4} km, up to 15 km)`}
+              message="Only online Ready-to-go workers with exact approved skill & live GPS within radius receive this request."
+              action={
+                <button type="button" className="pb rd sz-s" disabled={actionBusy} onClick={handleCancelActive}>
                   Cancel Search
                 </button>
-              </div>
-            </div>
+              }
+            />
           )}
 
           {createdBooking.status === 'NO_WORKER_FOUND' && (
-            <div style={{ padding: '18px', borderRadius: '14px', background: '#fff7ed', border: '1px solid #fed7aa' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#c2410c' }}>
+            <div className="gl gl-static al wn" style={{ padding: '18px', borderRadius: '20px', display: 'block' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, color: '#9A5B13' }}>
                 <HiOutlineExclamationTriangle />
                 <span>No nearby specialist accepted within the 15 km / FAST deadline.</span>
               </div>
-              <p style={{ margin: '8px 0 12px 0', fontSize: '0.86rem', color: '#7c2d12' }}>
+              <p style={{ margin: '8px 0 12px 0', fontSize: '0.86rem', color: '#78350F' }}>
                 Choose an ADVANCE slot below to schedule a guaranteed booking instead:
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -409,7 +418,7 @@ const ServiceBookingPage = () => {
                   value={convertDateLocal}
                   onChange={(e) => setConvertDateLocal(e.target.value)}
                 />
-                <button type="button" className="btn btn-primary btn-sm" disabled={actionBusy} onClick={handleConvertAdvance}>
+                <button type="button" className="pb sz-s" disabled={actionBusy} onClick={handleConvertAdvance}>
                   Switch to ADVANCE Booking
                 </button>
               </div>
@@ -417,29 +426,26 @@ const ServiceBookingPage = () => {
           )}
 
           {createdBooking.bookingMode === 'ADVANCE' && createdBooking.status === 'PENDING_WORKER_ACCEPTANCE' && (
-            <div style={{ padding: '16px', borderRadius: '14px', background: '#fefce8', border: '1px solid #fde047' }}>
-              <strong>Request sent to an available Senior Specialist.</strong>
-              <p style={{ margin: '6px 0 0 0', fontSize: '0.85rem', color: '#713f12' }}>
-                Scheduled for {createdBooking.scheduledStartAt ? new Date(createdBooking.scheduledStartAt).toLocaleString('en-IN') : '-'}.
-                Payment and worker contact unlock only after worker accepts your slot.
-              </p>
-            </div>
+            <AlertBanner
+              tone="wn"
+              title="Request sent to an available Senior Specialist."
+              message={`Scheduled for ${createdBooking.scheduledStartAt ? new Date(createdBooking.scheduledStartAt).toLocaleString('en-IN') : '-'}. Payment and worker contact unlock only after worker accepts your slot.`}
+            />
           )}
 
           {createdBooking.status === 'AWAITING_PAYMENT' && (
-            <div style={{ padding: '18px', borderRadius: '14px', background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
-              <h4 style={{ margin: '0 0 8px 0', color: '#5b21b6' }}>
-                Worker Accepted! Complete Demo Advance Deposit (₹{createdBooking.depositRequired}) to Confirm
-              </h4>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <select className="input-field" style={{ maxWidth: '210px' }} value={payOutcome} onChange={(e) => setPayOutcome(e.target.value)}>
-                  <option value="SUCCESS">Demo Outcome: PASS</option>
-                  <option value="FAIL">Demo Outcome: FAIL (Guard Test)</option>
-                </select>
-                <button type="button" className="btn btn-primary btn-sm" disabled={actionBusy} onClick={handleDemoAdvancePay}>
-                  Pay ₹{createdBooking.depositRequired} (Demo Online)
-                </button>
+            <div className="gl gl-static al vi" style={{ padding: '16px', borderRadius: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h4 style={{ margin: '0 0 4px 0', color: '#4C1D95' }}>
+                  Slot Accepted — Pay Advance Deposit (₹{createdBooking.depositRequired})
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)' }}>
+                  Complete payment to confirm your booking and unlock specialist contact.
+                </p>
               </div>
+              <Link to={`/customer/pay/${createdBooking.id}`} className="pb sz-s" style={{ textDecoration: 'none' }}>
+                Proceed to Pay ₹{createdBooking.depositRequired} →
+              </Link>
             </div>
           )}
 
@@ -515,65 +521,47 @@ const ServiceBookingPage = () => {
   return (
     <div className="page-content" style={{ maxWidth: '1160px', margin: '0 auto', paddingBottom: '80px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '18px' }}>
-        <Link to="/customer/services" className="btn btn-outline btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <Link to="/customer/services" className="sb gl sm sz-s" style={{ textDecoration: 'none' }}>
           <HiOutlineArrowLeft /> All Services
         </Link>
         {plan && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="current-plan-badge">
-              Active Plan: {plan.name} ({plan.code})
-            </span>
-            <Link to="/customer/subscriptions" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-              Change Demo Plan →
+            <StatusPill tone="inf" label={`Active Plan: ${plan.name} (${plan.code})`} />
+            <Link to="/customer/subscriptions" style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--primary, #1646D6)' }}>
+              Change Plan →
             </Link>
           </div>
         )}
       </div>
 
       {isEmergencyMode && (
-        <div
-          className="sc-card"
-          style={{
-            padding: '14px 18px',
-            marginBottom: '16px',
-            borderRadius: '16px',
-            background: '#fef2f2',
-            border: '1.5px solid #fca5a5',
-            color: '#991b1b',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '10px',
-          }}
-        >
-          <div>
-            <strong style={{ display: 'block', fontSize: '0.96rem' }}>
-              🚨 24/7 Emergency Priority Dispatch {emergencyScenario ? `— ${emergencyScenario}` : ''}
-            </strong>
-            <span style={{ fontSize: '0.82rem' }}>
-              Your request goes directly to Admin Control Hub so the nearest available worker can be dispatched to you immediately.
-            </span>
-          </div>
-          <a href="tel:112" className="btn btn-outline btn-sm" style={{ borderColor: '#ef4444', color: '#b91c1c', fontWeight: 800 }}>
-            Life Danger? Dial 112
-          </a>
+        <div style={{ marginBottom: '16px' }}>
+          <AlertBanner
+            tone="er"
+            title={`24/7 Emergency Priority Dispatch ${emergencyScenario ? `— ${emergencyScenario}` : ''}`}
+            message="Your request goes directly to Admin Control Hub so the nearest available worker can be dispatched to you immediately."
+            action={
+              <a href="tel:112" className="pb sos sz-s" style={{ textDecoration: 'none' }}>
+                Life Danger? Dial 112
+              </a>
+            }
+          />
         </div>
       )}
 
       {loading && !serviceDetail ? (
-        <div className="sc-card" style={{ padding: '40px', textAlign: 'center' }}>Loading service rules and plan eligibility...</div>
+        <div className="gl gl-static" style={{ padding: '40px', textAlign: 'center', borderRadius: '26px' }}>Loading service rules and plan eligibility...</div>
       ) : evalError ? (
-        <div className="sc-card" style={{ padding: '32px', color: '#b91c1c' }}>{evalError}</div>
+        <AlertBanner tone="er" message={evalError} />
       ) : (
-        <form onSubmit={handleCreateBooking} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '24px', alignItems: 'start' }}>
+        <form onSubmit={handleCreateBooking} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '20px', alignItems: 'start', width: '100%' }}>
           {/* LEFT COLUMN: Service Selection, Requirements & Compulsory Address */}
-          <div className="sc-card" style={{ padding: '24px', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div className="gl gl-static" style={{ padding: '20px', borderRadius: '24px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, maxWidth: '100%' }}>
             {!isEmergencyMode ? (
               <>
                 <div>
                   <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-3)', textTransform: 'uppercase' }}>
-                    Canonical Catalog Service (19 Categories)
+                    <span className="pill s-info" style={{ fontSize: '0.72rem' }}>Verified Service</span>
                   </label>
                   <select
                     className="input-field"
@@ -588,44 +576,35 @@ const ServiceBookingPage = () => {
                     ))}
                   </select>
                   {serviceDetail && (
-                    <p style={{ margin: '8px 0 0 0', fontSize: '0.84rem', color: 'var(--ink-2)' }}>
-                      Skill Matched: <strong>{serviceDetail.requiredSkill?.name}</strong> · Default Mode:{' '}
-                      <strong>{serviceDetail.defaultBookingMode}</strong> · Est. {serviceDetail.estimatedDurationMin} min
+                    <p style={{ margin: '6px 0 0 0', fontSize: '0.82rem', color: 'var(--ink-2)' }}>
+                      Est. {serviceDetail.estimatedDurationMin} min · Verified {serviceDetail.requiredSkill?.name || 'specialist'}
                     </p>
                   )}
                 </div>
 
                 {entitlement && !entitlement.canAccessService && (
-                  <div style={{ padding: '14px', borderRadius: '12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                      <HiOutlineXCircle />
-                      <span>Not Available on Your {plan?.name} Plan</span>
-                    </div>
-                    <p style={{ margin: '6px 0 8px 0', fontSize: '0.84rem' }}>{entitlement.accessDeniedReason}</p>
-                    <Link to="/customer/subscriptions" className="btn btn-primary btn-sm">
-                      Upgrade Subscription Plan
-                    </Link>
-                  </div>
+                  <AlertBanner
+                    tone="er"
+                    title={`Not Available on Your ${plan?.name} Plan`}
+                    message={entitlement.accessDeniedReason}
+                    action={
+                      <Link to="/customer/subscriptions" className="pb sz-s" style={{ textDecoration: 'none' }}>
+                        Upgrade Subscription Plan
+                      </Link>
+                    }
+                  />
                 )}
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>Service Tier</label>
-                  <div className="sc-responsive-2col">
-                    <button
-                      type="button"
-                      onClick={() => setServiceTier('standard')}
-                      className={`btn ${serviceTier === 'standard' ? 'btn-primary' : 'btn-outline'}`}
-                    >
-                      Standard (₹{serviceDetail?.standardPrice})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setServiceTier('premium')}
-                      className={`btn ${serviceTier === 'premium' ? 'btn-primary' : 'btn-outline'}`}
-                    >
-                      Premium Pro (₹{serviceDetail?.premiumPrice})
-                    </button>
-                  </div>
+                  <label className="lb">Service Tier</label>
+                  <SegmentedTabs
+                    tabs={[
+                      { id: 'standard', label: `Standard (₹${serviceDetail?.standardPrice || 0})` },
+                      { id: 'premium', label: `Premium Pro (₹${serviceDetail?.premiumPrice || 0})` },
+                    ]}
+                    value={serviceTier}
+                    onChange={setServiceTier}
+                  />
                 </div>
 
                 <div style={{ padding: '16px', borderRadius: '14px', background: 'rgba(22, 70, 214, 0.04)', border: '1px solid rgba(22, 70, 214, 0.12)' }}>
@@ -662,12 +641,6 @@ const ServiceBookingPage = () => {
                       </div>
                     ))}
                   </div>
-                  {workflowSteps.length > 0 && (
-                    <div style={{ marginTop: '12px', fontSize: '0.76rem', color: 'var(--ink-3)' }}>
-                      Execution Steps: {workflowSteps.map((s) => s.label).join(' → ')}
-                      {serviceDetail?.workflowConfig?.requiresBeforePhoto ? ' · Before & After Photo Required' : ''}
-                    </div>
-                  )}
                 </div>
               </>
             ) : (
@@ -706,24 +679,25 @@ const ServiceBookingPage = () => {
           </div>
 
           {/* RIGHT COLUMN: Mode Rules, Pricing Breakdown & Confirm */}
-          <div className="sc-card" style={{ padding: '24px', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-              {isEmergencyMode ? '🚨 Emergency Direct Dispatch Summary' : 'Booking Mode & Plan Benefits'}
+          <div className="gl gl-static" style={{ padding: '20px', borderRadius: '24px', display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0, maxWidth: '100%' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>
+              {isEmergencyMode ? 'Emergency Direct Dispatch Summary' : 'Booking Mode & Plan Benefits'}
             </h3>
 
             {isEmergencyMode ? (
-              <div style={{ padding: '14px', borderRadius: '14px', background: '#fef2f2', border: '1.5px solid #fca5a5', color: '#7f1d1d' }}>
-                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>Direct Admin Control Hub Routing</div>
-                <p style={{ margin: '6px 0 0', fontSize: '0.82rem', lineHeight: 1.45 }}>
-                  No FAST radius timer or plan restrictions. Admin immediately sees your location and dispatches the closest available worker directly.
-                </p>
-              </div>
+              <AlertBanner
+                tone="er"
+                title="Direct Admin Control Hub Routing"
+                message="No FAST radius timer or plan restrictions. Admin immediately sees your location and dispatches the closest available worker directly."
+              />
             ) : (
               <>
                 {entitlement?.ultraFastUnlocked && (
-                  <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#f5f3ff', border: '1px solid #ddd6fe', color: '#5b21b6', fontSize: '0.82rem', fontWeight: 700 }}>
-                    <HiOutlineSparkles style={{ verticalAlign: 'middle' }} /> Ultra FAST Privilege Active: You can request this ADVANCE-oriented service immediately!
-                  </div>
+                  <AlertBanner
+                    tone="vi"
+                    icon={HiOutlineSparkles}
+                    message="Ultra FAST Privilege Active: You can request this ADVANCE-oriented service immediately!"
+                  />
                 )}
 
                 <div style={{ display: 'grid', gap: '10px' }}>
@@ -731,24 +705,24 @@ const ServiceBookingPage = () => {
                     type="button"
                     disabled={!entitlement?.allowFast}
                     onClick={() => setBookingMode('FAST')}
-                    className="sc-card"
+                    className="gl"
                     style={{
                       textAlign: 'left',
-                      padding: '14px',
-                      borderRadius: '14px',
+                      padding: '14px 16px',
+                      borderRadius: '20px',
                       cursor: entitlement?.allowFast ? 'pointer' : 'not-allowed',
                       opacity: entitlement?.allowFast ? 1 : 0.58,
-                      border: bookingMode === 'FAST' && entitlement?.allowFast ? '2px solid var(--blue)' : '1px solid var(--glass-edge)',
-                      background: bookingMode === 'FAST' && entitlement?.allowFast ? '#eff6ff' : '#fff',
+                      border: bookingMode === 'FAST' && entitlement?.allowFast ? '2px solid var(--primary, #1646D6)' : undefined,
+                      background: bookingMode === 'FAST' && entitlement?.allowFast ? 'rgba(22, 70, 214, 0.08)' : undefined,
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>
                       <span><HiOutlineBolt style={{ verticalAlign: 'middle' }} /> FAST — Immediate Matching</span>
-                      <span>{entitlement?.allowFast ? 'Eligible' : 'Locked'}</span>
+                      <StatusPill tone={entitlement?.allowFast ? 'ok' : 'sl'} label={entitlement?.allowFast ? 'Eligible' : 'Locked'} />
                     </div>
-                    <p style={{ margin: '6px 0 0 0', fontSize: '0.8rem', color: 'var(--ink-2)' }}>
+                    <p style={{ margin: '6px 0 0 0', fontSize: '0.8rem', color: 'var(--ink-2, #4E5F85)' }}>
                       {entitlement?.allowFast
-                        ? 'Searches online Senior specialists in progressive radius (4 km → 8 km → 15 km max). Confirms upon worker acceptance.'
+                        ? 'Matches nearest online specialist right away.'
                         : entitlement?.fastDeniedReason}
                     </p>
                   </button>
@@ -757,24 +731,24 @@ const ServiceBookingPage = () => {
                     type="button"
                     disabled={!entitlement?.allowAdvance}
                     onClick={() => setBookingMode('ADVANCE')}
-                    className="sc-card"
+                    className="gl"
                     style={{
                       textAlign: 'left',
-                      padding: '14px',
-                      borderRadius: '14px',
+                      padding: '14px 16px',
+                      borderRadius: '20px',
                       cursor: entitlement?.allowAdvance ? 'pointer' : 'not-allowed',
                       opacity: entitlement?.allowAdvance ? 1 : 0.58,
-                      border: bookingMode === 'ADVANCE' && entitlement?.allowAdvance ? '2px solid var(--blue)' : '1px solid var(--glass-edge)',
-                      background: bookingMode === 'ADVANCE' && entitlement?.allowAdvance ? '#eff6ff' : '#fff',
+                      border: bookingMode === 'ADVANCE' && entitlement?.allowAdvance ? '2px solid var(--primary, #1646D6)' : undefined,
+                      background: bookingMode === 'ADVANCE' && entitlement?.allowAdvance ? 'rgba(22, 70, 214, 0.08)' : undefined,
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, color: 'var(--navy, #0B1E4F)' }}>
                       <span><HiOutlineCalendarDays style={{ verticalAlign: 'middle' }} /> ADVANCE — Scheduled Slot</span>
-                      <span>{entitlement?.allowAdvance ? 'Eligible' : 'Locked'}</span>
+                      <StatusPill tone={entitlement?.allowAdvance ? 'ok' : 'sl'} label={entitlement?.allowAdvance ? 'Eligible' : 'Locked'} />
                     </div>
-                    <p style={{ margin: '6px 0 0 0', fontSize: '0.8rem', color: 'var(--ink-2)' }}>
+                    <p style={{ margin: '6px 0 0 0', fontSize: '0.8rem', color: 'var(--ink-2, #4E5F85)' }}>
                       {entitlement?.allowAdvance
-                        ? 'Pick a future slot. Specialist accepts first, then you complete the Demo confirmation payment.'
+                        ? 'Pick a future slot. Pay deposit once specialist confirms.'
                         : entitlement?.advanceDeniedReason}
                     </p>
                   </button>
@@ -794,100 +768,76 @@ const ServiceBookingPage = () => {
                   </div>
                 )}
 
-                <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>
-                    Worker Level Preference
-                  </label>
-                  <select
-                    className="input-field"
-                    disabled={!entitlement?.allowSeniorPreference}
-                    value={preferredLevel}
-                    onChange={(e) => setPreferredLevel(e.target.value)}
-                  >
-                    <option value="">Any Eligible Senior Specialist</option>
-                    <option value="SENIOR">Priority Senior Specialist Only</option>
-                  </select>
-                </div>
+                {entitlement?.allowSeniorPreference && (
+                  <div>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>
+                      Worker Level Preference
+                    </label>
+                    <select
+                      className="input-field"
+                      value={preferredLevel}
+                      onChange={(e) => setPreferredLevel(e.target.value)}
+                    >
+                      <option value="">Any Eligible Senior Specialist</option>
+                      <option value="SENIOR">Priority Senior Specialist Only</option>
+                    </select>
+                  </div>
+                )}
               </>
             )}
 
-            <div>
-              <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>
-                Payment Mode (Wallet Balance: ₹{walletInfo.balance})
-              </label>
-              <div className="sc-pay-modes">
-                {[
-                  { id: 'WALLET_DEMO', label: 'Wallet' },
-                  { id: 'UPI_DEMO', label: 'UPI' },
-                  { id: 'CARD_DEMO', label: 'Card' },
-                  { id: 'CASH_DEMO', label: 'Cash' },
-                ].map((pm) => {
-                  const active = preferredPaymentMode === pm.id;
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setPreferredPaymentMode(pm.id)}
-                      className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
-                    >
-                      {pm.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {walletInfo.pendingDue > 0 && (
-              <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', fontSize: '0.82rem', color: '#991b1b' }}>
-                <strong>Pending Visiting Fee Due: ₹{walletInfo.pendingDue}</strong> — settle before booking:
-                <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={actionBusy}
-                    onClick={async () => {
-                      setActionBusy(true);
-                      try {
-                        const w = await settleWalletDue('UPI_DEMO');
-                        setWalletInfo({ balance: w.balance, pendingDue: w.pendingDue });
-                        setSubmitError('');
-                      } catch (err) {
-                        setSubmitError(err.message);
-                      } finally {
-                        setActionBusy(false);
-                      }
-                    }}
-                  >
-                    Pay ₹{walletInfo.pendingDue} via UPI
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    disabled={actionBusy}
-                    onClick={async () => {
-                      setActionBusy(true);
-                      try {
-                        const w = await settleWalletDue('CARD_DEMO');
-                        setWalletInfo({ balance: w.balance, pendingDue: w.pendingDue });
-                        setSubmitError('');
-                      } catch (err) {
-                        setSubmitError(err.message);
-                      } finally {
-                        setActionBusy(false);
-                      }
-                    }}
-                  >
-                    Pay via Card
-                  </button>
+            {bookingMode === 'ADVANCE' ? (
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>
+                  Advance Confirmation Payment Mode (Wallet: ₹{walletInfo.balance})
+                </label>
+                <div className="sc-pay-modes">
+                  {[
+                    { id: 'WALLET_DEMO', label: 'Wallet' },
+                    { id: 'UPI_DEMO', label: 'UPI' },
+                    { id: 'CARD_DEMO', label: 'Card' },
+                  ].map((pm) => {
+                    const active = preferredPaymentMode === pm.id;
+                    return (
+                      <button
+                        key={pm.id}
+                        type="button"
+                        onClick={() => setPreferredPaymentMode(pm.id)}
+                        className={`chip gl sm ${active ? 'active' : ''}`}
+                        style={{ justifyContent: 'center' }}
+                      >
+                        {pm.label}
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
+            ) : (
+              <div style={{ padding: '10px 12px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#475569', lineHeight: 1.45 }}>
+                <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px' }}>Pay after service completion</strong>
+                ₹199 visiting fee applies only if cancelled after specialist arrival or inspection quote is declined. Final bill may update if you approve extra parts or labour.
               </div>
             )}
 
+            {walletInfo.pendingDue > 0 && (
+              <AlertBanner
+                tone="er"
+                title={`Pending Visiting Fee Due: ₹${walletInfo.pendingDue}`}
+                message="Clear your pending visiting fee to book another service."
+                action={
+                  <Link to="/customer/pay/visiting-fee" className="pb sz-s" style={{ textDecoration: 'none' }}>
+                    Pay ₹{walletInfo.pendingDue} Now →
+                  </Link>
+                }
+              />
+            )}
+
             {addressState.confirmed && (
-              <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: '0.82rem' }}>
-                <strong style={{ color: '#166534' }}>Confirmed Address:</strong>{' '}
-                <span>{formatStructuredAddress(addressState)}</span>
-              </div>
+              <AlertBanner
+                tone="ok"
+                title="Confirmed Address"
+                message={formatStructuredAddress(addressState)}
+              />
             )}
 
             {pricing && (
@@ -896,7 +846,7 @@ const ServiceBookingPage = () => {
                   <span>Base ({serviceTier === 'premium' ? 'Premium Pro' : 'Standard'})</span>
                   <strong>₹{pricing.baseAmount}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#047857' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1F6A4A' }}>
                   <span>{plan?.name} Plan Discount ({entitlement?.discountPct}%)</span>
                   <strong>-₹{pricing.discountAmount}</strong>
                 </div>
@@ -904,33 +854,24 @@ const ServiceBookingPage = () => {
                   <span>Platform Fee ({entitlement?.platformFeePct}%)</span>
                   <strong>₹{pricing.platformFee}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, borderTop: '1px dashed var(--glass-edge)', paddingTop: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, borderTop: '1px dashed var(--glass-edge)', paddingTop: '8px', color: 'var(--navy, #0B1E4F)' }}>
                   <span>Total Estimate</span>
                   <span>₹{pricing.totalAmount}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: 'var(--ink-3)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: 'var(--ink-2, #4E5F85)' }}>
                   <HiOutlineShieldCheck />
-                  <span>{entitlement?.warrantyDays}-day plan service warranty · Demo pricing & simulated payment</span>
+                  <span>{entitlement?.warrantyDays}-day service warranty · Transparent upfront pricing</span>
                 </div>
               </div>
             )}
 
-            {submitError && (
-              <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#fef2f2', color: '#b91c1c', fontSize: '0.84rem' }}>
-                {submitError}
-              </div>
-            )}
+            {submitError && <AlertBanner tone="er" message={submitError} />}
 
             <div className="sc-sticky-mobile-submit">
               <button
                 type="submit"
-                className="btn btn-primary"
-                style={{
-                  width: '100%',
-                  padding: '14px',
-                  fontSize: '1rem',
-                  ...(isEmergencyMode ? { background: '#dc2626', borderColor: '#dc2626' } : {}),
-                }}
+                className={isEmergencyMode ? 'pb sos' : 'pb'}
+                style={{ width: '100%' }}
                 disabled={
                   submitting ||
                   (!isEmergencyMode &&
@@ -943,7 +884,7 @@ const ServiceBookingPage = () => {
                   : submitting
                     ? 'Sending Request...'
                     : isEmergencyMode
-                      ? '🚨 Confirm & Send Directly to Admin'
+                      ? 'Confirm & Dispatch Emergency Request'
                       : bookingMode === 'FAST'
                         ? 'Confirm & Start Live Matching'
                         : 'Request Scheduled Worker (ADVANCE)'}

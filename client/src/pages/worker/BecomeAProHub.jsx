@@ -395,26 +395,26 @@ const BecomeAProHub = () => {
                   <div
                     key={track.id}
                     onClick={() => handleSelectTrack(track.title)}
+                    className={isSelected ? 'gl' : 'sk'}
                     style={{
                       padding: '16px',
-                      background: isSelected ? '#f0f9ff' : '#f8fafc',
-                      border: isSelected ? `2px solid ${track.color}` : '1px solid #e2e8f0',
-                      borderRadius: '12px',
+                      border: isSelected ? `2px solid ${track.color}` : undefined,
+                      borderRadius: '18px',
                       cursor: 'pointer',
                       transition: 'all 0.2s ease',
-                      position: 'relative'
+                      position: 'relative',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                       <div style={{ fontSize: '1.4rem' }}>{track.icon}</div>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 800, background: '#fff', color: track.color, padding: '2px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                      <span className="chip gl sm" style={{ fontSize: '0.68rem', fontWeight: 800, color: track.color }}>
                         {track.badge}
                       </span>
                     </div>
-                    <h4 style={{ margin: '0 0 4px', fontSize: '0.9rem', fontWeight: 800, color: '#0f172a' }}>
+                    <h4 style={{ margin: '0 0 4px', fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink)' }}>
                       {track.title}
                     </h4>
-                    <p style={{ margin: 0, fontSize: '0.74rem', color: '#64748b', lineHeight: 1.4 }}>
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--sub)', lineHeight: 1.4 }}>
                       {track.desc}
                     </p>
                     <div style={{ marginTop: '10px', fontSize: '0.72rem', fontWeight: 700, color: track.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -427,8 +427,8 @@ const BecomeAProHub = () => {
           </div>
 
           {/* Benefits Grid */}
-          <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="gl gl-static" style={{ borderRadius: '22px', padding: '24px' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink)' }}>
               Why Professionals Choose ServeCircle
             </h3>
             <div className="sc-responsive-2col">
@@ -436,8 +436,8 @@ const BecomeAProHub = () => {
                 <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                   <div style={{ fontSize: '1.5rem', marginTop: '2px' }}>{b.icon}</div>
                   <div>
-                    <h4 style={{ margin: '0 0 4px', fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>{b.title}</h4>
-                    <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', lineHeight: 1.4 }}>{b.desc}</p>
+                    <h4 style={{ margin: '0 0 4px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>{b.title}</h4>
+                    <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--sub)', lineHeight: 1.4 }}>{b.desc}</p>
                   </div>
                 </div>
               ))}
@@ -450,34 +450,34 @@ const BecomeAProHub = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
           {/* Registration / Active Application Card */}
-          <div id="pro-register-form" style={{ background: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
+          <div id="pro-register-form" className="gl gl-static" style={{ borderRadius: '22px', padding: '24px' }}>
             
             {registeredApp ? (
               <div>
                 {/* Active Candidate Application Tracker */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <HiOutlineCheckCircle style={{ color: '#16a34a', fontSize: '1.5rem' }} />
+                    <HiOutlineCheckCircle style={{ color: 'var(--ok)', fontSize: '1.5rem' }} />
                     <div>
-                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900, color: '#0f172a' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)' }}>
                         Partner Application Active
                       </h3>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Applied on: {registeredApp.appliedAt}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--sub)' }}>Applied on: {registeredApp.appliedAt}</div>
                     </div>
                   </div>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 800, background: '#fef3c7', color: '#b45309', padding: '3px 8px', borderRadius: '6px' }}>
+                  <span className="pl pill s-wn">
                     {registeredApp.status}
                   </span>
                 </div>
 
                 {/* Candidate Badge Card */}
-                <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
+                <div className="sk" style={{ padding: '16px', borderRadius: '14px', marginBottom: '18px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Candidate Ref ID</span>
-                    <strong style={{ fontSize: '0.95rem', color: '#0284c7' }}>{registeredApp.candidateId}</strong>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--sub)', fontWeight: 700, textTransform: 'uppercase' }}>Candidate Ref ID</span>
+                    <strong style={{ fontSize: '0.95rem', color: 'var(--blue)' }}>{registeredApp.candidateId}</strong>
                   </div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>{registeredApp.fullName}</div>
-                  <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>{registeredApp.fullName}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink2)', marginTop: '2px' }}>
                     Track: <strong>{registeredApp.skillTrack}</strong> ({registeredApp.city})
                   </div>
                 </div>

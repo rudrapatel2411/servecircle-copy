@@ -62,10 +62,10 @@ const LandingPage = () => {
               Book verified doorstep services with upfront pricing, give local pros fair instant payouts, and keep gated communities secure.
             </p>
             <div className="lp-actions">
-              <Link to="/customer/services" className="lp-btn-primary">
+              <Link to="/customer/services" className="lp-btn-primary pb">
                 Explore Services <HiOutlineArrowRight />
               </Link>
-              <Link to="/worker" className="lp-btn-ghost">
+              <Link to="/worker" className="lp-btn-ghost sb gl sm">
                 Join as a Partner
               </Link>
             </div>

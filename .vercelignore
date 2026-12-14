@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.git
+.pgdata
+.cert
+**/.cert
+**/dist
+.env
+**/.env
+server
+PROJECT_BRAIN
+tools
+scratch
+*.pdf
+*.zip
+*PRIVATE*.md
+*.secret*

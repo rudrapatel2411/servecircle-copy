@@ -1,31 +1,42 @@
 import React from 'react';
+import { HiOutlineInbox } from 'react-icons/hi2';
 import { PrimaryButton } from './PrimaryButton.jsx';
 import { IconTile } from './IconTile.jsx';
 
-export function EmptyState({ title, description, actionText, onAction, icon: Icon, className = '', style = {} }) {
+export function EmptyState({
+  title,
+  description,
+  actionText,
+  onAction,
+  icon: Icon = HiOutlineInbox,
+  tone = 'inf',
+  className = '',
+  style = {},
+}) {
   return (
     <div
-      className={`glass ${className}`}
+      className={`gl gl-static ${className}`}
       style={{
-        padding: '48px 24px',
+        padding: '36px 24px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         textAlign: 'center',
-        gap: '14px',
+        gap: '10px',
         width: '100%',
-        ...style
+        borderRadius: '24px',
+        ...style,
       }}
     >
-      {Icon ? <IconTile icon={Icon} tone="slate" /> : null}
-      {title ? <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--ink)' }}>{title}</h3> : null}
+      <IconTile icon={Icon} tone={tone} size="lg" style={{ marginBottom: '4px' }} />
+      {title ? <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--ink)' }}>{title}</h3> : null}
       {description ? (
-        <p style={{ margin: 0, fontSize: '14px', color: 'var(--ink2)', maxWidth: '420px' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: 'var(--sub)', maxWidth: '420px', lineHeight: 1.5 }}>
           {description}
         </p>
       ) : null}
       {actionText && onAction ? (
-        <PrimaryButton onClick={onAction} style={{ marginTop: '8px' }}>
+        <PrimaryButton size="s" onClick={onAction} style={{ marginTop: '6px' }}>
           {actionText}
         </PrimaryButton>
       ) : null}

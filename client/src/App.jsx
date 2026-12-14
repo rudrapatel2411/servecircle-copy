@@ -29,6 +29,7 @@ import PoliciesPage from './pages/PoliciesPage';
 import CustomerDashboard from './pages/customer/CustomerDashboard';
 import BrowseServices from './pages/customer/BrowseServices';
 import ServiceBookingPage from './pages/customer/ServiceBookingPage';
+import PaymentCheckout from './pages/customer/PaymentCheckout';
 import GeneralServicesPage from './pages/customer/GeneralServicesPage';
 // RepairServicesComingSoon and CleaningServicesComingSoon replaced by real Hubs
 import CategoryHub from './pages/customer/CategoryHub';
@@ -167,6 +168,7 @@ function App() {
 
           {/* Account & tools */}
           <Route path="book" element={<ServiceBookingPage />} />
+          <Route path="pay/:bookingId" element={<PaymentCheckout />} />
           <Route path="live-tracking" element={<LiveTracking />} />
           <Route path="live-tracking/:bookingId" element={<LiveTracking />} />
           <Route path="review/:bookingId" element={<PostServiceReview />} />
@@ -180,6 +182,8 @@ function App() {
           <Route path="video-consultation" element={<VideoConsultation />} />
           <Route path="group-booking" element={<GroupBooking />} />
           <Route path="verify-worker" element={<SecureWorkerVerification />} />
+          <Route path="policies" element={<PoliciesPage />} />
+          <Route path="privacy-policy" element={<PoliciesPage />} />
 
           {/* Demo & premium flows */}
           <Route path="packers-demo" element={<PackersDemo />} />

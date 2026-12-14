@@ -3,19 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { HiOutlineStar, HiOutlineCheckCircle } from 'react-icons/hi2';
 import { fetchCustomerBookings } from '../../utils/bookingApi';
+import { RatingStars, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
-
-const StarRating = ({ rating }) => (
-  <div className="star-rating">
-    {[1, 2, 3, 4, 5].map((s) => (
-      <HiOutlineStar
-        key={s}
-        className={`star ${s <= rating ? 'star-filled' : 'star-empty'}`}
-      />
-    ))}
-  </div>
-);
 
 const CustomerReviews = () => {
   const { t } = useTranslation();
@@ -56,22 +46,22 @@ const CustomerReviews = () => {
           <h1 className="page-title">{t('customer.reviews')}</h1>
           <p className="page-subtitle">Your verified ratings and feedback submitted for completed doorstep visits.</p>
         </div>
-        <Link to="/customer/bookings" className="btn btn-primary" style={{ fontSize: '0.85rem' }}>
+        <Link to="/customer/bookings" className="pb sz-s" style={{ textDecoration: 'none' }}>
           Rate Recent Bookings
         </Link>
       </div>
 
       <div className="reviews-stats">
-        <div className="review-stat-card">
+        <div className="gl gl-static review-stat-card">
           <div className="review-stat-big">{avgRating}</div>
-          <StarRating rating={Math.round(Number(avgRating) || 0)} />
+          <RatingStars rating={Math.round(Number(avgRating) || 0)} />
           <span className="review-stat-label">Your Average Rating Given</span>
         </div>
-        <div className="review-stat-card">
+        <div className="gl gl-static review-stat-card">
           <div className="review-stat-big">{reviews.length}</div>
           <span className="review-stat-label">Total Verified Reviews</span>
         </div>
-        <div className="review-stat-card">
+        <div className="gl gl-static review-stat-card">
           <div className="review-stat-big">{reviews.filter((r) => r.rating === 5).length}</div>
           <span className="review-stat-label">5-Star Praises</span>
         </div>
@@ -82,39 +72,40 @@ const CustomerReviews = () => {
         {loading && <div className="chart-placeholder">Loading your verified reviews...</div>}
 
         {!loading && reviews.length === 0 && (
-          <div className="card" style={{ padding: '32px', textAlign: 'center', color: 'var(--ink-3)' }}>
+          <div className="gl gl-static" style={{ padding: '32px', textAlign: 'center', color: 'var(--ink-2, #4E5F85)', borderRadius: '24px' }}>
             You haven&apos;t reviewed any completed bookings yet. Open <Link to="/customer/bookings">My Bookings</Link> after a visit is completed to submit a verified rating.
           </div>
         )}
 
         <div className="reviews-list">
           {reviews.map((review) => (
-            <div key={review.id} className="review-card" style={{ borderRadius: '16px', border: '1px solid var(--glass-edge)', padding: '20px' }}>
+            <div key={review.id} className="gl gl-static review-card" style={{ borderRadius: '24px', padding: '20px' }}>
               <div className="review-card-top">
                 <div className="review-worker">
-                  <div className="worker-avatar" style={{ background: 'var(--blue)', color: 'white', fontWeight: 800 }}>
+                  <div className="av">
                     {review.workerAvatar}
                   </div>
                   <div>
                     <h4 className="review-service-name" style={{ fontSize: '1.05rem', fontWeight: 800 }}>
                       {review.service}
                     </h4>
-                    <span className="review-worker-name" style={{ color: 'var(--ink-3)', fontSize: '0.82rem' }}>
+                    <span className="review-worker-name" style={{ color: 'var(--ink-2, #4E5F85)', fontSize: '0.82rem' }}>
                       {review.worker} • <strong>{review.bookingCode}</strong>
                     </span>
                   </div>
                 </div>
                 <div className="review-meta">
-                  <StarRating rating={review.rating} />
-                  <span className="review-date" style={{ fontSize: '0.75rem', color: 'var(--ink-3)' }}>{review.date}</span>
+                  <RatingStars rating={review.rating} showValue />
+                  <span className="review-date" style={{ fontSize: '0.75rem', color: 'var(--ink-2, #4E5F85)' }}>{review.date}</span>
                 </div>
               </div>
-              <p className="review-comment" style={{ fontSize: '0.9rem', color: 'var(--ink)', lineHeight: 1.5, margin: '14px 0 6px 0' }}>
+              <p className="review-comment" style={{ fontSize: '0.9rem', color: 'var(--navy, #0B1E4F)', lineHeight: 1.5, margin: '14px 0 10px 0' }}>
                 &ldquo;{review.comment}&rdquo;
               </p>
-              <span style={{ fontSize: '0.74rem', color: review.isModerated ? '#b91c1c' : '#15803d', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <HiOutlineCheckCircle /> {review.isModerated ? 'Moderated by Admin' : 'Verified Booking Review'}
-              </span>
+              <StatusPill
+                tone={review.isModerated ? 'er' : 'ok'}
+                label={review.isModerated ? 'Moderated by Admin' : 'Verified Booking Review'}
+              />
             </div>
           ))}
         </div>

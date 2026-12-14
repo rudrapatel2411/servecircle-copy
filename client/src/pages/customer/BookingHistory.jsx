@@ -26,6 +26,7 @@ import { playAlertSound, subscribeRealtimeEvent } from '../../utils/realtimeClie
 import LocationMapPicker from '../../components/LocationMapPicker';
 import { computeTrackedWorkerPosition } from '../../utils/trackingProgress';
 import Pagination from '../../components/Pagination';
+import { AlertBanner, StatusPill } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -42,8 +43,8 @@ const STATUS_BADGE = {
   ARRIVED: { label: 'Arrived — Verify OTP', color: 'primary' },
   OTP_VERIFIED: { label: 'OTP Verified', color: 'primary' },
   IN_PROGRESS: { label: 'Work In Progress', color: 'primary' },
-  COMPLETED: { label: 'Completed — Settle Payment', color: 'success' },
-  CLOSED: { label: 'Closed', color: 'success' },
+  COMPLETED: { label: 'Work Done — Payment Pending', color: 'warning' },
+  CLOSED: { label: 'Service Done', color: 'success' },
   CANCELLED: { label: 'Cancelled', color: 'danger' },
 };
 
@@ -58,6 +59,7 @@ const ACTIVE_STATUSES = [
   'ARRIVED',
   'OTP_VERIFIED',
   'IN_PROGRESS',
+  'COMPLETED',
 ];
 
 function defaultConvertLocal() {
@@ -157,18 +159,21 @@ const BookingHistory = () => {
   ];
 
   const filtered = bookings.filter((b) => {
+    const isPaidDone = b.status === 'CLOSED' || ['PAID', 'CASH_COLLECTED'].includes(b.paymentStatus);
     if (activeTab === 'all') return true;
-    if (activeTab === 'active') return ACTIVE_STATUSES.includes(b.status);
-    if (activeTab === 'completed') return ['COMPLETED', 'CLOSED'].includes(b.status);
+    if (activeTab === 'active') return ACTIVE_STATUSES.includes(b.status) && !isPaidDone;
+    if (activeTab === 'completed') return isPaidDone;
     return ['CANCELLED', 'NO_WORKER_FOUND', 'WORKER_REJECTED'].includes(b.status);
   });
 
   return (
     <div className="page-content" style={{ paddingBottom: '80px' }}>
       {toast && (
-        <div className="sc-toast success">
-          <HiOutlineCheckCircle style={{ fontSize: '1.2rem' }} />
-          <span>{toast}</span>
+        <div className="tc" style={{ top: '24px' }}>
+          <div className="gl ts show" role="status">
+            <span className="dt ok" />
+            <span>{toast}</span>
+          </div>
         </div>
       )}
 
@@ -176,37 +181,44 @@ const BookingHistory = () => {
         <div>
           <h1 className="page-title">{t('customer.myBookings')}</h1>
           <p className="page-subtitle">
-            {bookings.length} total bookings · Live real-time status & Demo payments
+            {bookings.length} total bookings · Live real-time status &amp; Demo payments
           </p>
         </div>
-        <Link to="/customer/book" className="btn btn-primary btn-sm">
+        <Link to="/customer/book" className="pb sz-s" style={{ textDecoration: 'none' }}>
           + New Booking
         </Link>
       </div>
 
-      <div className="tabs-bar">
-        {tabs.map((tab) => {
-          const count = bookings.filter((b) => {
-            if (tab.key === 'all') return true;
-            if (tab.key === 'active') return ACTIVE_STATUSES.includes(b.status);
-            if (tab.key === 'completed') return ['COMPLETED', 'CLOSED'].includes(b.status);
-            return ['CANCELLED', 'NO_WORKER_FOUND', 'WORKER_REJECTED'].includes(b.status);
-          }).length;
-          return (
-            <button
-              key={tab.key}
-              className={`tab-btn ${activeTab === tab.key ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab(tab.key);
-                setCurrentPage(1);
-                setExpandedId(null);
-              }}
-            >
-              {tab.label}
-              <span className="tab-count">{count}</span>
-            </button>
-          );
-        })}
+      <div style={{ overflowX: 'auto', marginBottom: '18px', paddingBottom: '2px' }}>
+        <div className="seg sk" role="tablist" aria-label="Booking filter tabs" style={{ width: 'max-content', minWidth: '100%' }}>
+          {tabs.map((tab) => {
+            const count = bookings.filter((b) => {
+              const isPaidDone = b.status === 'CLOSED' || ['PAID', 'CASH_COLLECTED'].includes(b.paymentStatus);
+              if (tab.key === 'all') return true;
+              if (tab.key === 'active') return ACTIVE_STATUSES.includes(b.status) && !isPaidDone;
+              if (tab.key === 'completed') return isPaidDone;
+              return ['CANCELLED', 'NO_WORKER_FOUND', 'WORKER_REJECTED'].includes(b.status);
+            }).length;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                className={activeTab === tab.key ? 'active' : ''}
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  setCurrentPage(1);
+                  setExpandedId(null);
+                }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}
+              >
+                <span>{tab.label}</span>
+                <span style={{ opacity: 0.78, fontSize: '0.78em' }}>({count})</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {isLoading && <div className="empty-state"><p>Loading bookings...</p></div>}
@@ -215,12 +227,16 @@ const BookingHistory = () => {
       <div className="bookings-list">
         {!isLoading &&
           filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((b) => {
-            const cfg = STATUS_BADGE[b.status] || { label: b.status, color: 'warning' };
+            const isPaidDone = b.status === 'CLOSED' || ['PAID', 'CASH_COLLECTED'].includes(b.paymentStatus);
+            const cfg =
+              b.status === 'COMPLETED' && isPaidDone
+                ? { label: 'Service Done', color: 'success' }
+                : STATUS_BADGE[b.status] || { label: b.status, color: 'warning' };
             const isExpanded = expandedId === b.id;
             const pendingQuote = (b.quotations || []).find((q) => q.status === 'PENDING');
             const isAdvanceDeposit = b.bookingMode === 'ADVANCE' && b.status === 'AWAITING_PAYMENT';
             const canSettleFinal =
-              ['COMPLETED', 'CLOSED'].includes(b.status) && b.paymentStatus !== 'PAID' && b.paymentStatus !== 'CASH_PENDING';
+              ['COMPLETED', 'CLOSED'].includes(b.status) && !isPaidDone && b.paymentStatus !== 'CASH_PENDING';
             const defaultMethod = isAdvanceDeposit ? 'ONLINE_DEMO' : payMethods[b.id] || 'ONLINE_DEMO';
             const outcome = payOutcomes[b.id] || 'SUCCESS';
             const remainingDue = isAdvanceDeposit
@@ -249,7 +265,7 @@ const BookingHistory = () => {
                     </div>
                   </div>
                   <div className="booking-card-right">
-                    <span className={`badge badge-${cfg.color}`}>{cfg.label}</span>
+                    <StatusPill status={b.status === 'COMPLETED' && !isPaidDone ? 'AWAITING_PAYMENT' : b.status} label={cfg.label} />
                     <span className="booking-amount">₹{b.totalAmount}</span>
                     <HiOutlineEye className="expand-icon" />
                   </div>
@@ -348,18 +364,18 @@ const BookingHistory = () => {
 
                     {/* OTP Verification Card (only when ARRIVED) */}
                     {b.status === 'ARRIVED' && b.otpRecord?.otp && (
-                      <div style={{ padding: '16px', borderRadius: '14px', background: '#eff6ff', border: '1px solid #93c5fd', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                      <div className="gl gl-static al inf" style={{ padding: '16px', borderRadius: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                         <div>
-                          <div style={{ fontWeight: 800, color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <div style={{ fontWeight: 800, color: 'var(--navy, #0B1E4F)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <HiOutlineKey /> Share Start-of-Service OTP with Specialist
                           </div>
-                          <div style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '0.35rem', color: '#1d4ed8', marginTop: '4px' }}>
+                          <div style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '0.35rem', color: 'var(--primary, #1646D6)', marginTop: '4px' }}>
                             {b.otpRecord.otp}
                           </div>
                         </div>
                         <button
                           type="button"
-                          className="btn btn-outline btn-sm"
+                          className="sb gl sm sz-s"
                           disabled={busyId === b.id}
                           onClick={() => runAction(b.id, () => regenerateBookingOtp(b.id), 'Generated fresh Service OTP.')}
                         >
@@ -370,8 +386,8 @@ const BookingHistory = () => {
 
                     {/* Pending Extra-Work Quotation Approval */}
                     {pendingQuote && (
-                      <div style={{ padding: '16px', borderRadius: '14px', background: '#fefce8', border: '1px solid #fde047' }}>
-                        <strong style={{ color: '#854d0e' }}>
+                      <div className="gl gl-static al wn" style={{ padding: '16px', borderRadius: '18px', display: 'block' }}>
+                        <strong style={{ color: '#9A5B13' }}>
                           Extra-Work Quotation v{pendingQuote.version} Pending Your Approval (+₹{pendingQuote.extraAmount})
                         </strong>
                         <p style={{ margin: '6px 0', fontSize: '0.85rem' }}>Reason: {pendingQuote.reason}</p>
@@ -382,10 +398,10 @@ const BookingHistory = () => {
                             </li>
                           ))}
                         </ul>
-                        <div style={{ display: 'flex', gap: '10px' }}>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
-                            className="btn btn-primary btn-sm"
+                            className="pb gn sz-s"
                             disabled={busyId === b.id}
                             onClick={() =>
                               runAction(
@@ -399,7 +415,7 @@ const BookingHistory = () => {
                           </button>
                           <button
                             type="button"
-                            className="btn btn-outline btn-sm"
+                            className="pb rd sz-s"
                             disabled={busyId === b.id}
                             onClick={() =>
                               runAction(
@@ -417,8 +433,8 @@ const BookingHistory = () => {
 
                     {/* NO_WORKER_FOUND fallback -> Convert explicitly to ADVANCE */}
                     {b.status === 'NO_WORKER_FOUND' && (
-                      <div style={{ padding: '14px', borderRadius: '12px', background: '#fff7ed', border: '1px solid #fed7aa' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#c2410c' }}>
+                      <div className="gl gl-static al er" style={{ padding: '14px', borderRadius: '18px', display: 'block' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#991B1B' }}>
                           <HiOutlineExclamationTriangle /> No FAST Specialist Accepted Within Deadline
                         </div>
                         <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -431,7 +447,7 @@ const BookingHistory = () => {
                           />
                           <button
                             type="button"
-                            className="btn btn-primary btn-sm"
+                            className="pb sz-s"
                             disabled={busyId === b.id}
                             onClick={() =>
                               runAction(
@@ -453,8 +469,8 @@ const BookingHistory = () => {
 
                     {/* Demo Payment Checkout (ADVANCE deposit OR Final Settlement) */}
                     {(isAdvanceDeposit || canSettleFinal) && (
-                      <div style={{ padding: '16px', borderRadius: '14px', background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
-                        <strong style={{ color: '#5b21b6' }}>
+                      <div className="gl gl-static al vi" style={{ padding: '16px', borderRadius: '18px', display: 'block' }}>
+                        <strong style={{ color: '#4C1D95' }}>
                           {isAdvanceDeposit
                             ? `Worker Accepted! Pay Demo ADVANCE Deposit (₹${remainingDue}) to Confirm`
                             : `Service Completed — Demo Settlement Due: ₹${remainingDue}`}
@@ -482,7 +498,7 @@ const BookingHistory = () => {
                           </select>
                           <button
                             type="button"
-                            className="btn btn-primary btn-sm"
+                            className="pb sz-s"
                             disabled={busyId === b.id}
                             onClick={() =>
                               runAction(
@@ -518,10 +534,10 @@ const BookingHistory = () => {
                       </div>
                     )}
 
-                    {/* Review form after completion */}
-                    {['COMPLETED', 'CLOSED'].includes(b.status) && !b.review && b.assignedWorkerId && (
+                    {/* Review form ONLY after payment done (Service Done) */}
+                    {isPaidDone && !b.review && b.assignedWorkerId && (
                       <div style={{ padding: '14px', borderRadius: '12px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-                        <strong style={{ color: '#166534' }}>Rate Your Specialist</strong>
+                        <strong style={{ color: '#166534' }}>Rate Your Specialist (Optional)</strong>
                         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '8px', alignItems: 'center' }}>
                           <select
                             className="input-field"
@@ -576,24 +592,24 @@ const BookingHistory = () => {
                     {/* Cancel & Support Complaint Row */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {['SEARCHING', 'PENDING_WORKER_ACCEPTANCE', 'AWAITING_PAYMENT', 'CONFIRMED', 'ASSIGNED', 'ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'OTP_VERIFIED', 'IN_PROGRESS'].includes(b.status) && (
-                          <Link to={`/customer/live-tracking/${b.id}`} className="btn btn-sm btn-primary">
-                            Track Live
+                        {(['SEARCHING', 'PENDING_WORKER_ACCEPTANCE', 'AWAITING_PAYMENT', 'CONFIRMED', 'ASSIGNED', 'ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'OTP_VERIFIED', 'IN_PROGRESS'].includes(b.status) ||
+                          (b.status === 'COMPLETED' && !isPaidDone)) && (
+                          <Link to={`/customer/live-tracking/${b.id}`} className="pb sz-s" style={{ textDecoration: 'none' }}>
+                            {b.status === 'COMPLETED' ? 'Complete Payment' : 'Track Live'}
                           </Link>
                         )}
-                        {['COMPLETED', 'CLOSED'].includes(b.status) && (
-                          <Link to={`/customer/review/${b.id}`} className="btn btn-sm btn-outline">
-                            See Details & Tax Invoice
+                        {isPaidDone && (
+                          <Link to={`/customer/review/${b.id}`} className="sb gl sm sz-s" style={{ textDecoration: 'none' }}>
+                            Rate (Optional) &amp; Tax Invoice
                           </Link>
                         )}
                       </div>
                       {['SEARCHING', 'PENDING_WORKER_ACCEPTANCE', 'AWAITING_PAYMENT', 'CONFIRMED', 'ASSIGNED', 'ACCEPTED', 'EN_ROUTE', 'ARRIVED'].includes(b.status) && (
                         <button
                           type="button"
-                          className="btn btn-sm btn-outline"
+                          className="pb rd sz-s"
                           disabled={busyId === b.id}
                           onClick={() => runAction(b.id, () => cancelCustomerBooking(b.id), 'Booking cancelled cleanly.')}
-                          style={{ color: 'var(--danger)', borderColor: 'var(--status-danger-soft)' }}
                         >
                           {busyId === b.id ? 'Updating...' : 'Cancel Booking'}
                         </button>
@@ -609,7 +625,7 @@ const BookingHistory = () => {
                         />
                         <button
                           type="button"
-                          className="btn btn-outline btn-sm"
+                          className="sb gl sm sz-s"
                           disabled={busyId === b.id || !(complaintDrafts[b.id] || '').trim()}
                           onClick={() =>
                             runAction(

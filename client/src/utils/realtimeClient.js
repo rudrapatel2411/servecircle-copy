@@ -83,7 +83,7 @@ export async function playAlertSound(priority = 'NORMAL') {
       audioCtx = new Ctx();
     }
     if (audioCtx.state === 'suspended') {
-      await audioCtx.resume().catch(() => { });
+      await audioCtx.resume().catch(() => {});
     }
     if (audioCtx.state !== 'running') {
       audioUnlocked = false;
@@ -197,8 +197,6 @@ const KNOWN_EVENTS = [
   'booking:advance_request',
   'booking:emergency_request',
   'booking:emergency_assigned',
-  'booking:junior_assigned',
-  'booking:junior_acknowledged',
   'booking:request_removed',
   'booking:matching_stage',
   'booking:status_updated',
@@ -207,8 +205,6 @@ const KNOWN_EVENTS = [
   'booking:quote_decided',
   'booking:payment_updated',
   'booking:worker_location',
-  'worker:promoted_senior',
-  'worker:junior_review_hold',
   'notification:new',
 ];
 
@@ -226,7 +222,10 @@ export function connectRealtime() {
   disconnectRealtime();
 
   connectedToken = session.token;
-  socketInstance = io('/', {
+  const socketUrl = (import.meta.env?.VITE_SOCKET_URL || import.meta.env?.VITE_API_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  socketInstance = io(socketUrl || '/', {
     path: '/socket.io',
     auth: { token: session.token },
     transports: ['websocket', 'polling'],

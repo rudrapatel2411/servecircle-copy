@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   HiOutlineArrowRight,
+  HiOutlineCamera,
   HiOutlineMagnifyingGlass,
   HiOutlineMicrophone,
   HiOutlineShieldCheck,
+  HiOutlineSparkles,
   HiOutlineUserGroup,
   HiOutlineVideoCamera,
   HiOutlineXMark,
@@ -21,28 +23,27 @@ import '../Dashboard.css';
 import './CustomerPages.css';
 
 const CATEGORY_IMAGES = {
-  'home-repairs': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=360&q=75',
-  'vehicle-services': 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=360&q=75',
-  cleaning: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=360&q=75',
-  'home-it': 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=360&q=75',
-  'care-family': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=360&q=75',
-  'utility-daily': 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=360&q=75',
-  'learning-support': 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=360&q=75',
-  'property-services': 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=360&q=75',
-  'festive-seasonal': 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=360&q=75',
-  'furniture-decor': 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=360&q=75',
-  'garden-outdoor': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=360&q=75',
-  relocation: 'https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=360&q=75',
-  'health-wellness': 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=360&q=75',
-  'kids-elderly': 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=360&q=75',
+  'home-repairs': '/ac-repair-uploaded.png',
+  'vehicle-services': '/car-wash-uploaded.png',
+  cleaning: '/sofa-cleaning-uploaded.jpg',
+  'home-it': '/wifi-setup-uploaded.jpg',
+  'care-family': '/elder-care-uploaded.jpg',
+  'utility-daily': '/ironing-help-uploaded.jpg',
+  'learning-support': '/home-tuition-uploaded.jpg',
+  'property-services': '/tenant-ready-uploaded.jpg',
+  'festive-seasonal': '/diwali-prep-uploaded.png',
+  'furniture-decor': '/furniture-assembly-uploaded.jpg',
+  'garden-outdoor': '/garden-design-uploaded.jpg',
+  relocation: '/packers-helper-uploaded.jpg',
+  'health-wellness': '/yoga-instructor-uploaded.jpg',
+  'kids-elderly': '/elder-care-uploaded.jpg',
   'pet-services': 'https://images.unsplash.com/photo-1541599540903-216a46ca1dc0?auto=format&fit=crop&w=360&q=75',
-  'food-kitchen': 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=360&q=75',
-  'travel-commute': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=360&q=75',
-  'society-management': 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=360&q=75',
+  'food-kitchen': '/cook-for-day-uploaded.jpg',
+  'travel-commute': '/driver-demand-uploaded.jpg',
+  'society-management': '/key-management-uploaded.jpg',
 };
 
-const DEFAULT_SVC_IMAGE =
-  'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=360&q=75';
+const DEFAULT_SVC_IMAGE = '/ac-repair-uploaded.png';
 
 const bundlesData = [
   {
@@ -159,97 +160,58 @@ const BrowseServices = () => {
         padding: '8px 4px 32px',
       }}
     >
-      {/* ===== NORMAL SMART SERVICE SEARCH BAR ===== */}
-      <div style={{ position: 'relative', marginBottom: '26px' }}>
-        <div
-          className="sunken"
-          style={{
-            padding: '8px 16px',
-            borderRadius: '999px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <span style={{ fontSize: '1.2rem', color: 'var(--blue)', display: 'flex', alignItems: 'center' }}>
-            <HiOutlineMagnifyingGlass />
-          </span>
+      {/* ===== GLASS TEMPLATE SEARCH BAR (.fw.sk) ===== */}
+      <div style={{ position: 'relative', marginBottom: '26px', zIndex: isSearchFocused ? 870 : 1 }}>
+        <div className="fw sk" style={{ borderRadius: '9999px', paddingRight: '8px', height: '54px' }}>
+          <HiOutlineMagnifyingGlass className="ti" style={{ color: 'var(--primary, #1646D6)', fontSize: '1.15rem' }} />
           <input
             type="text"
-            placeholder={t(
-              'browseServices.searchPlaceholder',
-              'Search any service (e.g. AC repair, plumber, safai, pankha, locksmith)...'
-            )}
+            className="fld"
+            placeholder="Search services (AC, plumber, cleaning...)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-            style={{
-              flex: 1,
-              border: 'none',
-              background: 'transparent',
-              fontSize: '0.94rem',
-              outline: 'none',
-              color: 'var(--ink)',
-              minWidth: 0,
-            }}
           />
           {hasQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="glass-sm"
-              style={{
-                width: '34px',
-                height: '34px',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--ink2)',
-                border: 'none',
-                cursor: 'pointer',
-              }}
+              className="xb"
               aria-label="Clear search"
             >
-              <HiOutlineXMark size={16} />
+              <HiOutlineXMark size={15} />
             </button>
           )}
           <button
             type="button"
             onClick={handleVoiceSearch}
-            className="glass-sm"
+            className="nt gl sm"
             style={{
               width: '38px',
               height: '38px',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.1rem',
-              color: isListening ? '#B64D47' : 'var(--blue)',
+              color: isListening ? '#E0352B' : 'var(--primary, #1646D6)',
               flexShrink: 0,
             }}
             title={t('browseServices.speakToSearchTitle', 'Search by speaking')}
+            aria-label={t('browseServices.speakToSearchTitle', 'Search by speaking')}
           >
-            <HiOutlineMicrophone />
+            <HiOutlineMicrophone size={17} />
           </button>
         </div>
 
         {/* Popular Search Suggestions */}
         {isSearchFocused && !hasQuery && (
           <div
+            className="gl gl-static sc-search-popover"
             style={{
               position: 'absolute',
               top: 'calc(100% + 10px)',
               left: 0,
               right: 0,
               padding: '18px 20px',
-              zIndex: 100,
-              borderRadius: '20px',
-              background: '#FFFFFF',
-              border: '1px solid rgba(22, 70, 214, 0.14)',
-              boxShadow: '0 18px 42px rgba(11, 30, 79, 0.15)',
+              zIndex: 880,
+              borderRadius: '24px',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
@@ -257,7 +219,7 @@ const BrowseServices = () => {
                 style={{
                   margin: 0,
                   fontSize: '0.94rem',
-                  color: 'var(--ink)',
+                  color: 'var(--navy, #0B1E4F)',
                   fontWeight: 700,
                   fontFamily: 'Outfit, sans-serif',
                   display: 'flex',
@@ -274,20 +236,11 @@ const BrowseServices = () => {
                 <button
                   key={text}
                   type="button"
+                  className="chip gl sm"
                   onMouseDown={(e) => {
                     e.preventDefault();
                     setSearchQuery(text);
                     setIsSearchFocused(false);
-                  }}
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: '999px',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: 'rgba(22, 70, 214, 0.06)',
-                    border: '1px solid rgba(22, 70, 214, 0.14)',
-                    color: 'var(--ink)',
                   }}
                 >
                   {text}
@@ -298,16 +251,63 @@ const BrowseServices = () => {
         )}
       </div>
 
+      {/* Quick 1-Tap Popular Tags Strip (horizontal scroll on phone, clean wrap on desktop) */}
+      {!hasQuery && (
+        <div className="sc-chip-scroll" style={{ marginTop: '-12px', marginBottom: '22px' }}>
+          <button
+            type="button"
+            className="chip gl sm"
+            onClick={() => window.dispatchEvent(new CustomEvent('servecircle:open-ai-chat', { detail: { openPhoto: false } }))}
+            style={{
+              background: 'linear-gradient(135deg, rgba(76, 134, 255, 0.14), rgba(22, 70, 214, 0.10))',
+              borderColor: 'rgba(22, 70, 214, 0.28)',
+              color: 'var(--primary, #1646D6)',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <HiOutlineSparkles size={14} /> Ask AI
+          </button>
+          <button
+            type="button"
+            className="chip gl sm"
+            onClick={() => window.dispatchEvent(new CustomEvent('servecircle:open-ai-chat', { detail: { openPhoto: true } }))}
+            style={{
+              borderColor: 'rgba(22, 70, 214, 0.22)',
+              color: 'var(--navy, #0B1E4F)',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <HiOutlineCamera size={14} /> Scan Problem Photo
+          </button>
+          {SUGGESTION_CHIPS.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className="chip gl sm"
+              onClick={() => setSearchQuery(text)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* ===== LIVE SERVICE SEARCH RESULTS (SERVICES ONLY, NO CATEGORIES) ===== */}
       {hasQuery && (
         <div style={{ marginBottom: '32px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-            <h3 style={{ fontSize: '1.15rem', color: 'var(--ink)', fontWeight: 800, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+            <h3 style={{ fontSize: '1.15rem', color: 'var(--navy, #0B1E4F)', fontWeight: 800, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
               Matching Services ({matchedServices.length})
             </h3>
             <button
               type="button"
-              className="btn btn-outline btn-sm"
+              className="sb gl sm sz-s"
               onClick={() => setSearchQuery('')}
             >
               Clear Search
@@ -326,13 +326,13 @@ const BrowseServices = () => {
                   <Link
                     key={svc.id || svc.slug}
                     to={`/customer/services/${catSlug}/${svc.slug}`}
-                    className="express-card glass is-clickable"
+                    className="express-card gl"
                     style={{
                       textDecoration: 'none',
                       display: 'flex',
                       flexDirection: 'column',
                       overflow: 'hidden',
-                      borderRadius: '22px',
+                      borderRadius: '24px',
                       minWidth: 0,
                     }}
                   >
@@ -387,7 +387,7 @@ const BrowseServices = () => {
                   <button
                     key={chip}
                     type="button"
-                    className="btn btn-outline btn-sm"
+                    className="chip gl sm"
                     onClick={() => setSearchQuery(chip)}
                   >
                     {chip}
@@ -399,42 +399,42 @@ const BrowseServices = () => {
         </div>
       )}
 
-      {/* ===== CUSTOM DIAGNOSTIC & SMART FEATURES ===== */}
-      <div className="sc-smart-features-section" style={{ marginBottom: '36px' }}>
+      {/* ===== QUICK TOOLS ===== */}
+      <div className="sc-smart-features-section" style={{ marginBottom: '26px' }}>
         <h3
           style={{
-            fontSize: '1.2rem',
+            fontSize: '1.1rem',
             color: 'var(--ink)',
             fontWeight: 700,
             fontFamily: 'Outfit, sans-serif',
-            marginBottom: '16px',
+            marginBottom: '12px',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
           }}
         >
-          {t('browseServices.smartFeatures', 'Custom Diagnostic & Smart Features')}
+          Quick Tools
         </h3>
         <div
           className="sc-smart-features-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
-            gap: '16px',
+            gap: '14px',
           }}
         >
           <Link
             to="/customer/my-home"
             className="glass is-clickable sc-smart-feature-card"
-            style={{ padding: '20px', display: 'flex', gap: '14px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '24px' }}
+            style={{ padding: '18px', display: 'flex', gap: '12px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '22px' }}
           >
             <IconTile icon={HiOutlineShieldCheck} tone="teal" />
             <div>
-              <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                {t('customer.myHome', 'My HomeFixr Cockpit')}
+              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+                My Home
               </h4>
-              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '6px 0 0 0', lineHeight: 1.45 }}>
-                {t('browseServices.myHomeDesc', 'Track your Home Health score, maintenance timelines, and register warranties.')}
+              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '5px 0 0 0', lineHeight: 1.4 }}>
+                Appliances, maintenance &amp; warranties.
               </p>
             </div>
           </Link>
@@ -442,15 +442,15 @@ const BrowseServices = () => {
           <Link
             to="/customer/video-consultation"
             className="glass is-clickable sc-smart-feature-card"
-            style={{ padding: '20px', display: 'flex', gap: '14px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '24px' }}
+            style={{ padding: '18px', display: 'flex', gap: '12px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '22px' }}
           >
             <IconTile icon={HiOutlineVideoCamera} tone="violet" />
             <div>
-              <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                {t('customer.videoConsultation', 'Video Pre-Inspection')}
+              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+                Video Help
               </h4>
-              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '6px 0 0 0', lineHeight: 1.45 }}>
-                {t('browseServices.videoConsultationDesc', 'Book ₹149 virtual video calls with expert inspectors to pre-diagnose major work.')}
+              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '5px 0 0 0', lineHeight: 1.4 }}>
+                Quick expert video call from ₹149.
               </p>
             </div>
           </Link>
@@ -458,15 +458,15 @@ const BrowseServices = () => {
           <Link
             to="/customer/group-booking"
             className="glass is-clickable sc-smart-feature-card"
-            style={{ padding: '20px', display: 'flex', gap: '14px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '24px' }}
+            style={{ padding: '18px', display: 'flex', gap: '12px', alignItems: 'flex-start', textDecoration: 'none', borderRadius: '22px' }}
           >
             <IconTile icon={HiOutlineUserGroup} tone="ok" />
             <div>
-              <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                {t('customer.groupBooking', 'Society Group Savings')}
+              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+                Group Booking
               </h4>
-              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '6px 0 0 0', lineHeight: 1.45 }}>
-                {t('browseServices.groupBookingDesc', 'Coordinate with neighborhood societies to book together and save up to 20%.')}
+              <p className="sc-smart-feature-desc" style={{ fontSize: '0.8rem', color: 'var(--ink2)', margin: '5px 0 0 0', lineHeight: 1.4 }}>
+                Book with society neighbors &amp; save 20%.
               </p>
             </div>
           </Link>
@@ -474,18 +474,19 @@ const BrowseServices = () => {
       </div>
 
       {/* ===== SUPER SAVER COMBO BUNDLES ===== */}
-      <div style={{ marginBottom: '36px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
-          <h3 style={{ fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 700, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-            Super Saver Combo Bundles
+      <div style={{ marginBottom: '28px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+          <h3 style={{ fontSize: '1.1rem', color: 'var(--ink)', fontWeight: 700, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+            Combo Bundles
           </h3>
-          <span style={{ fontSize: '0.82rem', color: 'var(--blue)', fontWeight: 600 }}>Flat discounts applied</span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--blue)', fontWeight: 600 }}>Bundle savings</span>
         </div>
         <div
+          className="sc-combo-bundles-grid sc-mobile-hscroll"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
-            gap: '16px',
+            gap: '14px',
           }}
         >
           {bundlesData.map((b) => (
@@ -493,50 +494,41 @@ const BrowseServices = () => {
               key={b.id}
               clickable={true}
               style={{
-                padding: '22px',
+                padding: '18px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                borderRadius: '24px',
+                borderRadius: '22px',
               }}
             >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                   <StatusPill status="in progress">{b.badge}</StatusPill>
                   <StatusPill status="completed">{b.savings}</StatusPill>
                 </div>
-                <h4 style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: '4px 0' }}>
+                <h4 style={{ fontSize: '1.02rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif', margin: '2px 0 6px' }}>
                   {b.title}
                 </h4>
-                <p style={{ fontSize: '0.83rem', color: 'var(--ink2)', margin: '6px 0 0 0', lineHeight: 1.45 }}>
-                  {b.description}
-                </p>
-
-                <div style={{ marginTop: '14px', borderTop: '1px solid rgba(22, 70, 214, 0.08)', paddingTop: '12px' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Combo Includes:
-                  </span>
-                  <ul style={{ listStyle: 'none', margin: '8px 0 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {b.servicesList.map((s, i) => (
-                      <li key={i} style={{ fontSize: '0.82rem', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ color: 'var(--blue)' }}>•</span> {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <ul style={{ listStyle: 'none', margin: '6px 0 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  {b.servicesList.map((s, i) => (
+                    <li key={i} style={{ fontSize: '0.8rem', color: 'var(--ink2)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <span style={{ color: 'var(--blue)' }}>•</span> {s}
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '18px', borderTop: '1px solid rgba(22, 70, 214, 0.08)', paddingTop: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', borderTop: '1px solid rgba(22, 70, 214, 0.08)', paddingTop: '12px' }}>
                 <div>
-                  <span style={{ fontSize: '0.8rem', textDecoration: 'line-through', color: 'var(--ink3)' }}>₹{b.originalPrice}</span>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif' }}>₹{b.price}</div>
+                  <span style={{ fontSize: '0.78rem', textDecoration: 'line-through', color: 'var(--ink3)' }}>₹{b.originalPrice}</span>
+                  <div style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--ink)', fontFamily: 'Outfit, sans-serif' }}>₹{b.price}</div>
                 </div>
                 <Link
                   to={`/customer/book?service=${encodeURIComponent(b.title)}&category=home-repairs&price=${b.price}`}
-                  className="btn-primary"
-                  style={{ textDecoration: 'none', padding: '10px 20px', fontSize: '0.86rem' }}
+                  className="pb sz-s"
+                  style={{ textDecoration: 'none' }}
                 >
-                  Book Combo Bundle
+                  Book Combo
                 </Link>
               </div>
             </GlassCard>

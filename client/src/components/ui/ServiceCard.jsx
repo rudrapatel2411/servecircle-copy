@@ -19,7 +19,7 @@ export function ServiceCard({
   return (
     <Link
       to={to}
-      className="glass is-clickable sc-service-card"
+      className="gl glass is-clickable sc-service-card"
       style={style}
     >
       <div className="sc-service-card-media">
@@ -30,21 +30,22 @@ export function ServiceCard({
         )}
         {rating !== undefined && rating !== null && (
           <span
-            className="pill s-info"
+            className="pl inf pill s-info"
             style={{
               position: 'absolute',
               top: '10px',
               right: '10px',
               backdropFilter: 'blur(12px)',
+              background: 'rgba(255, 255, 255, 0.88)',
               fontSize: '0.72rem',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '3px',
-              padding: '3px 8px',
+              padding: '3px 9px',
             }}
           >
-            <HiOutlineStar size={12} /> {rating}
+            <HiOutlineStar size={12} style={{ fill: '#E5BC72', stroke: '#DE9F3E' }} /> {rating}
           </span>
         )}
         {badge}
@@ -57,13 +58,13 @@ export function ServiceCard({
           {jobsDone !== undefined && jobsDone !== null && (
             <div className="sc-service-card-meta">
               <span
-                className="pill s-teal"
+                className="pl tl pill s-teal"
                 style={{
                   fontSize: '0.7rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
-                  padding: '3px 8px',
+                  padding: '3px 9px',
                 }}
               >
                 <HiOutlineClock size={11} /> {jobsDone}+ jobs done
@@ -78,7 +79,7 @@ export function ServiceCard({
           ) : (
             <span className="sc-service-card-price">₹{price}</span>
           )}
-          <span className="btn-primary sc-service-card-cta">{ctaLabel}</span>
+          <span className="pb sz-s btn-primary sc-service-card-cta">{ctaLabel}</span>
         </div>
       </div>
     </Link>

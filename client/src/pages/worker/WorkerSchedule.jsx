@@ -467,19 +467,18 @@ const WorkerSchedule = () => {
  <div className="schedule-planner-card">
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
  <div>
- <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
- Weekly Working Days & Shifts
+ <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>
+ Weekly Working Days &amp; Shifts
  </h3>
- <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '4px 0 0 0' }}>
+ <p style={{ fontSize: '0.85rem', color: 'var(--sub)', margin: '4px 0 0 0' }}>
  Select the days and daily hours you are available for customer visits.
  </p>
  </div>
  <button
  type="button"
- className="btn btn-primary"
+ className="pb sz-s"
  disabled={savingSchedule}
  onClick={() => saveSchedule()}
- style={{ fontSize: '0.85rem', padding: '8px 18px' }}
  >
  {savingSchedule ? 'Saving...' : 'Save Shift Settings'}
  </button>
@@ -504,43 +503,41 @@ const WorkerSchedule = () => {
  </div>
 
  {/* Shift Timings Selector */}
- <div className="shift-time-inputs" style={{ background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+ <div className="shift-time-inputs sk" style={{ padding: '16px', borderRadius: '16px' }}>
  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
- <HiOutlineClock style={{ color: '#2563eb', fontSize: '1.2rem' }} />
- <strong style={{ fontSize: '0.88rem', color: '#1e293b' }}>Daily Shift Hours:</strong>
+ <HiOutlineClock style={{ color: 'var(--blue)', fontSize: '1.2rem' }} />
+ <strong style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>Daily Shift Hours:</strong>
  </div>
  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
- <label style={{ fontSize: '0.82rem', color: '#64748b' }}>Start:</label>
+ <label style={{ fontSize: '0.82rem', color: 'var(--sub)' }}>Start:</label>
  <input
  type="time"
  value={shiftStart}
  onChange={(e) => setShiftStart(e.target.value)}
- style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
+ style={{ padding: '6px 12px', borderRadius: '10px', border: '1px solid var(--gb2)', fontWeight: 700 }}
  />
  </div>
  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
- <label style={{ fontSize: '0.82rem', color: '#64748b' }}>End:</label>
+ <label style={{ fontSize: '0.82rem', color: 'var(--sub)' }}>End:</label>
  <input
  type="time"
  value={shiftEnd}
  onChange={(e) => setShiftEnd(e.target.value)}
- style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
+ style={{ padding: '6px 12px', borderRadius: '10px', border: '1px solid var(--gb2)', fontWeight: 700 }}
  />
  </div>
  <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto', flexWrap: 'wrap' }}>
  <button
  type="button"
- className="btn btn-outline"
+ className="sb gl sm sz-s"
  onClick={() => { setShiftStart('09:00'); setShiftEnd('19:00'); }}
- style={{ padding: '4px 10px', fontSize: '0.75rem' }}
  >
  Standard (9 AM - 7 PM)
  </button>
  <button
  type="button"
- className="btn btn-outline"
+ className="sb gl sm sz-s"
  onClick={() => { setShiftStart('08:00'); setShiftEnd('14:00'); }}
- style={{ padding: '4px 10px', fontSize: '0.75rem' }}
  >
  Morning (8 AM - 2 PM)
  </button>
@@ -550,42 +547,46 @@ const WorkerSchedule = () => {
 
  {/* ===== FEATURE 11: LEAVE / CHHUTTI PLANNER ===== */}
  <div className="schedule-planner-card">
- <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0' }}>
+ <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 4px 0' }}>
  Mark Leave / Chhutti 
  </h3>
- <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 16px 0' }}>
+ <p style={{ fontSize: '0.85rem', color: 'var(--sub)', margin: '0 0 16px 0' }}>
  Schedule personal days off in advance. ServeCircle will pause automatic dispatch for you on your leave days.
  </p>
 
  <form onSubmit={handleAddLeave} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '16px' }}>
  <div style={{ flex: '1 1 200px' }}>
- <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+ <label className="lb">
  Select Leave Date:
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="date"
  min={new Date().toISOString().split('T')[0]}
  value={newLeaveDate}
  onChange={(e) => setNewLeaveDate(e.target.value)}
- style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
  required
  />
  </div>
+ </div>
  <div style={{ flex: '1.5 1 240px' }}>
- <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+ <label className="lb">
  Reason for Leave:
  </label>
+ <div className="fw sk">
  <select
+ className="fld"
  value={newLeaveReason}
  onChange={(e) => setNewLeaveReason(e.target.value)}
- style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem', background: 'white' }}
  >
  {LEAVE_REASONS.map((r) => (
  <option key={r.value} value={r.value}>{r.label}</option>
  ))}
  </select>
  </div>
- <button type="submit" className="btn btn-primary" style={{ padding: '10px 18px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+ </div>
+ <button type="submit" className="pb sz-s">
  <HiOutlinePlusCircle /> Add Leave Day
  </button>
  </form>
@@ -595,16 +596,16 @@ const WorkerSchedule = () => {
  {leaves.map((leave) => (
  <div key={leave.id} className="leave-item-row">
  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
- <HiOutlineCalendarDays style={{ fontSize: '1.2rem', color: '#dc2626' }} />
+ <HiOutlineCalendarDays style={{ fontSize: '1.2rem', color: 'var(--er)' }} />
  <div>
- <strong style={{ fontSize: '0.9rem', color: '#991b1b' }}>{formatDate(leave.date)}</strong>
- <span style={{ fontSize: '0.78rem', color: '#7f1d1d', marginLeft: '12px' }}>({leave.reason})</span>
+ <strong style={{ fontSize: '0.9rem', color: 'var(--er)' }}>{formatDate(leave.date)}</strong>
+ <span style={{ fontSize: '0.78rem', color: 'var(--sub)', marginLeft: '12px' }}>({leave.reason})</span>
  </div>
  </div>
  <button
  type="button"
  onClick={() => handleRemoveLeave(leave.id)}
- style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem', fontWeight: 700 }}
+ className="pb rd sz-s"
  title="Remove this leave"
  >
  <HiOutlineXMark /> Cancel
@@ -613,7 +614,7 @@ const WorkerSchedule = () => {
  ))}
  </div>
  ) : (
- <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '0.85rem' }}>
+ <div className="sk" style={{ padding: '12px 14px', borderRadius: '14px', color: 'var(--sub)', fontSize: '0.85rem' }}>
  No upcoming leaves scheduled. You are available on all selected working days.
  </div>
  )}
@@ -621,7 +622,7 @@ const WorkerSchedule = () => {
 
  {/* ===== UPCOMING APPOINTMENTS CALENDAR ===== */}
  <div className="schedule-planner-card">
- <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: '0 0 16px 0' }}>
+ <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--ink)', margin: '0 0 16px 0' }}>
  Customer Bookings Calendar 
  </h3>
 

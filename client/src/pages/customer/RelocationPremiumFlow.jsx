@@ -9,6 +9,7 @@ import {
   HiOutlinePhone, HiOutlineInformationCircle, HiOutlineCheck,
   HiOutlineTrash, HiOutlineWrenchScrewdriver, HiOutlineScale
 } from 'react-icons/hi2';
+import { AlertBanner } from '../../components/ui';
 import '../Dashboard.css';
 import './CustomerPages.css';
 
@@ -932,42 +933,32 @@ const RelocationPremiumFlow = () => {
 
           {/* Error Message Alert */}
           {errorMsg && (
-            <div className="animate-fade-in-up" style={{ color: '#ef4444', background: '#fef2f2', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', fontWeight: 700, marginTop: '18px', display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #fecaca' }}>
-              <HiOutlineInformationCircle size={20} />
-              <span>{errorMsg}</span>
+            <div style={{ marginTop: '18px' }}>
+              <AlertBanner tone="er" message={errorMsg} />
             </div>
           )}
 
           {/* Wizard Navigation Footer */}
-          <div style={{ marginTop: '28px', display: 'flex', gap: '12px' }}>
+          <div style={{ marginTop: '26px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             {step > 1 && (
-              <button 
+              <button
+                type="button"
                 onClick={() => {
                   setStep(step - 1);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                style={{
-                  padding: '14px 22px', fontSize: '1rem', fontWeight: 800,
-                  background: 'white', color: 'var(--navy-800)', border: '2px solid var(--gray-200)',
-                  borderRadius: '14px', cursor: 'pointer', transition: 'all 0.2s'
-                }}
+                className="sb gl sm"
               >
                 Previous Step
               </button>
             )}
-            
-            <button 
+
+            <button
+              type="button"
               onClick={handleNext}
               disabled={loading}
-              style={{ 
-                flex: 1, padding: '14px', fontSize: '1.05rem', fontWeight: 800,
-                background: theme.color, color: 'white', border: 'none',
-                borderRadius: '14px', cursor: 'pointer',
-                boxShadow: `0 6px 18px -4px ${theme.color}`,
-                transition: 'transform 0.1s, box-shadow 0.2s',
-                display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px',
-                opacity: loading ? 0.7 : 1
-              }}
+              className="pb"
+              style={{ flex: 1, minWidth: '210px', opacity: loading ? 0.7 : 1 }}
             >
               {loading ? 'Processing...' : step === totalSteps ? `Confirm & Book Now (₹${pricing.grandTotal})` : 'Continue to Schedule & Address →'}
             </button>

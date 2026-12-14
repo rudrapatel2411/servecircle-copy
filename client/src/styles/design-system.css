@@ -1,51 +1,47 @@
 /* ==========================================================================
-   ServeCircle v4.2 Design System Tokens & Core Glass Primitives
-   Unified spacing (4px/8px grid), radii, spring physics, shimmer skeletons
+   ServeCircle Design System Tokens & Core Glass Primitives
+   Unified with ServeCircle Glass UI HTML Template
    ========================================================================== */
+
+@import './glass-template.css';
 
 :root {
   /* Core Canvas & Surfaces */
-  --bg: #eef2f9;
-  --bg-deep: #dfe7f5;
+  --bg: #E3EBFA;
+  --bg-deep: #D5E1F7;
   --surface: #ffffff;
-  --surface-subtle: #f8fafc;
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-hi: rgba(255, 255, 255, 0.94);
-  --glass-sm: rgba(255, 255, 255, 0.64);
-  --glass-bd: rgba(255, 255, 255, 0.92);
-  --glass-line: rgba(15, 23, 42, 0.08);
-  --glass-line-strong: rgba(15, 23, 42, 0.14);
+  --surface-subtle: rgba(255, 255, 255, 0.55);
 
   /* Ink & Hierarchy */
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --ink-3: #64748b;
-  --ink-4: #94a3b8;
+  --ink: #0B1E4F;
+  --ink-2: #4E5F85;
+  --ink-3: #7C8AAB;
+  --ink-4: #9AA7C4;
 
   /* Brand & Accents */
-  --blue: #2563eb;
-  --blue-hover: #1d4ed8;
-  --blue-2: #3b82f6;
-  --blue-soft: rgba(37, 99, 235, 0.10);
-  --indigo: #4f46e5;
-  --mint: #059669;
-  --mint-soft: rgba(5, 150, 105, 0.12);
-  --amber: #d97706;
-  --amber-soft: rgba(217, 119, 6, 0.12);
-  --rose: #e11d48;
-  --rose-soft: rgba(225, 29, 72, 0.10);
+  --blue: #1646D6;
+  --blue-hover: #0F36B0;
+  --blue-2: #4C86FF;
+  --blue-soft: rgba(22, 70, 214, 0.08);
+  --indigo: #6455C6;
+  --mint: #2B8663;
+  --mint-soft: rgba(54, 160, 122, 0.11);
+  --amber: #98691F;
+  --amber-soft: rgba(222, 159, 62, 0.14);
+  --rose: #B24F79;
+  --rose-soft: rgba(196, 94, 134, 0.10);
 
   /* Harmonized Radii Scale */
   --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 22px;
-  --radius-2xl: 26px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-2xl: 30px;
   --radius-pill: 9999px;
-  --card-radius: var(--radius-lg);
+  --card-radius: 24px;
 
-  /* Spacing Rhythm (4px base) */
+  /* Spacing Rhythm */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -55,28 +51,12 @@
   --sp-8: 32px;
   --sp-10: 40px;
 
-  /* Shadows & Elevation */
-  --sh-card:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px -6px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --sh-card-hover:
-    0 4px 10px -2px rgba(15, 23, 42, 0.06),
-    0 16px 32px -8px rgba(37, 99, 235, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --sh-btn:
-    0 8px 18px -4px rgba(37, 99, 235, 0.34),
-    0 2px 6px rgba(37, 99, 235, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  --sh-float:
-    0 14px 36px -8px rgba(15, 23, 42, 0.16),
-    0 4px 12px -2px rgba(15, 23, 42, 0.06);
-
-  /* Tactile Motion */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Shadows & Motion */
+  --sh-btn: var(--sh-pb);
+  --sh-float: 0 18px 36px -14px rgba(22, 70, 214, 0.4), 0 2px 6px rgba(11, 30, 79, 0.06);
   --t-fast: 240ms;
-  --t-base: 380ms;
-  --t-slow: 450ms;
+  --t-base: 450ms;
+  --t-slow: 600ms;
 }
 
 /* Global Typography & Tabular Numerics */
@@ -85,123 +65,180 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth Pure-Zoom Hover Utility (no color/border darkening) */
+/* Smooth Pure-Zoom Hover Utility */
 .sc-smooth-zoom {
   transition:
-    transform var(--t-base) var(--ease-spring),
-    box-shadow var(--t-base) var(--ease-spring);
+    transform var(--t-base) var(--ez),
+    box-shadow var(--t-base) var(--ez),
+    background var(--t-base) var(--ez);
   will-change: transform;
 }
 
 @media (hover: hover) {
   .sc-smooth-zoom:hover {
-    transform: scale(1.018);
-    box-shadow: var(--sh-card-hover);
-  }
-}
-
-.sc-smooth-zoom:active {
-  transform: scale(0.99);
-}
-
-/* Core Glass & Surface Primitives */
-.glass {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  backdrop-filter: blur(20px) saturate(165%);
-  border: 1px solid var(--glass-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--sh-card);
-  transition:
-    transform var(--t-base) var(--ease-spring),
-    box-shadow var(--t-base) var(--ease-spring);
-}
-
-@media (hover: hover) {
-  .glass.is-clickable:hover {
     transform: scale(1.022);
     box-shadow: var(--sh-card-hover);
   }
 }
 
+.sc-smooth-zoom:active {
+  transform: scale(0.985);
+}
+
+/* Core Glass & Surface Primitives mapped to Template .gl / .sk */
+.glass {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 24px;
+  box-shadow: var(--sh-card);
+  transition:
+    transform var(--t-base) var(--ez),
+    box-shadow var(--t-base) var(--ez),
+    background var(--t-base) var(--ez);
+}
+
+@media (hover: hover) {
+  .glass.is-clickable:hover {
+    transform: scale(1.03);
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: var(--sh-card-hover);
+  }
+}
+
 .glass-sm {
-  background: var(--glass-sm);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
-  border: 1px solid var(--glass-line);
-  border-radius: var(--radius-md);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  box-shadow: var(--sh-small);
+  transition: transform .35s var(--ez), box-shadow .35s var(--ez), background .35s var(--ez), color .25s;
+}
+
+@media (hover: hover) {
+  .glass-sm:hover:not(:disabled) {
+    transform: scale(1.06);
+    background: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.glass-sm:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .sunken {
-  background: rgba(241, 245, 253, 0.72);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05);
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  box-shadow: var(--sh-inset);
 }
 
+/* Toggle Switch mapped to Template .tg / .kn */
 .toggle {
   position: relative;
   display: inline-flex;
   align-items: center;
+  width: 68px;
+  height: 38px;
   padding: 0;
   border-radius: 9999px;
   cursor: pointer;
   flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: var(--sh-inset);
   transition:
-    background 0.36s var(--ease-spring),
+    background 0.36s var(--ez),
     border-color 0.3s ease,
-    box-shadow 0.36s var(--ease-spring);
+    box-shadow 0.36s var(--ez);
 }
 
 .toggle .knob {
   position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 30px;
+  height: 30px;
   display: block;
   border-radius: 50%;
   pointer-events: none;
-  transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.35s ease,
-    box-shadow 0.35s ease;
+  background: linear-gradient(135deg, #4C86FF, #1646D6);
+  box-shadow: 0 5px 12px rgba(22, 70, 214, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
+.toggle.on .knob {
+  transform: translateX(30px);
+}
+
+/* Status Pills (.pill & .s-*) mapped cleanly to Template Color Guide */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 13px;
+  border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
+  white-space: nowrap;
+  background: var(--sl-bg);
+  color: var(--sl-tx);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--sl-rg);
+  transition: transform 0.3s var(--ez);
 }
 
+@media (hover: hover) {
+  .pill:hover {
+    transform: scale(1.05);
+  }
+}
+
+.pill.s-ok   { background: var(--ok-bg) !important; color: var(--ok-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--ok-rg) !important; border: none !important; }
+.pill.s-warn { background: var(--wn-bg) !important; color: var(--wn-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--wn-rg) !important; border: none !important; }
+.pill.s-bad  { background: var(--er-bg) !important; color: var(--er-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--er-rg) !important; border: none !important; }
+.pill.s-info { background: var(--inf-bg) !important; color: var(--inf-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--inf-rg) !important; border: none !important; }
+.pill.s-teal { background: var(--tl-bg) !important; color: var(--tl-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--tl-rg) !important; border: none !important; }
+.pill.s-violet { background: var(--vi-bg) !important; color: var(--vi-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--vi-rg) !important; border: none !important; }
+.pill.s-rose { background: var(--rs-bg) !important; color: var(--rs-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--rs-rg) !important; border: none !important; }
+.pill.s-slate { background: var(--sl-bg) !important; color: var(--sl-tx) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px var(--sl-rg) !important; border: none !important; }
+
+/* Primary Pill Button mapped to Template .pb */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #4f46e5 100%);
+  background: linear-gradient(135deg, #4C86FF, #1646D6);
   color: #ffffff;
   border: none;
-  border-radius: var(--radius-pill);
-  box-shadow: var(--sh-btn);
-  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: var(--sh-pb);
+  font-weight: 600;
   cursor: pointer;
   transition:
-    transform var(--t-base) var(--ease-spring),
-    box-shadow var(--t-base) var(--ease-spring);
+    transform var(--t-base) var(--ez),
+    box-shadow var(--t-base) var(--ez);
 }
 
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) {
-    transform: scale(1.025);
-    box-shadow: 0 12px 24px -4px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    transform: scale(1.05);
+    color: #ffffff;
   }
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
+  transform: scale(0.96);
+  transition-duration: 0.15s;
+}
+
+.btn-primary.btn-danger {
+  background: linear-gradient(135deg, #F0A9A3, #D9706A);
+  box-shadow: 0 12px 22px -8px rgba(217, 112, 106, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.45);
 }
 
 /* Structural Skeletons & Smooth Shimmer */
@@ -221,7 +258,7 @@
 }
 
 @keyframes modalPop {
-  0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -233,33 +270,34 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   background: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.65) 0%,
-    rgba(241, 245, 249, 0.95) 45%,
-    rgba(226, 232, 240, 0.65) 90%
+    rgba(255, 255, 255, 0.35) 25%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.35) 75%
   );
-  background-size: 220% 100%;
-  animation: sh 1.4s ease-in-out infinite;
+  background-size: 200% 100%;
+  animation: sh 1.4s linear infinite;
 }
 
 .skeleton-dark {
   background: linear-gradient(
     90deg,
-    rgba(148, 163, 184, 0.22) 0%,
-    rgba(203, 213, 225, 0.36) 45%,
-    rgba(148, 163, 184, 0.22) 90%
+    rgba(120, 142, 190, 0.22) 25%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(120, 142, 190, 0.22) 75%
   );
-  background-size: 220% 100%;
-  animation: sh 1.4s ease-in-out infinite;
+  background-size: 200% 100%;
+  animation: sh 1.4s linear infinite;
 }
 
 @media (max-width: 768px) {
   .glass,
-  .glass-sm {
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+  .glass-sm,
+  .gl {
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
   }
 }
 
@@ -269,7 +307,9 @@
     animation: none;
   }
   .glass,
-  .btn-primary {
+  .gl,
+  .btn-primary,
+  .pb {
     transition: none;
   }
 }

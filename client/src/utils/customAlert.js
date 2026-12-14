@@ -1,23 +1,99 @@
 /**
- * ServeCircle Corporate Modal Alert System
- * Professional, clean dialog system replacing default browser alert()
+ * ServeCircle Glass Modal Alert & Animated Toast System
+ * Matches ServeCircle Glass UI HTML Template (.ov + .gl modal, .tc + .ts animated toast).
  */
+
+const SVG_ICONS = {
+  ok: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
+  er: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.36 3.59L2.26 17.12a1.91 1.91 0 0 0 1.64 2.87h16.21a1.91 1.91 0 0 0 1.64-2.87L13.64 3.59a1.91 1.91 0 0 0-3.28 0z"/><path d="M12 16h.01"/></svg>',
+  wn: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  inf: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></svg>',
+  vi: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>',
+  rs: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z"/></svg>',
+};
+
+const CLOSE_SVG = '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+
+let toastContainer = null;
+
+function ensureToastContainer() {
+  if (typeof document === 'undefined') return null;
+  if (toastContainer && document.body.contains(toastContainer)) return toastContainer;
+  toastContainer = document.createElement('div');
+  toastContainer.className = 'tc';
+  toastContainer.id = 'sc-global-toast-host';
+  document.body.appendChild(toastContainer);
+  return toastContainer;
+}
+
+export function showGlassToast(title, message = '', tone = 'inf', durationMs = 4000) {
+  const host = ensureToastContainer();
+  if (!host) return;
+  const resolvedTone = ['ok', 'inf', 'wn', 'er', 'vi', 'rs'].includes(tone) ? tone : 'inf';
+  const el = document.createElement('div');
+  el.className = `ts ${resolvedTone}`;
+  el.setAttribute('role', 'status');
+
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  tile.innerHTML = SVG_ICONS[resolvedTone] || SVG_ICONS.inf;
+
+  const textWrap = document.createElement('div');
+  textWrap.style.flex = '1';
+  textWrap.style.minWidth = '0';
+
+  const titleDiv = document.createElement('div');
+  titleDiv.style.fontSize = '14px';
+  titleDiv.style.fontWeight = '600';
+  titleDiv.textContent = title;
+  textWrap.appendChild(titleDiv);
+
+  if (message) {
+    const msgDiv = document.createElement('div');
+    msgDiv.style.fontSize = '12.5px';
+    msgDiv.style.color = 'var(--sub)';
+    msgDiv.textContent = message;
+    textWrap.appendChild(msgDiv);
+  }
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'xb';
+  closeBtn.setAttribute('aria-label', 'Close');
+  closeBtn.innerHTML = CLOSE_SVG;
+
+  const dismiss = () => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 350);
+  };
+  closeBtn.onclick = dismiss;
+
+  el.appendChild(tile);
+  el.appendChild(textWrap);
+  el.appendChild(closeBtn);
+  host.appendChild(el);
+
+  while (host.children.length > 3) {
+    host.firstChild?.remove();
+  }
+  setTimeout(dismiss, durationMs);
+}
 
 export const installCustomAlert = () => {
   if (typeof window === 'undefined') return;
-
-  // Prevent multiple installations
   if (window.__serveCircleAlertInstalled) return;
   window.__serveCircleAlertInstalled = true;
+  window.scToast = showGlassToast;
 
-  // Inject CSS Styles into head
   const styleEl = document.createElement('style');
   styleEl.id = 'servecircle-custom-alert-styles';
   styleEl.innerHTML = `
     .custom-alert-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.4);
+      background: rgba(227, 235, 250, 0.78);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
       z-index: 100000;
       display: flex;
       align-items: center;
@@ -25,101 +101,46 @@ export const installCustomAlert = () => {
       padding: 16px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
     .custom-alert-overlay.active {
       opacity: 1;
       pointer-events: auto;
     }
-
     .custom-alert-modal {
-      background: #ffffff;
       width: 100%;
-      max-width: 440px;
-      border-radius: 12px;
-      padding: 28px 24px 24px;
+      max-width: 380px;
+      border-radius: 28px;
+      padding: 24px;
       text-align: center;
-      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
-      border: 1px solid #e2e8f0;
-      transform: scale(0.98);
-      transition: transform 0.15s ease;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: rgba(255, 255, 255, 0.88);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 22px 44px -16px rgba(22, 70, 214, 0.38), 0 3px 8px rgba(11, 30, 79, 0.06), inset 0 1px 0 #fff;
+      transform: scale(0.95);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-
     .custom-alert-overlay.active .custom-alert-modal {
       transform: scale(1);
     }
-
-    .custom-alert-icon-box {
-      width: 52px;
-      height: 52px;
-      margin: 0 auto 18px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.5rem;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1d4ed8;
-    }
-
     .custom-alert-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 8px;
-      letter-spacing: -0.02em;
-    }
-
-    .custom-alert-message {
-      font-size: 0.9rem;
-      color: #475569;
-      line-height: 1.55;
-      margin-bottom: 24px;
-      word-break: break-word;
-    }
-
-    .custom-alert-btn {
-      background: #1e40af;
-      color: #ffffff;
-      border: 1px solid #1e40af;
-      padding: 10px 28px;
-      border-radius: 8px;
-      font-family: inherit;
+      font-size: 16px;
       font-weight: 600;
-      font-size: 0.875rem;
-      cursor: pointer;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-      transition: background-color 0.12s ease;
-      outline: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 120px;
+      color: #0B1E4F;
+      margin: 0 0 6px;
     }
-
-    .custom-alert-btn:hover {
-      background: #1d4ed8;
-      border-color: #1d4ed8;
-    }
-
-    .custom-alert-btn:active {
-      background: #1e3a8a;
+    .custom-alert-message {
+      font-size: 13.5px;
+      color: #4E5F85;
+      line-height: 1.5;
+      margin: 0 0 18px;
+      word-break: break-word;
     }
   `;
   document.head.appendChild(styleEl);
 
-  // SVG Icons
-  const SVG_ICONS = {
-    success: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
-    danger: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
-    warning: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-    info: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
-  };
-
-  // Build Modal Elements in DOM
   const overlay = document.createElement('div');
   overlay.className = 'custom-alert-overlay';
 
@@ -127,7 +148,8 @@ export const installCustomAlert = () => {
   modal.className = 'custom-alert-modal';
 
   const iconBox = document.createElement('div');
-  iconBox.className = 'custom-alert-icon-box';
+  iconBox.className = 'tile tile-lg inf';
+  iconBox.style.margin = '0 auto 12px';
 
   const titleEl = document.createElement('h3');
   titleEl.className = 'custom-alert-title';
@@ -136,8 +158,9 @@ export const installCustomAlert = () => {
   messageEl.className = 'custom-alert-message';
 
   const btn = document.createElement('button');
-  btn.className = 'custom-alert-btn';
+  btn.className = 'pb sz-s';
   btn.textContent = 'OK';
+  btn.style.minWidth = '110px';
 
   modal.appendChild(iconBox);
   modal.appendChild(titleEl);
@@ -146,7 +169,6 @@ export const installCustomAlert = () => {
   overlay.appendChild(modal);
   document.body.appendChild(overlay);
 
-  // Close logic
   const closeAlert = () => {
     overlay.classList.remove('active');
   };
@@ -162,40 +184,26 @@ export const installCustomAlert = () => {
     }
   });
 
-  // Override window.alert
   window.alert = (message) => {
     const msgStr = String(message || '');
-
-    let iconHtml = SVG_ICONS.info;
+    let tone = 'inf';
     let title = 'Notification';
-    let iconBg = '#eff6ff';
-    let iconBorder = '#bfdbfe';
 
     const lower = msgStr.toLowerCase();
-
     if (lower.includes('success') || lower.includes('complete') || lower.includes('confirmed') || lower.includes('accepted')) {
-      iconHtml = SVG_ICONS.success;
+      tone = 'ok';
       title = 'Success';
-      iconBg = '#ecfdf5';
-      iconBorder = '#a7f3d0';
     } else if (lower.includes('sos') || lower.includes('alarm') || lower.includes('emergency') || lower.includes('danger') || lower.includes('error') || lower.includes('failed')) {
-      iconHtml = SVG_ICONS.danger;
+      tone = 'er';
       title = 'Alert';
-      iconBg = '#fef2f2';
-      iconBorder = '#fecaca';
     } else if (lower.includes('warning') || lower.includes('attention') || lower.includes('please')) {
-      iconHtml = SVG_ICONS.warning;
+      tone = 'wn';
       title = 'Notice';
-      iconBg = '#fffbeb';
-      iconBorder = '#fde68a';
     }
 
-    // Strip emoji characters from message text
-    let cleanMessage = msgStr.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}]/gu, '').trim();
-
-    iconBox.innerHTML = iconHtml;
-    iconBox.style.background = iconBg;
-    iconBox.style.borderColor = iconBorder;
+    const cleanMessage = msgStr.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}]/gu, '').trim();
+    iconBox.className = `tile tile-lg ${tone}`;
+    iconBox.innerHTML = SVG_ICONS[tone];
     titleEl.textContent = title;
     messageEl.textContent = cleanMessage;
 

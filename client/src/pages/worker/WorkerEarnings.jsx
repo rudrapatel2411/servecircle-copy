@@ -84,7 +84,11 @@ const WorkerEarnings = () => {
   const completedJobs = useMemo(
     () =>
       jobs
-        .filter((job) => ['COMPLETED', 'CLOSED'].includes(String(job.status || '').toUpperCase()))
+        .filter(
+          (job) =>
+            String(job.status || '').toUpperCase() === 'CLOSED' ||
+            ['PAID', 'CASH_COLLECTED'].includes(String(job.paymentStatus || '').toUpperCase())
+        )
         .map((job) => ({
           ...job,
           bookingId: job.bookingCode || job.bookingId || job.id,
@@ -201,15 +205,13 @@ const WorkerEarnings = () => {
  </div>
  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
  <button
- className="btn btn-outline"
- style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+ className="sb gl sm sz-s"
  onClick={() => setShowPayoutModal(true)}
  >
  <HiOutlineCreditCard /> Payout Account
  </button>
  <button
- className="btn btn-primary"
- style={{ background: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}
+ className="pb sz-s"
  onClick={() => {
  setWithdrawAmount(String(availableBalance > 0 ? availableBalance : ''));
  setShowWithdrawModal(true);
@@ -319,30 +321,30 @@ const WorkerEarnings = () => {
  </div>
 
  {/* COD Cash in Hand & Platform Liability Card */}
- <div className="card" style={{ padding: '20px', border: '1px solid var(--gray-200)', background: 'white' }}>
+ <div className="gl gl-static" style={{ padding: '20px', borderRadius: '22px' }}>
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
- <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
- <HiOutlineBanknotes style={{ color: '#f59e0b' }} /> COD Cash Reconciliation
+ <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink)' }}>
+ <HiOutlineBanknotes style={{ color: 'var(--wn)' }} /> COD Cash Reconciliation
  </h3>
- <span style={{ fontSize: '0.75rem', color: '#b45309', background: '#fef3c7', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
+ <span className="pl pill s-wn">
  On-Site Cash
  </span>
  </div>
  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.88rem' }}>
  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
- <span style={{ color: 'var(--gray-600)' }}>Cash Collected in Hand:</span>
- <strong style={{ color: '#b45309' }}>{formatInr(ledger?.codCashInHand ?? 0)}</strong>
+ <span style={{ color: 'var(--sub)' }}>Cash Collected in Hand:</span>
+ <strong style={{ color: 'var(--wn)' }}>{formatInr(ledger?.codCashInHand ?? 0)}</strong>
  </div>
  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
- <span style={{ color: 'var(--gray-600)' }}>Platform Commission (20%):</span>
- <strong style={{ color: '#dc2626' }}>{formatInr(ledger?.codLiability ?? 0)}</strong>
+ <span style={{ color: 'var(--sub)' }}>Platform Commission (20%):</span>
+ <strong style={{ color: 'var(--er)' }}>{formatInr(ledger?.codLiability ?? 0)}</strong>
  </div>
- <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #f1f5f9', paddingTop: '6px' }}>
- <span style={{ fontWeight: 700, color: 'var(--navy-800)' }}>Net Available Balance:</span>
- <strong style={{ color: '#16a34a', fontSize: '1rem' }}>{formatInr(availableBalance)}</strong>
+ <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--gb2)', paddingTop: '8px' }}>
+ <span style={{ fontWeight: 700, color: 'var(--ink)' }}>Net Available Balance:</span>
+ <strong style={{ color: 'var(--ok)', fontSize: '1rem' }}>{formatInr(availableBalance)}</strong>
  </div>
  </div>
- <p style={{ margin: '10px 0 0 0', fontSize: '0.75rem', color: 'var(--gray-500)' }}>
+ <p style={{ margin: '10px 0 0 0', fontSize: '0.75rem', color: 'var(--sub)' }}>
  *Platform commission on COD is automatically deducted from your digital earnings balance.
  </p>
  </div>
@@ -356,8 +358,7 @@ const WorkerEarnings = () => {
  <div className="dash-section-header">
  <h3 className="dash-section-title">Earnings Breakdown</h3>
  <button 
- className="btn btn-primary" 
- style={{ background: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}
+ className="pb sz-s" 
  onClick={() => {
  setWithdrawAmount(String(availableBalance > 0 ? availableBalance : ''));
  setShowWithdrawModal(true);
@@ -368,19 +369,19 @@ const WorkerEarnings = () => {
  </button>
  </div>
  
- <div className="card" style={{ marginBottom: 16 }}>
+ <div className="gl gl-static" style={{ marginBottom: 16, padding: '20px', borderRadius: '22px' }}>
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
  <div>
- <span style={{ fontSize: '0.8rem', color: 'var(--gray-500)', display: 'block' }}>Gross Customer Billings</span>
- <strong style={{ fontSize: '1.25rem', color: 'var(--navy-900)' }}>{formatInr(grossEarnings)}</strong>
+ <span style={{ fontSize: '0.8rem', color: 'var(--sub)', display: 'block' }}>Gross Customer Billings</span>
+ <strong style={{ fontSize: '1.25rem', color: 'var(--ink)' }}>{formatInr(grossEarnings)}</strong>
  </div>
  <div>
- <span style={{ fontSize: '0.8rem', color: 'var(--gray-500)', display: 'block' }}>Platform Commission</span>
- <strong style={{ fontSize: '1.25rem', color: '#dc2626' }}>- {formatInr(totalPlatformFee)}</strong>
+ <span style={{ fontSize: '0.8rem', color: 'var(--sub)', display: 'block' }}>Platform Commission</span>
+ <strong style={{ fontSize: '1.25rem', color: 'var(--er)' }}>- {formatInr(totalPlatformFee)}</strong>
  </div>
  <div>
- <span style={{ fontSize: '0.8rem', color: 'var(--gray-500)', display: 'block' }}>Verified Net Take-Home</span>
- <strong style={{ fontSize: '1.25rem', color: '#16a34a' }}>{formatInr(totalTakeHome)}</strong>
+ <span style={{ fontSize: '0.8rem', color: 'var(--sub)', display: 'block' }}>Verified Net Take-Home</span>
+ <strong style={{ fontSize: '1.25rem', color: 'var(--ok)' }}>{formatInr(totalTakeHome)}</strong>
  </div>
  </div>
  </div>
@@ -392,7 +393,7 @@ const WorkerEarnings = () => {
  <div className="dash-section">
  <h3 className="dash-section-title">Monthly Performance</h3>
  <div className="sc-table-scroll">
- <table className="data-table">
+ <table className="data-table sc-table-cards">
  <thead>
  <tr>
  <th>Month</th>
@@ -403,9 +404,9 @@ const WorkerEarnings = () => {
  <tbody>
  {monthlyRows.map((row) => (
  <tr key={row.month}>
- <td>{row.month}</td>
- <td>{row.count}</td>
- <td>{formatInr(row.amount)}</td>
+ <td data-label="Month">{row.month}</td>
+ <td data-label="Completed Jobs">{row.count}</td>
+ <td data-label="Total Amount">{formatInr(row.amount)}</td>
  </tr>
  ))}
  </tbody>
@@ -418,7 +419,7 @@ const WorkerEarnings = () => {
  <div className="dash-section">
  <h3 className="dash-section-title">Recent Completed Jobs</h3>
  <div className="sc-table-scroll">
- <table className="data-table">
+ <table className="data-table sc-table-cards">
  <thead>
  <tr>
  <th>Booking</th>
@@ -431,12 +432,12 @@ const WorkerEarnings = () => {
  <tbody>
           {completedJobs.slice(0, 8).map((job) => (
             <tr key={job._id || job.id}>
-              <td>{job.bookingId}</td>
-              <td>{job.service}</td>
-              <td>{formatDate(job.scheduledDate)}</td>
-              <td><HiOutlineCurrencyRupee style={{ verticalAlign: 'middle' }} /> {formatInr(job.amount)}</td>
-              <td>
-                <span className={`badge ${job.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}`}>
+              <td data-label="Booking">{job.bookingId}</td>
+              <td data-label="Service">{job.service}</td>
+              <td data-label="Date">{formatDate(job.scheduledDate)}</td>
+              <td data-label="Amount"><HiOutlineCurrencyRupee style={{ verticalAlign: 'middle' }} /> {formatInr(job.amount)}</td>
+              <td data-label="Payment">
+                <span className={`pl pill ${job.paymentStatus === 'PAID' || job.paymentStatus === 'CASH_COLLECTED' ? 's-ok' : 's-wn'}`}>
                   {job.paymentStatus}
                 </span>
               </td>
@@ -450,29 +451,25 @@ const WorkerEarnings = () => {
 
  {/* Payout Account Setup Modal */}
  {showPayoutModal && (
- <div className="sc-modal-overlay" style={{
- position: 'fixed', inset: 0, zIndex: 1000,
- background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)',
- display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
- }}>
- <div className="sc-modal-sheet" style={{ background: 'white', borderRadius: '16px', maxWidth: '440px', width: '100%', padding: '24px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
- <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
- <HiOutlineCreditCard style={{ color: '#2563eb' }} /> Payout Destination
+ <div className="ov ov-sheet" onClick={(e) => e.target === e.currentTarget && setShowPayoutModal(false)}>
+ <div className="gl gl-modal" style={{ borderRadius: '28px', maxWidth: '440px', width: '100%', padding: '24px' }}>
+ <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink)' }}>
+ <HiOutlineCreditCard style={{ color: 'var(--blue)' }} /> Payout Destination
  </h3>
  <form onSubmit={handleSavePayoutAccount}>
- <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
+ <div className="seg sk" style={{ marginBottom: '14px' }}>
  <button
  type="button"
- className={payoutForm.payoutType === 'UPI' ? 'btn btn-primary' : 'btn btn-outline'}
- style={{ flex: 1, padding: '8px', fontSize: '0.85rem' }}
+ className={`bt ${payoutForm.payoutType === 'UPI' ? 'on' : ''}`}
+ style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
  onClick={() => setPayoutForm((p) => ({ ...p, payoutType: 'UPI' }))}
  >
  <HiOutlineQrCode /> UPI ID
  </button>
  <button
  type="button"
- className={payoutForm.payoutType === 'BANK_ACCOUNT' ? 'btn btn-primary' : 'btn btn-outline'}
- style={{ flex: 1, padding: '8px', fontSize: '0.85rem' }}
+ className={`bt ${payoutForm.payoutType === 'BANK_ACCOUNT' ? 'on' : ''}`}
+ style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
  onClick={() => setPayoutForm((p) => ({ ...p, payoutType: 'BANK_ACCOUNT' }))}
  >
  <HiOutlineBuildingLibrary /> Bank Account
@@ -481,58 +478,66 @@ const WorkerEarnings = () => {
 
  {payoutForm.payoutType === 'UPI' ? (
  <div style={{ marginBottom: '14px' }}>
- <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>
+ <label className="lb">
  UPI ID (e.g. 9876543210@paytm or name@okaxis)
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="text"
  required
  placeholder="yourname@upi"
  value={payoutForm.upiId}
  onChange={(e) => setPayoutForm((p) => ({ ...p, upiId: e.target.value }))}
- style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
  />
+ </div>
  </div>
  ) : (
  <>
  <div style={{ marginBottom: '12px' }}>
- <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>
+ <label className="lb">
  Account Holder Name
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="text"
  required
  placeholder="Name as per Bank Record"
  value={payoutForm.accountHolderName}
  onChange={(e) => setPayoutForm((p) => ({ ...p, accountHolderName: e.target.value }))}
- style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
  />
  </div>
+ </div>
  <div style={{ marginBottom: '12px' }}>
- <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>
+ <label className="lb">
  Bank Account Number
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="text"
  required
  placeholder="Account number"
  value={payoutForm.accountNumber}
  onChange={(e) => setPayoutForm((p) => ({ ...p, accountNumber: e.target.value }))}
- style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
  />
  </div>
+ </div>
  <div style={{ marginBottom: '14px' }}>
- <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>
+ <label className="lb">
  IFSC Code
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="text"
  required
  placeholder="HDFC0001234"
  value={payoutForm.ifscCode}
  onChange={(e) => setPayoutForm((p) => ({ ...p, ifscCode: e.target.value.toUpperCase() }))}
- style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
  />
+ </div>
  </div>
  </>
  )}
@@ -540,7 +545,7 @@ const WorkerEarnings = () => {
  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
  <button
  type="button"
- className="btn btn-outline"
+ className="sb gl sm"
  style={{ flex: 1 }}
  onClick={() => setShowPayoutModal(false)}
  >
@@ -548,7 +553,7 @@ const WorkerEarnings = () => {
  </button>
  <button
  type="submit"
- className="btn btn-primary"
+ className="pb"
  style={{ flex: 1 }}
  disabled={savingAccount}
  >
@@ -562,24 +567,22 @@ const WorkerEarnings = () => {
 
  {/* Withdrawal Request Modal */}
  {showWithdrawModal && (
- <div style={{
- position: 'fixed', inset: 0, zIndex: 1000,
- background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)',
- display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
- }}>
- <div style={{ background: 'white', borderRadius: '16px', maxWidth: '420px', width: '100%', padding: '24px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
- <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
- <HiOutlineBolt style={{ color: '#eab308' }} /> Request Withdrawal
+ <div className="ov ov-sheet" onClick={(e) => e.target === e.currentTarget && setShowWithdrawModal(false)}>
+ <div className="gl gl-modal" style={{ borderRadius: '28px', maxWidth: '420px', width: '100%', padding: '24px' }}>
+ <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink)' }}>
+ <HiOutlineBolt style={{ color: 'var(--wn)' }} /> Request Withdrawal
  </h3>
- <p style={{ fontSize: '0.85rem', color: 'var(--gray-600)', marginBottom: '14px' }}>
- Available Balance: <strong style={{ color: '#16a34a' }}>₹{availableBalance}</strong>
+ <p style={{ fontSize: '0.85rem', color: 'var(--sub)', marginBottom: '14px' }}>
+ Available Balance: <strong style={{ color: 'var(--ok)' }}>₹{availableBalance}</strong>
  </p>
  <form onSubmit={handleWithdrawalSubmit}>
  <div style={{ marginBottom: '14px' }}>
- <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy-800)', display: 'block', marginBottom: '4px' }}>
+ <label className="lb">
  Withdrawal Amount (₹)
  </label>
+ <div className="fw sk">
  <input
+ className="fld"
  type="number"
  min="1"
  max={availableBalance}
@@ -587,16 +590,16 @@ const WorkerEarnings = () => {
  placeholder="Amount"
  value={withdrawAmount}
  onChange={(e) => setWithdrawAmount(e.target.value)}
- style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
  />
  </div>
- <div style={{ padding: '10px', background: '#f8fafc', borderRadius: '8px', marginBottom: '16px', fontSize: '0.8rem', color: 'var(--gray-600)' }}>
- Transferring to: <strong>{payoutAccount ? (payoutAccount.payoutType === 'UPI' ? payoutAccount.upiId : payoutAccount.accountNumber) : 'None configured'}</strong>
+ </div>
+ <div className="sk" style={{ padding: '12px 14px', borderRadius: '14px', marginBottom: '16px', fontSize: '0.8rem', color: 'var(--sub)' }}>
+ Transferring to: <strong style={{ color: 'var(--ink)' }}>{payoutAccount ? (payoutAccount.payoutType === 'UPI' ? payoutAccount.upiId : payoutAccount.accountNumber) : 'None configured'}</strong>
  </div>
  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
  <button
  type="button"
- className="btn btn-outline"
+ className="sb gl sm"
  style={{ flex: 1 }}
  onClick={() => setShowWithdrawModal(false)}
  >
@@ -604,7 +607,7 @@ const WorkerEarnings = () => {
  </button>
  <button
  type="submit"
- className="btn btn-primary"
+ className="pb"
  style={{ flex: 1 }}
  disabled={submittingWithdrawal || !withdrawAmount || Number(withdrawAmount) > availableBalance}
  >

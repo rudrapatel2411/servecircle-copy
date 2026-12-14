@@ -53,7 +53,7 @@ const VehicleRelocationDemo = () => {
  };
 
  return (
- <div className="page-content" style={{ minHeight: '92vh', background: 'var(--gray-50)', paddingBottom: '100px' }}>
+ <div className="page-content" style={{ minHeight: '92vh', paddingBottom: '150px' }}>
  
  {/* Header */}
  <div style={{ background: 'linear-gradient(135deg, var(--status-info-tint) 0%, var(--status-info-tint) 100%)', padding: '40px 24px', borderRadius: '0 0 24px 24px', marginBottom: '24px', borderBottom: '1px solid var(--status-info-ring)' }}>
@@ -88,67 +88,59 @@ const VehicleRelocationDemo = () => {
  </div>
 
  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
- <button 
- className="btn"
+ <button
+ type="button"
+ className={`chip gl ${vehicleData.type === 'Car' ? 'active' : ''}`}
  onClick={() => setVehicleData({...vehicleData, type: 'Car'})}
- style={{ 
- background: vehicleData.type === 'Car' ? 'var(--status-info-tint)' : 'white',
- border: `2px solid ${vehicleData.type === 'Car' ? 'var(--blue)' : 'var(--gray-200)'}`,
- color: vehicleData.type === 'Car' ? 'var(--blue)' : 'var(--gray-600)',
- padding: '16px', fontSize: '1.2rem', fontWeight: 800
- }}
+ style={{ padding: '16px', fontSize: '1.1rem', fontWeight: 700, justifyContent: 'center' }}
  >
  Car
  </button>
- <button 
- className="btn"
+ <button
+ type="button"
+ className={`chip gl ${vehicleData.type === 'Bike' ? 'active' : ''}`}
  onClick={() => setVehicleData({...vehicleData, type: 'Bike'})}
- style={{ 
- background: vehicleData.type === 'Bike' ? 'var(--status-info-tint)' : 'white',
- border: `2px solid ${vehicleData.type === 'Bike' ? 'var(--blue)' : 'var(--gray-200)'}`,
- color: vehicleData.type === 'Bike' ? 'var(--blue)' : 'var(--gray-600)',
- padding: '16px', fontSize: '1.2rem', fontWeight: 800
- }}
+ style={{ padding: '16px', fontSize: '1.1rem', fontWeight: 700, justifyContent: 'center' }}
  >
  Bike
  </button>
  </div>
 
  <div className="input-group" style={{ marginBottom: '24px' }}>
- <label>Vehicle Brand & Model</label>
- <input 
- type="text" 
- className="input-field" 
- placeholder="e.g. Honda City 2022" 
+ <label>Vehicle Brand &amp; Model</label>
+ <input
+ type="text"
+ className="input-field"
+ placeholder="e.g. Honda City 2022"
  value={vehicleData.brand}
  onChange={e => setVehicleData({...vehicleData, brand: e.target.value})}
  />
  </div>
 
  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
- <div style={{ background: 'var(--bg-page)', border: '1px dashed var(--ink-3)', borderRadius: '12px', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+ <div className="sk" style={{ borderRadius: '16px', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
  <div>
- <h4 style={{ color: 'var(--navy-800)', fontWeight: 800, margin: '0 0 4px 0' }}>Upload RC Copy</h4>
- <p style={{ color: 'var(--gray-500)', fontSize: '0.8rem', margin: 0 }}>Registration certificate is mandatory.</p>
+ <h4 style={{ color: 'var(--ink)', fontWeight: 700, margin: '0 0 4px 0' }}>Upload RC Copy</h4>
+ <p style={{ color: 'var(--sub)', fontSize: '0.8rem', margin: 0 }}>Registration certificate is mandatory.</p>
  </div>
- <button 
- className="btn" 
+ <button
+ type="button"
+ className={vehicleData.hasRC ? 'pb sz-s' : 'sb gl sm sz-s'}
  onClick={() => setVehicleData({...vehicleData, hasRC: true})}
- style={{ background: vehicleData.hasRC ? 'var(--blue)' : 'white', color: vehicleData.hasRC ? 'white' : 'var(--gray-600)', border: `1px solid ${vehicleData.hasRC ? 'var(--blue)' : 'var(--gray-300)'}` }}
  >
  {vehicleData.hasRC ? <><HiOutlineCheckCircle /> Uploaded</> : <><HiOutlineDocumentText /> Upload</>}
  </button>
  </div>
 
- <div style={{ background: 'var(--bg-page)', border: '1px dashed var(--ink-3)', borderRadius: '12px', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+ <div className="sk" style={{ borderRadius: '16px', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
  <div>
- <h4 style={{ color: 'var(--navy-800)', fontWeight: 800, margin: '0 0 4px 0' }}>Upload 4-Side Photos</h4>
- <p style={{ color: 'var(--gray-500)', fontSize: '0.8rem', margin: 0 }}>To record pre-transit condition.</p>
+ <h4 style={{ color: 'var(--ink)', fontWeight: 700, margin: '0 0 4px 0' }}>Upload 4-Side Photos</h4>
+ <p style={{ color: 'var(--sub)', fontSize: '0.8rem', margin: 0 }}>To record pre-transit condition.</p>
  </div>
- <button 
- className="btn" 
+ <button
+ type="button"
+ className={vehicleData.hasPhotos ? 'pb sz-s' : 'sb gl sm sz-s'}
  onClick={() => setVehicleData({...vehicleData, hasPhotos: true})}
- style={{ background: vehicleData.hasPhotos ? 'var(--blue)' : 'white', color: vehicleData.hasPhotos ? 'white' : 'var(--gray-600)', border: `1px solid ${vehicleData.hasPhotos ? 'var(--blue)' : 'var(--gray-300)'}` }}
  >
  {vehicleData.hasPhotos ? <><HiOutlineCheckCircle /> Verified</> : <><HiOutlineCamera /> Click</>}
  </button>
@@ -203,7 +195,7 @@ const VehicleRelocationDemo = () => {
  </div>
 
  {/* Footer Navigation */}
- <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(18px)', padding: '16px', borderTop: '1px solid rgba(22, 70, 214, 0.08)', display: 'flex', justifyContent: 'center', zIndex: 10 }}>
+ <div className="sc-flow-footer">
  <div style={{ maxWidth: '800px', width: '100%', display: 'flex', flexDirection: 'column' }}>
  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
  <button className="btn" onClick={() => step === 1 ? navigate(-1) : setStep(1)} style={{ padding: '12px 24px', fontWeight: 800, color: 'var(--gray-600)' }}>

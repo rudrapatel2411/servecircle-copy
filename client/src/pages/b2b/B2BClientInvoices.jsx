@@ -56,7 +56,7 @@ const B2BClientInvoices = () => {
       ) : (
         <div className="b2b-card" style={{ padding: '16px' }}>
           <div className="sc-table-scroll">
-            <table className="data-table b2b-table">
+            <table className="data-table b2b-table sc-table-cards">
               <thead>
                 <tr>
                   <th>Invoice #</th>
@@ -70,16 +70,16 @@ const B2BClientInvoices = () => {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
-                    <td><strong>{inv.invoiceNumber}</strong></td>
-                    <td>{inv.title}</td>
-                    <td className="sc-tnum">₹{inv.subtotalInr.toLocaleString('en-IN')} + ₹{inv.gstAmountInr.toLocaleString('en-IN')}</td>
-                    <td className="sc-tnum"><strong>₹{inv.totalAmountInr.toLocaleString('en-IN')}</strong></td>
-                    <td>
-                      <span className={`badge ${inv.status === 'PAID' ? 'badge-success' : 'badge-warning'}`}>
+                    <td data-label="Invoice #"><strong>{inv.invoiceNumber}</strong></td>
+                    <td data-label="Description">{inv.title}</td>
+                    <td data-label="Subtotal + GST" className="sc-tnum">₹{inv.subtotalInr.toLocaleString('en-IN')} + ₹{inv.gstAmountInr.toLocaleString('en-IN')}</td>
+                    <td data-label="Total Payable" className="sc-tnum"><strong>₹{inv.totalAmountInr.toLocaleString('en-IN')}</strong></td>
+                    <td data-label="Status">
+                      <span className={`pl pill ${inv.status === 'PAID' ? 's-ok' : 's-wn'}`}>
                         {inv.status}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Action">
                       {inv.status === 'PAID' ? (
                         <span style={{ color: '#16a34a', fontWeight: 700, fontSize: '0.82rem' }}>
                           <HiOutlineCheckCircle style={{ verticalAlign: 'middle' }} /> Settled ({inv.paymentMethod || 'Paid'})

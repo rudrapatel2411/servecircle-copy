@@ -50,7 +50,7 @@ const B2BInvoices = () => {
       ) : (
         <div className="b2b-card" style={{ padding: '16px' }}>
           <div className="sc-table-scroll">
-            <table className="data-table b2b-table">
+            <table className="data-table b2b-table sc-table-cards">
               <thead>
                 <tr>
                   <th>Invoice #</th>
@@ -64,19 +64,19 @@ const B2BInvoices = () => {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
-                    <td><strong>{inv.invoiceNumber}</strong></td>
-                    <td>
+                    <td data-label="Invoice #"><strong>{inv.invoiceNumber}</strong></td>
+                    <td data-label="Organization">
                       <div><strong>{inv.organization?.name}</strong></div>
                       <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
                         {inv.organization?.contactName} ({inv.organization?.contactPhone})
                       </div>
                     </td>
-                    <td>{inv.title}</td>
-                    <td className="sc-tnum"><strong>₹{inv.totalAmountInr.toLocaleString('en-IN')}</strong></td>
-                    <td>
-                      <span className={`badge ${inv.status === 'PAID' ? 'badge-success' : 'badge-warning'}`}>{inv.status}</span>
+                    <td data-label="Service">{inv.title}</td>
+                    <td data-label="Total (incl. GST)" className="sc-tnum"><strong>₹{inv.totalAmountInr.toLocaleString('en-IN')}</strong></td>
+                    <td data-label="Status">
+                      <span className={`pl pill ${inv.status === 'PAID' ? 's-ok' : 's-wn'}`}>{inv.status}</span>
                     </td>
-                    <td>
+                    <td data-label="Action">
                       {inv.status !== 'PAID' ? (
                         <button className="btn btn-primary btn-sm" disabled={busyId === inv.id} onClick={() => handleMarkPaid(inv.id)}>
                           Mark Paid

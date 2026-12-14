@@ -380,7 +380,7 @@ const B2BRateCard = () => {
             </span>
           </div>
 
-          <div className="b2b-price-breakdown" style={{ background: '#ffffff' }}>
+          <div className="b2b-price-breakdown sk">
             <div className="b2b-price-row">
               <span>Base Package ({activeQuote.includedWorkers} crew)</span>
               <strong className="sc-tnum">₹{activeQuote.basePackageInr.toLocaleString('en-IN')}</strong>
@@ -532,14 +532,14 @@ const B2BRateCard = () => {
                 </div>
                 <div className="b2b-svc-body">
                   <div>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: cat?.color || '#2563eb', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: cat?.color || 'var(--blue)', textTransform: 'uppercase', marginBottom: '4px' }}>
                       {cat?.title}
                     </div>
-                    <h3 style={{ fontSize: '1.02rem', color: '#0f172a', margin: '0 0 8px', lineHeight: 1.38 }}>
+                    <h3 style={{ fontSize: '1.02rem', color: 'var(--ink)', margin: '0 0 8px', lineHeight: 1.38 }}>
                       {svc.name}
                     </h3>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                      <span className="sc-tnum" style={{ fontSize: '1.38rem', fontWeight: 800, color: '#1e40af' }}>
+                      <span className="sc-tnum" style={{ fontSize: '1.38rem', fontWeight: 800, color: 'var(--blue)' }}>
                         ₹{svc.baseRateInr.toLocaleString('en-IN')}
                       </span>
                       <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>

@@ -1,7 +1,7 @@
 import React from 'react';
 
-export function Toggle({ checked = false, onChange, className = '', ...rest }) {
-  const cls = ['toggle', 'sunken', checked ? 'on' : '', className].filter(Boolean).join(' ');
+export function Toggle({ checked = false, onChange, small = false, className = '', ...rest }) {
+  const cls = ['tg', 'sk', small ? 'tg-sm' : '', checked ? 'on' : '', className].filter(Boolean).join(' ');
   return (
     <button
       type="button"
@@ -11,7 +11,7 @@ export function Toggle({ checked = false, onChange, className = '', ...rest }) {
       className={cls}
       {...rest}
     >
-      <div className="knob" />
+      <span className="kn" />
     </button>
   );
 }

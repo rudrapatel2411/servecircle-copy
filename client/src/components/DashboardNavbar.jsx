@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
  HiOutlineBell,
- HiOutlineMagnifyingGlass,
  HiXMark,
  HiOutlineShieldCheck,
  HiOutlineWallet,
@@ -23,15 +22,17 @@ import {
  HiOutlineChatBubbleLeftRight,
  HiOutlinePhone,
  HiCheckCircle,
+ HiOutlineCheckCircle,
  HiOutlineBriefcase,
  HiOutlineChartBar,
  HiOutlineDocumentText,
  HiOutlineUsers,
  HiOutlineBuildingOffice2,
+ HiOutlineMapPin,
 } from 'react-icons/hi2';
 import LanguageToggle from './LanguageToggle';
 import WorkerVerifyModal from './WorkerVerifyModal';
-import { getSession, logoutSession } from '../utils/authSession';
+import { getSession, logoutSession, resolveApiUrl } from '../utils/authSession';
 import { getWorkerCategory } from '../utils/workerCategoryHelper';
 import {
   fetchWorkerNotifications,
@@ -50,6 +51,22 @@ import {
 import { getSmartBrowserLocation } from '../utils/geolocationHelper';
 import { fetchAdminBookings, fetchCustomerBookings, fetchMySubscription } from '../utils/bookingApi';
 import './DashboardNavbar.css';
+
+export const GENERAL_SERVICES_ROUTES = [
+  '/customer/general-services',
+  '/customer/travel-commute',
+  '/customer/food-kitchen',
+  '/customer/pet-services',
+  '/customer/pet-care',
+  '/customer/health-wellness',
+  '/customer/society-management',
+  '/customer/society-life',
+  '/customer/relocation',
+  '/customer/relocation-hub',
+];
+
+export const isGeneralServicesPath = (pathname = '') =>
+  GENERAL_SERVICES_ROUTES.some((route) => pathname.startsWith(route));
 
 export const customerTopNavLinks = [
   {
@@ -90,25 +107,31 @@ export const customerTopNavLinks = [
   },
 ];
 
-export const CustomerBottomNav = () => (
-  <nav className="sc-bottom-nav" aria-label="Mobile bottom navigation">
-    {customerTopNavLinks.map((link) => (
-      <NavLink
-        key={link.path}
-        to={link.path}
-        end={link.end}
-        title={link.label}
-        aria-label={link.label}
-        className={({ isActive }) =>
-          `sc-bottom-nav-link${isActive ? ' sc-bottom-nav-link--active' : ''}${link.isEmergency ? ' sc-bottom-nav-link--emergency' : ''}`
-        }
-      >
-        <span className="sc-bottom-nav-icon">{link.icon}</span>
-        <span className="sc-bottom-nav-label">{link.shortLabel}</span>
-      </NavLink>
-    ))}
-  </nav>
-);
+export const CustomerBottomNav = () => {
+  const location = useLocation();
+  const inGeneralHub = isGeneralServicesPath(location.pathname);
+
+  return (
+    <nav className="sc-bottom-nav" aria-label="Mobile bottom navigation">
+      {customerTopNavLinks.map((link) => (
+        <NavLink
+          key={link.path}
+          to={link.path}
+          end={link.end}
+          title={link.label}
+          aria-label={link.label}
+          className={({ isActive }) => {
+            const active = isActive || (link.path === '/customer/general-services' && inGeneralHub);
+            return `sc-bottom-nav-link${active ? ' sc-bottom-nav-link--active' : ''}${link.isEmergency ? ' sc-bottom-nav-link--emergency' : ''}`;
+          }}
+        >
+          <span className="sc-bottom-nav-icon">{link.icon}</span>
+          <span className="sc-bottom-nav-label">{link.shortLabel}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+};
 
 const panelBottomNavMap = {
   worker: [
@@ -116,12 +139,6 @@ const panelBottomNavMap = {
     { path: '/worker/jobs', label: 'Jobs', icon: <HiOutlineBriefcase />, end: false },
     { path: '/worker/schedule', label: 'Schedule', icon: <HiOutlineCalendarDays />, end: false },
     { path: '/worker/earnings', label: 'Earnings', icon: <HiOutlineWallet />, end: false },
-  ],
-  manager: [
-    { path: '/manager', label: 'Home', icon: <HiOutlineHome />, end: true },
-    { path: '/manager/bookings', label: 'Bookings', icon: <HiOutlineCalendarDays />, end: false },
-    { path: '/manager/workers', label: 'Workers', icon: <HiOutlineUsers />, end: false },
-    { path: '/manager/centre', label: 'Centre', icon: <HiOutlineBuildingOffice2 />, end: false },
   ],
   admin: [
     { path: '/admin', label: 'Home', icon: <HiOutlineHome />, end: true },
@@ -134,6 +151,12 @@ const panelBottomNavMap = {
     { path: '/b2b/services', label: 'Services', icon: <HiSearch />, end: false },
     { path: '/b2b/contracts', label: 'Contracts', icon: <HiOutlineDocumentText />, end: false },
     { path: '/b2b/invoices', label: 'Invoices', icon: <HiOutlineWallet />, end: false },
+  ],
+  manager: [
+    { path: '/manager', label: 'Home', icon: <HiOutlineHome />, end: true },
+    { path: '/manager/bookings', label: 'Bookings', icon: <HiOutlineBriefcase />, end: false },
+    { path: '/manager/workers', label: 'Workers', icon: <HiOutlineUsers />, end: false },
+    { path: '/manager/centre', label: 'Centre', icon: <HiOutlineMapPin />, end: false },
   ],
 };
 
@@ -171,7 +194,7 @@ export const PanelBottomNav = ({ panel, onOpenMenu }) => {
   );
 };
 
-const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onToggleDrawer, hamburgerBtnRef, onOpenSearch }) => {
+const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onToggleDrawer, hamburgerBtnRef, onOpenAiChat }) => {
  const { t } = useTranslation();
  const session = getSession();
  const workerSession = getWorkerSession();
@@ -350,32 +373,33 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
         })
         .catch(() => {});
     } else if (panel === 'manager') {
+      const headers = { Authorization: `Bearer ${token}` };
       Promise.all([
-        fetch('/api/manager/notifications', {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/manager/bookings', {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => (r.ok ? r.json() : null)),
+        fetch(resolveApiUrl('/api/manager/notifications'), { headers })
+          .then((r) => (r.ok ? r.json() : { notifications: [] }))
+          .catch(() => ({ notifications: [] })),
+        fetch(resolveApiUrl('/api/manager/bookings'), { headers })
+          .then((r) => (r.ok ? r.json() : { bookings: [] }))
+          .catch(() => ({ bookings: [] })),
       ])
         .then(([notifData, bkData]) => {
-          const notifItems = (notifData?.notifications || []).slice(0, 10).map((n) => ({
+          const persisted = (notifData?.notifications || []).map((n) => ({
             id: n.id,
             title: n.title,
             message: n.message,
-            type: n.type === 'ROOKIE_TRAINING_REQUEST' ? 'important' : 'info',
+            type: n.type || 'info',
             read: Boolean(n.isRead),
             date: new Date(n.createdAt).toLocaleString('en-IN'),
           }));
-          const bkItems = (bkData?.bookings || []).slice(0, 4).map((b) => ({
+          const recentBk = (bkData?.bookings || []).slice(0, 5).map((b) => ({
             id: `mgrbk-${b.id}`,
             title: `${b.bookingCode} · ${b.status}`,
-            message: `${b.service?.name || 'Service'} (${b.city})`,
+            message: `${b.service?.name || 'Service'} — ${b.customer?.fullName || b.city || ''}`,
             type: 'booking',
             read: true,
-            date: new Date(b.createdAt).toLocaleString('en-IN'),
+            date: new Date(b.updatedAt || b.createdAt).toLocaleString('en-IN'),
           }));
-          setNotifications([...notifItems, ...bkItems].slice(0, 15));
+          setNotifications([...persisted, ...recentBk].slice(0, 12));
         })
         .catch(() => {});
     }
@@ -419,6 +443,16 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
           read: false,
         });
         playAlertSound('URGENT');
+      }),
+      subscribeRealtimeEvent('booking:payment_updated', (p) => {
+        pushLiveNotification({
+          title: p?.title || (p?.serviceDone ? 'Payment Done · Service Completed!' : 'Payment Updated'),
+          message: p?.message || `Payment update for ${p?.bookingCode || 'booking'}.`,
+          type: p?.serviceDone ? 'success' : 'booking',
+          read: false,
+        });
+        playAlertSound(p?.serviceDone ? 'URGENT' : 'NORMAL');
+        triggerAlertVibration(p?.serviceDone ? 'URGENT' : 'NORMAL');
       }),
     ];
 
@@ -492,7 +526,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
       if (targetStatus === 'online' && panel === 'worker') {
         try {
           const loc = await getSmartBrowserLocation();
-          isCoarseLocation = typeof loc.accuracyMeters === 'number' && loc.accuracyMeters > 1000;
+          isCoarseLocation = typeof loc.accuracyMeters === 'number' && loc.accuracyMeters > 5000;
           coords = {
             latitude: loc.latitude,
             longitude: loc.longitude,
@@ -550,7 +584,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
     if (panel === 'worker' && token) {
       markAllWorkerNotificationsRead(token).catch(() => {});
     } else if (panel === 'manager' && token) {
-      fetch('/api/manager/notifications/read-all', {
+      fetch(resolveApiUrl('/api/manager/notifications/read-all'), {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
@@ -751,9 +785,10 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
               end={link.end}
               title={link.label}
               aria-label={link.label}
-              className={({ isActive }) =>
-                `customer-top-nav-link${isActive ? ' customer-top-nav-link--active' : ''}${link.isEmergency ? ' customer-top-nav-link--emergency' : ''}`
-              }
+              className={({ isActive }) => {
+                const active = isActive || (link.path === '/customer/general-services' && isGeneralServicesPath(location.pathname));
+                return `customer-top-nav-link${active ? ' customer-top-nav-link--active' : ''}${link.isEmergency ? ' customer-top-nav-link--emergency' : ''}`;
+              }}
             >
               <span className="customer-top-nav-icon">{link.icon}</span>
               <span className="customer-top-nav-label">{link.label}</span>
@@ -768,7 +803,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
         <div className="dash-panel-title">
           <span className="dash-panel-badge">{panel}</span>
           <span className="dash-panel-label">
-            {panel === 'worker' ? 'Worker Panel' : panel === 'admin' ? 'Admin Dashboard' : 'B2B Client Portal'}
+            {panel === 'worker' ? 'Worker Panel' : panel === 'admin' ? 'Admin Dashboard' : panel === 'manager' ? 'Manager Command Center' : 'B2B Client Portal'}
           </span>
         </div>
       )}
@@ -778,59 +813,26 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
 
         {/* Worker Instant Duty Switch in Header (Unlocked only for Junior / Senior pros) */}
         {panel === 'worker' && canToggleDuty && (
-          <div className="dash-duty-wrap" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginRight: '8px' }}>
+          <div className="dash-duty-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: '4px' }}>
             <span className="dash-duty-label" style={{
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              color: dutyStatus === 'online' ? '#1d4ed8' : dutyStatus === 'paused' ? '#b45309' : '#475569',
-              letterSpacing: '0.01em',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              color: dutyStatus === 'online' ? '#1646D6' : dutyStatus === 'paused' ? '#98691F' : 'var(--sub)',
               whiteSpace: 'nowrap',
             }}>
-              {dutyLoading ? 'Updating...' : dutyStatus === 'online' ? 'Duty ON' : dutyStatus === 'paused' ? 'Paused' : 'Duty OFF'}
+              {dutyLoading ? 'Updating…' : dutyStatus === 'online' ? 'Duty ON' : dutyStatus === 'paused' ? 'Paused' : 'Duty OFF'}
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={dutyStatus === 'online'}
               aria-label={dutyStatus === 'online' ? 'Turn duty off' : 'Turn duty on'}
-              className={`toggle ${dutyStatus === 'online' ? 'on' : ''}`}
+              className={`tg sk tg-sm ${dutyStatus === 'online' ? 'on' : ''}`}
               onClick={() => handleDutyToggle(dutyStatus === 'online' ? 'offline' : 'online')}
               disabled={dutyLoading}
               title="Click to toggle Online/Offline duty"
-              style={{
-                position: 'relative',
-                width: '62px',
-                height: '32px',
-                borderRadius: '9999px',
-                border: dutyStatus === 'online' ? '1.5px solid #2563eb' : '1.5px solid #93c5fd',
-                opacity: dutyLoading ? 0.65 : 1,
-                background: dutyStatus === 'online'
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
-                  : '#eff6ff',
-                boxShadow: dutyStatus === 'online'
-                  ? '0 4px 14px rgba(37, 99, 235, 0.36), inset 0 1px 1px rgba(255,255,255,0.28)'
-                  : 'inset 0 2px 4px rgba(37, 99, 235, 0.12)',
-              }}
             >
-              <span
-                className="knob"
-                style={{
-                  position: 'absolute',
-                  display: 'block',
-                  width: '24px',
-                  height: '24px',
-                  top: '2.5px',
-                  left: '3px',
-                  borderRadius: '50%',
-                  transform: dutyStatus === 'online' ? 'translateX(29px)' : 'translateX(0)',
-                  background: dutyStatus === 'online'
-                    ? '#ffffff'
-                    : 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
-                  boxShadow: dutyStatus === 'online'
-                    ? '0 3px 10px rgba(15, 23, 42, 0.25)'
-                    : '0 3px 10px rgba(37, 99, 235, 0.35)',
-                }}
-              />
+              <span className="kn" />
             </button>
           </div>
         )}
@@ -842,15 +844,16 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
           </div>
         )}
 
-        {panel === 'customer' && onOpenSearch && (
+        {onOpenAiChat && (
           <button
             type="button"
-            className="dash-icon-btn dash-search-trigger"
-            onClick={onOpenSearch}
-            aria-label="Search services"
-            title="Search services"
+            className="dash-icon-btn dash-ai-btn"
+            onClick={onOpenAiChat}
+            aria-label="Open ServeCircle AI Chat"
+            title="ServeCircle AI Chat"
           >
-            <HiOutlineMagnifyingGlass />
+            <HiOutlineChatBubbleLeftRight />
+            <span className="dash-ai-dot" aria-hidden="true" />
           </button>
         )}
 
@@ -868,26 +871,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  >
  <HiOutlineBell />
  {unreadCount > 0 && (
- <span
- className="notif-badge"
- style={{
- position: 'absolute',
- top: '-4px',
- right: '-4px',
- background: '#ef4444',
- color: 'white',
- borderRadius: '50%',
- width: unreadCount > 9 ? '20px' : '18px',
- height: '18px',
- fontSize: '0.65rem',
- fontWeight: 800,
- display: 'flex',
- alignItems: 'center',
- justifyContent: 'center',
- border: '2px solid white',
- lineHeight: 1,
- }}
- >
+ <span className="bd notif-badge">
  {unreadCount > 99 ? '99+' : unreadCount}
  </span>
  )}
@@ -898,44 +882,42 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  <>
  <div className="sc-sheet-backdrop" aria-hidden="true" onClick={() => setShowNotifDropdown(false)} />
  <div
- className="notif-dropdown animate-fade-in"
+ className="notif-dropdown gl gl-modal animate-fade-in"
  role="dialog"
  aria-label="Notifications"
  style={{
  position: 'absolute',
- top: 'calc(100% + 8px)',
+ top: 'calc(100% + 10px)',
  right: 0,
  width: '360px',
  maxHeight: '480px',
  overflowY: 'auto',
- background: 'white',
- borderRadius: '16px',
- boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
- border: '1px solid #e5e7eb',
+ background: 'rgba(255, 255, 255, 0.97)',
+ borderRadius: '26px',
  zIndex: 9998,
  }}
  >
  {/* Header */}
  <div
  style={{
- padding: '16px 16px 12px',
- borderBottom: '1px solid #f3f4f6',
+ padding: '16px 18px 12px',
+ borderBottom: '1px solid rgba(22, 70, 214, 0.08)',
  display: 'flex',
  justifyContent: 'space-between',
  alignItems: 'center',
  position: 'sticky',
  top: 0,
- background: 'white',
- borderRadius: '16px 16px 0 0',
+ background: 'rgba(255, 255, 255, 0.98)',
+ borderRadius: '26px 26px 0 0',
  zIndex: 1,
  }}
  >
  <div>
- <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111827', margin: 0 }}>
+ <h4 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>
  Notifications
  </h4>
  {unreadCount > 0 && (
- <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
+ <span style={{ fontSize: '12px', color: 'var(--sub)' }}>
  {unreadCount} new
  </span>
  )}
@@ -943,24 +925,21 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
  {notifications.length > 0 && (
  <button
+ type="button"
  onClick={markAllRead}
- style={{
- fontSize: '0.75rem',
- color: '#3b7dc1',
- background: 'none',
- border: 'none',
- cursor: 'pointer',
- fontWeight: 600,
- }}
+ className="sb gl sm sz-s"
+ style={{ padding: '5px 11px', fontSize: '11.5px', minHeight: '28px' }}
  >
  Mark all read
  </button>
  )}
  <button
+ type="button"
+ className="xb"
  onClick={() => setShowNotifDropdown(false)}
- style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: '1.1rem', padding: '2px' }}
+ aria-label="Close notifications"
  >
- <HiXMark />
+ <HiXMark size={18} />
  </button>
  </div>
  </div>
@@ -969,79 +948,57 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  {notifications.length === 0 ? (
  <div
  style={{
- padding: '40px 20px',
+ padding: '36px 20px',
  textAlign: 'center',
- color: '#9ca3af',
+ color: 'var(--sub)',
  }}
  >
- <HiOutlineBell style={{ fontSize: '2.5rem', marginBottom: '8px', display: 'block', margin: '0 auto 12px' }} />
- <p style={{ fontSize: '0.875rem', fontWeight: 600, color: '#6b7280', margin: 0 }}>
+ <div className="tile inf tile-lg" style={{ margin: '0 auto 12px' }}>
+ <HiOutlineBell className="ti" />
+ </div>
+ <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
  No notifications yet
  </p>
- <p style={{ fontSize: '0.78rem', color: '#9ca3af', marginTop: '4px' }}>
- You'll see updates here in real-time
+ <p style={{ fontSize: '12.5px', color: 'var(--sub)', marginTop: '4px' }}>
+ You&apos;ll see updates here in real-time
  </p>
  </div>
  ) : (
- <div>
+ <div style={{ padding: '4px 12px 10px' }}>
  {notifications.map((notif) => {
- const color = notifTypeColor[notif.type] || notifTypeColor.default;
- 
+ const toneClass =
+ notif.type === 'alert' || notif.type === 'duty_offline'
+ ? 'er'
+ : notif.type === 'warning' || notif.type === 'quote_received' || notif.type === 'duty_paused'
+ ? 'wn'
+ : notif.type === 'promotion'
+ ? 'rs'
+ : notif.type === 'booking_completed' || notif.type === 'duty_online' || notif.type === 'call_accepted'
+ ? 'ok'
+ : 'inf';
+
  return (
  <div
  key={notif.id}
+ className="rw"
  style={{
- padding: '12px 16px',
- borderBottom: '1px solid #f9fafb',
- background: notif.read ? 'white' : '#f0f9ff',
- display: 'flex',
- gap: '12px',
+ background: notif.read ? 'transparent' : 'rgba(22, 70, 214, 0.05)',
+ borderRadius: notif.read ? 0 : '16px',
+ padding: '12px 8px',
  alignItems: 'flex-start',
- transition: 'background 0.2s',
  }}
  >
- <div
- style={{
- width: '36px',
- height: '36px',
- borderRadius: '50%',
- background: `${color}18`,
- display: 'flex',
- alignItems: 'center',
- justifyContent: 'center',
- fontSize: '1rem',
- flexShrink: 0,
- marginTop: '2px',
- }}
- >
+ <div className={`tile ${toneClass}`} style={{ width: '38px', height: '38px', borderRadius: '14px', fontSize: '17px' }}>
  {getNotifIcon(notif.type)}
  </div>
  <div style={{ flex: 1, minWidth: 0 }}>
- <p
- style={{
- fontSize: '0.82rem',
- fontWeight: notif.read ? 600 : 700,
- color: '#111827',
- margin: '0 0 2px',
- lineHeight: 1.3,
- }}
- >
+ <p style={{ fontSize: '13px', fontWeight: notif.read ? 500 : 700, color: 'var(--ink)', margin: '0 0 2px', lineHeight: 1.3 }}>
  {notif.title}
  </p>
- <p
- style={{
- fontSize: '0.78rem',
- color: '#6b7280',
- margin: '0 0 6px',
- lineHeight: 1.4,
- wordBreak: 'break-word',
- }}
- >
+ <p style={{ fontSize: '12px', color: 'var(--sub)', margin: '0 0 5px', lineHeight: 1.4, wordBreak: 'break-word' }}>
  {notif.message}
  </p>
 
-                    {/* Call buttons removed in UI-only mode */}
-                    {/* Direct Call & Accept buttons for call notifications (worker panel) */}
  {panel === 'worker' && (notif.type === 'call_request' || notif.type === 'call_accepted' || notif.phone) && (
  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px', marginBottom: '6px' }}>
  {notif.phone && (
@@ -1051,19 +1008,8 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  e.preventDefault();
  directCallCustomer(notif.phone, notif.customerName, notif);
  }}
- style={{
- display: 'inline-flex',
- alignItems: 'center',
- gap: '5px',
- background: '#2563eb',
- color: 'white',
- borderRadius: '8px',
- padding: '5px 10px',
- fontSize: '0.74rem',
- fontWeight: 800,
- textDecoration: 'none',
- cursor: 'pointer',
- }}
+ className="pb sz-s"
+ style={{ padding: '5px 10px', fontSize: '11.5px', minHeight: '28px' }}
  >
  <HiOutlinePhone style={{ fontSize: '0.85rem' }} />
  Call +91 {notif.phone}
@@ -1073,19 +1019,8 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  <button
  type="button"
  onClick={() => acceptCallRequest(notif.requestId, notif.phone, notif)}
- style={{
- display: 'inline-flex',
- alignItems: 'center',
- gap: '5px',
- background: 'linear-gradient(135deg, #10b981, #059669)',
- color: 'white',
- border: 'none',
- borderRadius: '8px',
- padding: '5px 10px',
- fontSize: '0.74rem',
- fontWeight: 700,
- cursor: 'pointer',
- }}
+ className="pb gn sz-s"
+ style={{ padding: '5px 10px', fontSize: '11.5px', minHeight: '28px' }}
  >
  <HiCheckCircle style={{ fontSize: '0.9rem' }} />
  Accept
@@ -1094,45 +1029,29 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  </div>
  )}
 
- <span style={{ fontSize: '0.72rem', color: '#9ca3af' }}>
+ <span style={{ fontSize: '11px', color: 'var(--ink-3)' }}>
  {notif.date}
  </span>
  </div>
 
- {/* Dismiss & Read Actions */}
  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flexShrink: 0 }}>
  <button
  type="button"
  onClick={(e) => dismissNotif(notif.id || notif._id, e)}
  title="Dismiss notification"
- style={{
- background: 'transparent',
- border: 'none',
- color: '#9ca3af',
- cursor: 'pointer',
- padding: '2px',
- fontSize: '0.95rem',
- lineHeight: 1,
- }}
+ className="xb"
  >
- <HiXMark />
+ <HiXMark size={15} />
  </button>
  {!notif.read && (
  <button
  type="button"
  onClick={(e) => markOneRead(notif.id || notif._id, e)}
  title="Mark as read"
- style={{
- background: 'transparent',
- border: 'none',
- color: '#3b7dc1',
- cursor: 'pointer',
- padding: '2px',
- fontSize: '0.95rem',
- lineHeight: 1,
- }}
+ className="xb"
+ style={{ color: 'var(--bl)' }}
  >
- <HiCheckCircle />
+ <HiCheckCircle size={15} />
  </button>
  )}
  </div>
@@ -1211,14 +1130,15 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  setIsVerifyModalOpen(true);
  }}
  style={{
- background: '#eff6ff',
- color: '#1d4ed8',
- fontWeight: 700,
- borderRadius: '8px',
+ background: 'var(--inf-bg)',
+ color: 'var(--bl)',
+ fontWeight: 600,
+ borderRadius: '14px',
  margin: '4px 0',
+ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.85), 0 0 0 1px var(--inf-rg)',
  }}
  >
- <HiOutlineQrCode className="dropdown-link-icon" style={{ color: '#2563eb' }} />
+ <HiOutlineQrCode className="dropdown-link-icon" style={{ color: 'var(--bl)' }} />
  <span>Verify Worker</span>
  </button>
 
@@ -1227,7 +1147,7 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  className="dropdown-link"
  onClick={() => setIsProfileOpen(false)}
  >
- <HiOutlineShieldCheck className="dropdown-link-icon" style={{ color: '#059669' }} />
+ <HiOutlineShieldCheck className="dropdown-link-icon" style={{ color: 'var(--ok-tx)' }} />
  <span>Rules, Hygiene &amp; Privacy</span>
  </Link>
 
@@ -1238,15 +1158,15 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  className="dropdown-link"
  onClick={() => setIsProfileOpen(false)}
  >
- <HiOutlineShieldCheck className="dropdown-link-icon" style={{ color: '#3b7dc1' }} />
+ <HiOutlineHome className="dropdown-link-icon" style={{ color: 'var(--bl)' }} />
  <span>{t('customer.myHome')}</span>
  </Link>
 
-                        <Link
-                          to="/customer/bookings"
-                          className="dropdown-link"
-                          onClick={() => setIsProfileOpen(false)}
-                        >
+ <Link
+ to="/customer/bookings"
+ className="dropdown-link"
+ onClick={() => setIsProfileOpen(false)}
+ >
  <HiOutlineCalendarDays className="dropdown-link-icon" />
  <span>{t('customer.myBookings', 'Booking History')}</span>
  </Link>
@@ -1267,6 +1187,42 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  >
  <HiOutlineStar className="dropdown-link-icon" />
  <span>{t('customer.subscriptions')}</span>
+ </Link>
+
+ <Link
+ to="/customer/homefixr"
+ className="dropdown-link"
+ onClick={() => setIsProfileOpen(false)}
+ >
+ <HiOutlineShieldCheck className="dropdown-link-icon" />
+ <span>HomeFixr Warranty</span>
+ </Link>
+
+ <Link
+ to="/customer/reviews"
+ className="dropdown-link"
+ onClick={() => setIsProfileOpen(false)}
+ >
+ <HiOutlineChatBubbleLeftRight className="dropdown-link-icon" />
+ <span>My Reviews</span>
+ </Link>
+
+ <Link
+ to="/customer/group-booking"
+ className="dropdown-link"
+ onClick={() => setIsProfileOpen(false)}
+ >
+ <HiOutlineUsers className="dropdown-link-icon" />
+ <span>Group Booking</span>
+ </Link>
+
+ <Link
+ to="/customer/trust-safety"
+ className="dropdown-link"
+ onClick={() => setIsProfileOpen(false)}
+ >
+ <HiOutlineCheckCircle className="dropdown-link-icon" style={{ color: 'var(--ok-tx)' }} />
+ <span>Trust &amp; Safety</span>
  </Link>
  </>
  )}
@@ -1305,66 +1261,36 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  onClose={() => setIsVerifyModalOpen(false)}
  />
 
- {/* Floating Important Popup Notification (Top-Right) */}
+ {/* Floating Template Animated Toast Notification (Top-Right) */}
  {showToast && latestToast && (
+ <div className="tc" style={{ top: '76px' }}>
  <div
- className="toast-notification toast-top-right"
+ className={`ts ${
+ latestToast.type === 'alert' || latestToast.type === 'duty_offline'
+ ? 'er'
+ : latestToast.type === 'warning' || latestToast.type === 'quote_received' || latestToast.type === 'duty_paused'
+ ? 'wn'
+ : latestToast.type === 'promotion'
+ ? 'rs'
+ : latestToast.type === 'booking_completed' || latestToast.type === 'duty_online' || latestToast.type === 'call_accepted'
+ ? 'ok'
+ : 'inf'
+ }`}
  role="alert"
  aria-live="assertive"
- style={{
- position: 'fixed',
- top: '84px',
- bottom: 'auto',
- right: '24px',
- left: 'auto',
- background: 'rgba(255, 255, 255, 0.96)',
- backdropFilter: 'blur(16px)',
- WebkitBackdropFilter: 'blur(16px)',
- border: '1px solid rgba(226, 232, 240, 0.95)',
- borderLeft: `5px solid ${notifTypeColor[latestToast.type] || 'var(--primary-500)'}`,
- boxShadow: '0 20px 48px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.08)',
- padding: '16px 20px',
- borderRadius: '16px',
- zIndex: 9999,
- display: 'flex',
- alignItems: 'flex-start',
- gap: '14px',
- maxWidth: '400px',
- minWidth: 'min(300px, calc(100vw - 24px))',
- }}
  >
- <span style={{ fontSize: '1.5rem', marginTop: '2px', flexShrink: 0 }}>
- {notifTypeIcon[latestToast.type] || notifTypeIcon.default || '🔔'}
- </span>
- <div style={{ flex: 1, minWidth: 0 }}>
- <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
- <span
- style={{
- fontSize: '0.65rem',
- fontWeight: 800,
- textTransform: 'uppercase',
- letterSpacing: '0.06em',
- padding: '2px 7px',
- borderRadius: '999px',
- background: `${notifTypeColor[latestToast.type] || '#2563eb'}18`,
- color: notifTypeColor[latestToast.type] || '#2563eb',
- }}
- >
- Important Update
- </span>
+ <div className="tile">
+ {getNotifIcon(latestToast.type)}
  </div>
- <h4 style={{ fontSize: '0.98rem', margin: '0 0 4px', color: 'var(--navy-800)', fontWeight: 800 }}>
+ <div style={{ flex: 1, minWidth: 0 }}>
+ <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)' }}>
  {latestToast.title}
- </h4>
- <p style={{ fontSize: '0.84rem', color: 'var(--gray-600)', margin: 0, lineHeight: 1.4 }}>
+ </div>
+ <div style={{ fontSize: '12.5px', color: 'var(--sub)', marginTop: '2px', lineHeight: 1.4 }}>
  {latestToast.message}
- </p>
-
-                 {/* Toast actions (UI-only) */}
-
-	{/* Direct Call & Accept buttons inside toast for worker panel */}
+ </div>
  {panel === 'worker' && (latestToast.type === 'call_request' || latestToast.phone) && (
- <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+ <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
  {latestToast.phone && (
  <a
  href={`tel:${latestToast.phone}`}
@@ -1373,22 +1299,10 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  directCallCustomer(latestToast.phone, latestToast.customerName, latestToast);
  setShowToast(false);
  }}
- style={{
- display: 'inline-flex',
- alignItems: 'center',
- gap: '6px',
- background: '#2563eb',
- color: 'white',
- borderRadius: '8px',
- padding: '6px 12px',
- fontSize: '0.78rem',
- fontWeight: 800,
- textDecoration: 'none',
- cursor: 'pointer',
- }}
+ className="pb sz-s"
+ style={{ padding: '5px 10px', fontSize: '11.5px', minHeight: '28px' }}
  >
- <HiOutlinePhone />
- Call +91 {latestToast.phone}
+ <HiOutlinePhone /> Call +91 {latestToast.phone}
  </a>
  )}
  {latestToast.canAccept && latestToast.type === 'call_request' && !latestToast.accepted && (
@@ -1398,28 +1312,16 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  acceptCallRequest(latestToast.requestId, latestToast.phone, latestToast);
  setShowToast(false);
  }}
- style={{
- display: 'inline-flex',
- alignItems: 'center',
- gap: '6px',
- background: 'linear-gradient(135deg, #10b981, #059669)',
- color: 'white',
- border: 'none',
- borderRadius: '8px',
- padding: '6px 12px',
- fontSize: '0.78rem',
- fontWeight: 700,
- cursor: 'pointer',
- }}
+ className="pb gn sz-s"
+ style={{ padding: '5px 10px', fontSize: '11.5px', minHeight: '28px' }}
  >
- <HiCheckCircle />
- Accept Call
+ <HiCheckCircle /> Accept Call
  </button>
  )}
  </div>
  )}
  </div>
- <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+ <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flexShrink: 0 }}>
  <button
  type="button"
  onClick={(e) => {
@@ -1427,21 +1329,9 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  setShowToast(false);
  }}
  title="Dismiss notification"
- style={{
- background: '#f1f5f9',
- border: 'none',
- borderRadius: '6px',
- color: '#475569',
- cursor: 'pointer',
- fontSize: '1.1rem',
- width: '26px',
- height: '26px',
- display: 'flex',
- alignItems: 'center',
- justifyContent: 'center',
- }}
+ className="xb"
  >
- <HiXMark />
+ <HiXMark size={16} />
  </button>
  {!latestToast.read && (
  <button
@@ -1451,23 +1341,13 @@ const DashboardNavbar = ({ panel, hasSidebar = true, isDrawerOpen = false, onTog
  setShowToast(false);
  }}
  title="Mark as read"
- style={{
- background: '#eff6ff',
- border: '1px solid #bfdbfe',
- borderRadius: '6px',
- color: '#2563eb',
- cursor: 'pointer',
- fontSize: '1rem',
- width: '26px',
- height: '26px',
- display: 'flex',
- alignItems: 'center',
- justifyContent: 'center',
- }}
+ className="xb"
+ style={{ color: 'var(--bl)' }}
  >
- <HiCheckCircle />
+ <HiCheckCircle size={16} />
  </button>
  )}
+ </div>
  </div>
  </div>
  )}
